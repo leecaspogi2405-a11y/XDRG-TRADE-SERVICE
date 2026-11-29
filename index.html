@@ -1,110 +1,164 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=1200, user-scalable=yes">
-<title>RedGalaxy Studio / NebulaForge Studio Portal</title>
-<link rel="stylesheet" href="style.css">
-</head>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tindahan ni Owner</title>
+<style>
+:root{--bg:#f5f5f5;--card:#fff;--tx:#222;--mu:#777;--ac:#ee4d2d;--bd:#e5e5e5;box-sizing:border-box}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111;--card:#1e1e1e;--tx:#eee;--mu:#999;--bd:#333}}
+:root[data-theme=dark]{--bg:#111;--card:#1e1e1e;--tx:#eee;--mu:#999;--bd:#333}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#000;font:14px system-ui,sans-serif;color:var(--tx)}
+#phone{position:relative;margin:auto;width:min(100vw,calc(100vh*9/16));height:min(100vh,calc(100vw*16/9));background:var(--bg);overflow:hidden;display:flex;flex-direction:column;top:50%;transform:translateY(-50%)}
+#app{display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top,0)}
+header{background:var(--ac);color:#fff;padding:10px 12px;display:flex;gap:8px;align-items:center}
+header b{flex:1;font-size:16px}
+header button{background:#fff3;color:#fff;border:0;border-radius:6px;padding:5px 9px}
+#main{flex:1;overflow:auto;padding:10px}
+nav{display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{flex:1;padding:10px 2px;border:0;background:none;color:var(--mu);font-size:12px}
+nav button.on{color:var(--ac);font-weight:700}
+input,textarea,select{width:100%;padding:9px;margin:4px 0 8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font:inherit}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:700;width:100%;margin-top:4px}
+.btn.s{width:auto;padding:6px 10px;font-size:12px}.btn.g{background:var(--mu)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pc{background:var(--card);border-radius:8px;overflow:hidden;border:1px solid var(--bd)}
+.pc img,.ph{width:100%;aspect-ratio:1;object-fit:cover;background:var(--bd);display:block}
+.pc div{padding:6px 8px}.pc .n{height:34px;overflow:hidden}
+.pr{color:var(--ac);font-weight:700}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.mu{color:var(--mu);font-size:12px}
+.tk{margin:8px 0 0 4px;border-left:2px solid var(--bd);padding-left:12px}
+.st{position:relative;color:var(--mu);padding:3px 0;font-size:12px}
+.st i{position:absolute;left:-19px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--bd)}
+.st.on{color:var(--tx);font-weight:600}.st.on i{background:#26aa99}
+.pf{width:110px;border-radius:6px;margin-top:4px}
+#modal{position:absolute;inset:0;background:#0009;display:none;align-items:flex-end}
+#modal.on{display:flex}
+#modal>div{background:var(--card);width:100%;max-height:92%;overflow:auto;border-radius:16px 16px 0 0;padding:14px}
+#modal img.big{width:100%;max-height:260px;object-fit:cover;border-radius:8px}
+#toast{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:20px;display:none}
+h3{margin:2px 0 8px}
+</style></head>
 <body>
+<div id="phone"><div id="app"></div><div id="modal"></div><div id="toast"></div></div>
+<script>
+const OWNER='xdrgxdragon@gmail.com',ST=['Preparing','Waiting for Courier','Courier accepted','Shipping','Delivered'];
+const S={products:[],orders:[],users:[],couriers:[]};let DB=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+let me=ld('shop_me',null),tab='',q='',cart=ld('shop_cart',[]),pimg='',signup=false;
+const php=n=>'₱'+Number(n||0).toLocaleString();
+const enc=encodeURIComponent,dec=decodeURIComponent;
+const role=()=>!me?null:me==OWNER?'owner':S.couriers.some(c=>c.id==me)?'courier':S.users.some(u=>u.id==me)?'customer':null;
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)};
 
-<div id="cookieBanner" class="cookie-banner"><div>This website contains ads and cookies. Do you agree?</div><button class="cookie-banner-btn" onclick="acceptCookies()">I allow cookies</button></div>
-<div id="loadingSkeleton" class="loading-skeleton" style="display:none"><div class="skel-bar"></div><div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div></div>
-<div id="ageUiOverlay" class="age-ui-overlay"><div class="age-ui-topbar"><div class="age-ui-title">🪪 Age Verification</div><button class="age-ui-x" onclick="closeAgeUi()">✕</button></div><div class="age-ui-container" id="ageUiContent"></div></div>
-<div id="ageAppealOverlay" class="age-ui-overlay"><div class="age-ui-topbar"><div class="age-ui-title">📩 Age Appeal</div><button class="age-ui-x" onclick="closeAgeAppeal()">✕</button></div><div class="age-ui-container" id="ageAppealContent"></div></div>
-<div id="ageRequestOverlay" class="age-ui-overlay"><div class="age-ui-topbar"><div class="age-ui-title">📃 Age Request Review</div><button class="age-ui-x" onclick="closeAgeRequest()">✕</button></div><div class="age-ui-container" id="ageRequestContent"></div></div>
-<div id="gameSetupOverlay" class="age-ui-overlay" style="background:linear-gradient(135deg,#0f172a,#1e293b)"><div class="age-ui-topbar"><div class="age-ui-title" id="gameSetupTitle">🎮 Game Setup</div><button class="age-ui-x" onclick="closeGameSetup()">✕</button></div><div class="age-ui-container" id="gameSetupContent"></div></div>
+/* ---------- Database (shared db if available, else this device) ---------- */
+async function init(){
+  try{if(window.claude&&claude.use)DB=await Promise.race([claude.use('db'),new Promise(r=>setTimeout(()=>r(null),4000))])}catch(e){}
+  if(DB){Object.keys(S).forEach(c=>DB.collection(c).onSnapshot(s=>{S[c]=s.docs.map(d=>({...d.data(),id:d.id}));render()}))}
+  else{Object.keys(S).forEach(c=>S[c]=ld('shop_'+c,[]));render()}
+}
+function put(c,id,d){
+  const{id:_,...r}=d,o={...r,id},i=S[c].findIndex(x=>x.id==id);
+  i<0?S[c].push(o):S[c][i]=o;
+  if(DB)DB.collection(c).doc(id).set(r).then(()=>toast('Saved ✔')).catch(()=>toast('Hindi na-save (walang permission)'));
+  else{localStorage.setItem('shop_'+c,JSON.stringify(S[c]));toast('Saved ✔')}
+  render();
+}
+function del(c,id){
+  S[c]=S[c].filter(x=>x.id!=id);
+  if(DB)DB.collection(c).doc(id).delete().catch(()=>toast('Hindi na-delete'));
+  else localStorage.setItem('shop_'+c,JSON.stringify(S[c]));
+  render();
+}
+function shrink(f,cb,m=420){const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};i.src=r.result};r.readAsDataURL(f)}
 
-<div id="xdrgShopOverlay" class="swap-ui-overlay">
-<div class="swap-ui-topbar"><div class="swap-ui-title">🛍️ XDRG Shop</div><button class="swap-ui-x" onclick="closeXdrgShop()">✕</button></div>
-<div class="swap-ui-container"><div class="shop-tabs"><button class="shop-tab" id="shopTabProducts" onclick="setShopTab('products')">🛍️ Products</button><button class="shop-tab" id="shopTabCart" onclick="setShopTab('cart')">🛒 Cart (<span id="shopCartCount">0</span>)</button><button class="shop-tab" id="shopTabBundles" onclick="setShopTab('bundles')">💰 Coin Bundles</button><button class="shop-tab" id="shopTabOrders" onclick="setShopTab('orders')">📋 Processing Orders</button></div><div id="xdrgShopBody"></div></div>
-</div>
+/* ---------- Render ---------- */
+const TABS={customer:[['home','🏠 Shop'],['cart','🛒 Cart'],['orders','📦 Orders']],owner:[['products','🏷️ Products'],['orders','📋 Orders'],['couriers','🛵 Couriers']],courier:[['orders','📦 Deliveries']]};
+function render(){
+  const r=role();
+  if(!r){if(!$('#lg'))$('#app').innerHTML=loginUI();return}
+  if(!TABS[r].some(t=>t[0]==tab))tab=TABS[r][0][0];
+  const u=S.users.find(x=>x.id==me),nm=r=='owner'?'Owner':r=='courier'?(S.couriers.find(c=>c.id==me)||{}).name:u&&u.name;
+  $('#app').innerHTML=`<header><b>🛍️ Tindahan</b><span class=mu style="color:#fffc">${esc(nm)} · ${r}</span><button onclick="logout()">Logout</button></header>`+
+   `<div id=main>${r=='customer'?cust():r=='owner'?owner():cour()}</div>`+
+   `<nav>${TABS[r].map(t=>`<button class="${t[0]==tab?'on':''}" onclick="tab='${t[0]}';render()">${t[1]}${t[0]=='cart'&&cart.length?` (${cart.reduce((a,b)=>a+b.q,0)})`:''}</button>`).join('')}</nav>`;
+}
+function loginUI(){return`<header><b>🛍️ Tindahan</b></header><div id=main><div class=box id=lg><h3>Login / Sign up</h3>
+<label class=mu>Email</label><input id=em type=email placeholder="you@gmail.com">
+<div id=su style="display:${signup?'block':'none'}"><p class=mu>Bagong account — kumpletuhin:</p>
+<label class=mu>Name *</label><input id=nm><label class=mu>Address *</label><textarea id=ad rows=2></textarea><label class=mu>Number (optional)</label><input id=ph type=tel></div>
+<button class=btn onclick="login()">Continue</button>
+<p class=mu style="margin-top:8px">Owner at courier: gamitin ang email na nakarehistro. Customer: mag-sign up gamit ang Name, Address, Number (optional).</p></div></div>`}
+function login(){
+  const e=$('#em').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(e))return toast('Maling email');
+  const known=e==OWNER||S.couriers.some(c=>c.id==e)||S.users.some(u=>u.id==e);
+  if(known){me=e;localStorage.setItem('shop_me',JSON.stringify(me));signup=false;return render()}
+  if($('#su').style.display=='none'){$('#su').style.display='block';return toast('Bagong account: ilagay ang details')}
+  const n=$('#nm').value.trim(),a=$('#ad').value.trim();if(!n||!a)return toast('Name at Address ay required');
+  put('users',e,{name:n,address:a,phone:$('#ph').value.trim()});me=e;localStorage.setItem('shop_me',JSON.stringify(me));signup=false;render()
+}
+function logout(){me=null;tab='';localStorage.removeItem('shop_me');render()}
 
-<div id="videoSharesOverlay" class="swap-ui-overlay tiktok-overlay">
-<div class="tt-topbar"><div class="tt-tabs"><button class="tt-tab active" data-tab="fyt" onclick="setVsTab('fyt')">FYT</button><button class="tt-tab" data-tab="friends" onclick="setVsTab('friends')">Friends</button><button class="tt-tab" data-tab="following" onclick="setVsTab('following')">Following</button></div><button class="tt-close" onclick="closeSwapUI('videoSharesOverlay')">✕</button></div>
-<div class="tt-feed" id="ttFeed"></div>
-<div class="tt-bottombar"><button class="tt-bb-btn" onclick="openClaimedRewards()"><span class="tt-bb-icon">💰</span><span>Claimed Rewards</span></button><button class="tt-upload-btn" id="ttUploadBtn" onclick="openUploadUI()" title="Upload" style="display:none">+</button><button class="tt-bb-btn" onclick="goHomeFromVideo()"><span class="tt-bb-icon">🏠</span><span>Home</span></button></div>
-</div>
+const trk=o=>{const i=ST.indexOf(o.status);return'<div class=tk>'+ST.map((s,k)=>`<div class="st ${k<=i?'on':''}"><i></i>${s}</div>`).join('')+`<div class="st ${o.proof?'on':''}"><i></i>Proof of delivery${o.proof?`<br><img class=pf src="${esc(o.proof)}">`:''}</div></div>`};
+const items=o=>(o.items||[]).map(i=>`${esc(i.n)} ×${i.q}`).join(', ');
+const total=o=>(o.items||[]).reduce((a,i)=>a+i.p*i.q,0);
 
-<div id="uploadModal" class="tt-upload-modal"><div class="tt-upload-box"><h3>🖼️ Upload Image</h3><label>Image File</label><input type="file" id="ttFileInput" accept="image/*" onchange="handleUploadFile(this)"><div class="tt-upload-preview" id="ttUploadPreview" style="display:none"></div><label>Title</label><input type="text" id="ttUploadTitle" maxlength="80"><label>Description</label><textarea id="ttUploadDesc" rows="2" maxlength="240"></textarea><div class="tt-upload-info">ℹ️ Only images. Auto-compressed. Max 10MB.</div><div class="tt-upload-actions"><button class="tt-upload-cancel" onclick="closeUploadUI()">Cancel</button><button class="tt-upload-submit" onclick="submitUpload()">Upload</button></div></div></div>
+/* ---------- Customer ---------- */
+function cust(){
+  if(tab=='home')return`<input id=sq placeholder="🔍 Search products..." value="${esc(q)}" oninput="q=this.value;$('#pl').innerHTML=plist()"><div class=grid id=pl>${plist()}</div>`;
+  if(tab=='cart'){
+    if(!cart.length)return'<p class=mu>Walang laman ang cart.</p>';
+    let t=0;const rows=cart.map((c,i)=>{const p=S.products.find(x=>x.id==c.id);if(!p)return'';t+=p.price*c.q;return`<div class=box><div class=row><b>${esc(p.name)}</b><span class=pr>${php(p.price*c.q)}</span></div><div class=row><span class=mu>${php(p.price)} each</span><span><button class="btn s g" onclick="qty(${i},-1)">−</button> ${c.q} <button class="btn s" onclick="qty(${i},1)">+</button></span></div></div>`}).join('');
+    const u=S.users.find(x=>x.id==me)||{};
+    return rows+`<div class=box><div class=row><b>Total</b><b class=pr>${php(t)}</b></div><p class=mu>Ihahatid sa: ${esc(u.name)}, ${esc(u.address)} ${esc(u.phone)}<br>Payment: Cash on Delivery</p><button class=btn onclick="checkout()">Place Order</button></div>`;
+  }
+  const os=S.orders.filter(o=>o.cust==me).sort((a,b)=>b.t-a.t);
+  return os.length?os.map(o=>`<div class=box><div class=row><b>#${String(o.t).slice(-6)}</b><span class=pr>${php(total(o))}</span></div><div class=mu>${items(o)}</div>${o.courier?`<div class=mu>Courier: ${esc((S.couriers.find(c=>c.id==o.courier)||{}).name)}</div>`:''}${trk(o)}</div>`).join(''):'<p class=mu>Wala ka pang orders.</p>';
+}
+function plist(){const f=S.products.filter(p=>(p.name+' '+p.desc).toLowerCase().includes(q.toLowerCase()));
+  return f.length?f.map(p=>`<div class=pc onclick="pview('${enc(p.id)}')">${p.img?`<img src="${esc(p.img)}">`:'<div class=ph></div>'}<div><div class=n>${esc(p.name)}</div><span class=pr>${php(p.price)}</span></div></div>`).join(''):'<p class=mu>Walang products.</p>'}
+function pview(id){const p=S.products.find(x=>x.id==dec(id));if(!p)return;
+  mod(`${p.img?`<img class=big src="${esc(p.img)}">`:''}<h3>${esc(p.name)}</h3><div class=pr style="font-size:18px">${php(p.price)}</div><p style="margin:8px 0;white-space:pre-wrap">${esc(p.desc)}</p><button class=btn onclick="add('${enc(p.id)}')">Add to Cart</button><button class="btn g" onclick="mod()">Close</button>`)}
+function add(id){id=dec(id);const c=cart.find(x=>x.id==id);c?c.q++:cart.push({id,q:1});sv();mod();toast('Added to cart');render()}
+function qty(i,d){cart[i].q+=d;if(cart[i].q<1)cart.splice(i,1);sv();render()}
+const sv=()=>localStorage.setItem('shop_cart',JSON.stringify(cart));
+function checkout(){const u=S.users.find(x=>x.id==me);if(!u)return;
+  const its=cart.map(c=>{const p=S.products.find(x=>x.id==c.id);return p&&{n:p.name,p:p.price,q:c.q}}).filter(Boolean);if(!its.length)return;
+  put('orders','o'+Date.now(),{cust:me,name:u.name,address:u.address,phone:u.phone||'',items:its,status:'Preparing',courier:'',proof:'',t:Date.now()});
+  cart=[];sv();tab='orders';render()}
 
-<div id="claimedRewardsOverlay" class="swap-ui-overlay"><div class="swap-ui-topbar"><div class="swap-ui-title">💰 Claimed Rewards / Revenue</div><button class="swap-ui-x" onclick="closeSwapUI('claimedRewardsOverlay')">✕</button></div><div class="swap-ui-container" id="claimedRewardsContent"></div></div>
-<div id="luckySpinOverlay" class="swap-ui-overlay"><div class="swap-ui-topbar"><div class="swap-ui-title">🎰 Lucky Spin</div><button class="swap-ui-x" onclick="closeSwapUI('luckySpinOverlay')">✕</button></div><div class="swap-ui-container" id="luckySpinContent"></div></div>
-<div id="tradingOverlay" class="swap-ui-overlay"><div class="swap-ui-topbar"><div class="swap-ui-title">🤝 Trading System</div><button class="swap-ui-x" onclick="closeSwapUI('tradingOverlay')">✕</button></div><div class="swap-ui-container" id="tradingContent"></div></div>
+/* ---------- Owner ---------- */
+function owner(){
+  if(tab=='products')return`<button class=btn onclick="pedit()">+ Add Product</button><div style="height:10px"></div><div class=grid>`+S.products.map(p=>`<div class=pc onclick="pedit('${enc(p.id)}')">${p.img?`<img src="${esc(p.img)}">`:'<div class=ph></div>'}<div><div class=n>${esc(p.name)}</div><span class=pr>${php(p.price)}</span> <span class=mu>✎</span></div></div>`).join('')+'</div>';
+  if(tab=='couriers')return`<div class=box><h3>Add Courier</h3><input id=cn placeholder="Name"><input id=ce type=email placeholder="Courier email"><button class=btn onclick="addc()">Save Courier</button></div>`+S.couriers.map(c=>`<div class="box row"><div><b>${esc(c.name)}</b><div class=mu>${esc(c.id)}</div></div><button class="btn s g" onclick="del('couriers','${c.id.replace(/'/g,'')}')">Remove</button></div>`).join('');
+  const os=[...S.orders].sort((a,b)=>b.t-a.t),sum=os.reduce((a,o)=>a+total(o),0),dl=os.filter(o=>o.status=='Delivered').reduce((a,o)=>a+total(o),0);
+  return`<div class=box><div class=row><span>All purchases</span><b class=pr>${php(sum)}</b></div><div class=row><span>Delivered</span><b>${php(dl)}</b></div></div>`+(os.map(o=>`<div class=box><div class=row><b>${esc(o.name)}</b><span class=pr>${php(total(o))}</span></div><div class=mu>${esc(o.address)} ${esc(o.phone)} · ${esc(o.cust)}</div><div style="margin:4px 0">${items(o)}</div>
+<label class=mu>Status</label><select onchange="ostat('${o.id}',this.value)">${ST.map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select>
+<label class=mu>Delivery man</label><select onchange="ocour('${o.id}',this.value)"><option value="">— pumili —</option>${S.couriers.map(c=>`<option value="${esc(c.id)}" ${c.id==o.courier?'selected':''}>${esc(c.name)}</option>`).join('')}</select>${trk(o)}</div>`).join('')||'<p class=mu>Wala pang orders.</p>');
+}
+function ostat(id,s){const o=S.orders.find(x=>x.id==id);put('orders',id,{...o,status:s})}
+function ocour(id,c){const o=S.orders.find(x=>x.id==id);put('orders',id,{...o,courier:c,status:c&&o.status=='Preparing'?'Waiting for Courier':o.status})}
+function addc(){const n=$('#cn').value.trim(),e=$('#ce').value.trim().toLowerCase();if(!n||!/^\S+@\S+\.\S+$/.test(e))return toast('Name at valid email');put('couriers',e,{name:n})}
+function pedit(id){const p=id?S.products.find(x=>x.id==dec(id)):{};pimg=p.img||'';
+  mod(`<h3>${id?'Edit':'New'} Product</h3><img class=big id=pp src="${esc(pimg)}" style="${pimg?'':'display:none'}"><input type=file accept="image/*" onchange="shrink(this.files[0],d=>{pimg=d;$('#pp').src=d;$('#pp').style.display='block'})">
+<input id=pn placeholder="Name" value="${esc(p.name)}"><input id=pr type=number placeholder="Price (₱)" value="${esc(p.price)}"><textarea id=pd rows=4 placeholder="Description">${esc(p.desc)}</textarea>
+<button class=btn onclick="psave('${id?enc(p.id):''}')">Save</button>${id?`<button class="btn g" onclick="del('products','${p.id}');mod()">Delete</button>`:''}<button class="btn g" onclick="mod()">Cancel</button>`)}
+function psave(id){const n=$('#pn').value.trim();if(!n)return toast('Lagyan ng name');put('products',id?dec(id):'p'+Date.now(),{name:n,price:+$('#pr').value||0,desc:$('#pd').value,img:pimg});mod()}
 
-<div id="giftModal" class="verify-modal" style="display:none"><div class="verify-box"><button class="verify-close-x" onclick="closeGiftModal()">✕</button><h3 id="giftModalTitle">🎁 Gift Coins</h3><p id="giftModalInfo" style="font-size:.85rem;color:#54595d"></p><input type="number" id="giftAmountInput" class="verify-code" placeholder="Amount" min="1" style="letter-spacing:normal"><input type="text" id="giftMessageInput" placeholder="Optional message..." maxlength="80" style="width:100%;padding:10px;border:2px solid #a2a9b1;border-radius:6px;margin-bottom:10px"><button class="btn-claim" style="width:100%;padding:12px" onclick="submitGift()">🎁 Send Gift</button></div></div>
+/* ---------- Courier ---------- */
+function cour(){
+  const os=S.orders.filter(o=>o.courier==me).sort((a,b)=>b.t-a.t);
+  return os.length?os.map(o=>{const i=ST.indexOf(o.status);
+    const act=i==1?`<button class=btn onclick="cst('${o.id}',2)">Accept Delivery</button>`:i==2?`<button class=btn onclick="cst('${o.id}',3)">Start Shipping</button>`:i==3?`<button class=btn onclick="cst('${o.id}',4)">Mark Delivered</button>`:i==4?`<label class=mu>Proof of delivery (image)</label><input type=file accept="image/*" onchange="cproof('${o.id}',this.files[0])">`:'<p class=mu>Hinihintay ng owner (Preparing)</p>';
+    return`<div class=box><div class=row><b>${esc(o.name)}</b><span class=pr>${php(total(o))}</span></div><div class=mu>${esc(o.address)}<br>📞 ${esc(o.phone)||'—'}</div><div>${items(o)}</div>${trk(o)}${act}</div>`}).join(''):'<p class=mu>Wala ka pang assigned na delivery.</p>';
+}
+function cst(id,k){const o=S.orders.find(x=>x.id==id);put('orders',id,{...o,status:ST[k]})}
+function cproof(id,f){if(!f)return;shrink(f,d=>{const o=S.orders.find(x=>x.id==id);put('orders',id,{...o,proof:d})},700)}
 
-<div id="globalSearchOverlay" class="global-search-overlay"><div class="gso-box"><div class="gso-header"><span style="font-size:1.3rem">🔍</span><input type="text" id="globalSearchInputOverlay" placeholder="Search users, products, posts..." autocomplete="off"><button onclick="closeGlobalSearch()" class="gso-close">✕</button></div><div class="gso-tabs"><button class="gst-tab active" data-gst="all" onclick="gstSetTab('all')">All</button><button class="gst-tab" data-gst="users" onclick="gstSetTab('users')">👥 Users</button><button class="gst-tab" data-gst="products" onclick="gstSetTab('products')">🛍️ Products</button><button class="gst-tab" data-gst="posts" onclick="gstSetTab('posts')">🖼️ Posts</button><button class="gst-tab" data-gst="achievements" onclick="gstSetTab('achievements')">🏆 Achievements</button></div><div id="globalSearchResults" class="gso-results"><p style="text-align:center;color:#777;padding:30px">Type to search...</p></div></div></div>
-
-<div id="galleryModal" class="verify-modal" style="display:none"><div class="verify-box" style="max-width:700px"><button class="verify-close-x" onclick="closeGalleryModal()">✕</button><h3 id="galleryTitle">Product Gallery</h3><div id="galleryContent"></div></div></div>
-
-<div id="adsManagementOverlay" class="swap-ui-overlay"><div class="swap-ui-topbar"><div class="swap-ui-title">📢 Ads Management</div><button class="swap-ui-x" onclick="closeAdsManagement()">✕</button></div><div class="swap-ui-container" id="adsManagementContent"></div></div>
-<div id="adsDisplayBanner" style="display:none;position:fixed;bottom:0;left:0;right:0;background:linear-gradient(135deg,#1e293b,#0f172a);color:#fff;padding:10px 15px;z-index:99998;box-shadow:0 -4px 20px rgba(0,0,0,.4);border-top:2px solid #f59e0b"><div style="max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:12px" id="adsDisplayInner"></div></div>
-
-<div id="loginScreen"><div class="mw-page-container" style="justify-content:center;align-items:flex-start;padding-top:30px"><div class="form-box"><h2 style="margin-top:0;border:none;text-align:center">XDRG Trade Service / Studio Portal</h2><p style="font-size:.85rem;color:#54595d;text-align:center;margin-bottom:20px">RedGalaxy Studio / NebulaForge Studio</p><div id="refDetectAlert" class="alert-banner" style="display:none"></div><div class="auth-toggle"><button id="btnTabSign" class="active" onclick="switchAuthTab('signin')">Sign Up</button><button id="btnTabLog" onclick="switchAuthTab('login')">Log In</button></div><div id="robloxPreviewBox" class="roblox-preview-card" style="display:none"><img id="robloxPreviewImg" src=""><div><div id="robloxPreviewDisplayName" style="font-weight:bold;font-size:.95rem">Roblox User Verified</div><div id="robloxPreviewUsername" style="color:#54595d;font-size:.8rem">@roblox</div></div></div><form id="signInForm" onsubmit="handleAuth(event,'signin')"><label>Full Name:</label><input type="text" id="signName" required><label>Roblox User ID:</label><input type="number" id="signRblxId" required oninput="detectRobloxProfile(this.value)"><label>Roblox Username:</label><input type="text" id="signUsername" required><label>Gmail:</label><input type="email" id="signGmail" required><label>Phone Number:</label><input type="text" id="signNumber"><label>Password:</label><input type="password" id="signPass" required><button type="submit">Sign Up</button></form><form id="loginForm" onsubmit="handleAuth(event,'login')" style="display:none"><label>Name, Username, or Gmail:</label><input type="text" id="logName" required><label>Password:</label><input type="password" id="logPass" required><button type="submit">Log In</button></form><div style="text-align:center;margin-top:15px"><button type="button" onclick="resetStorageSystem()" style="background:none;border:none;color:#721c24;cursor:pointer;text-decoration:underline;font-size:.8rem">⚠️ Reset / Clear Cached Data</button></div></div></div></div>
-
-<div id="wikiScreen" style="display:none">
-<div class="mw-page-container">
-
-<div class="mw-sidebar">
-<a class="mw-logo" onclick="openHome()">RedGalaxy Studio<br>NebulaForge Studio</a>
-<h3>Navigation</h3>
-<ul>
-<li><a onclick="openHome()">Main Page</a></li>
-<li><a onclick="openGame('brainrots')">Don't Crash By Train For Brainrots</a></li>
-<li><a onclick="openGame('crystal')">Crystal Collecting Simulator</a></li>
-<li><a onclick="openXdrgShop()" style="color:#8b5cf6;font-weight:bold">🛍️ XDRG Shop</a></li>
-<li><a onclick="openSneakPeek()" style="color:#9b59b6;font-weight:bold">👀 Sneak Peek</a></li>
-</ul>
-<h3>Help</h3>
-<ul>
-<li><a onclick="openQuests()">🎯 Quest and Trade Service</a></li>
-<li><a onclick="openVideoShares()" style="font-weight:bold;color:#ec4899">🖼️ XDRG Img Shot</a></li>
-<li><a onclick="openCollaboration()" style="font-weight:bold;color:#0d9488">🤝 Collaboration</a></li>
-<li><a onclick="openLuckySpin()" style="font-weight:bold;color:#f59e0b">🎰 Lucky Spin</a></li>
-<li><a onclick="openInventory()" style="font-weight:bold;color:#8b5cf6">🎒 My Inventory</a></li>
-<li><a onclick="openTrading()" style="font-weight:bold;color:#0d9488">🤝 Trading System</a></li>
-<li><a onclick="openClaimsHistory()">📜 Claim Delivery History</a></li>
-<li><a onclick="openCashOutPage()" style="font-weight:bold;color:#28a745">💰 Money Rewards & Cash Out</a></li>
-<li><a onclick="openBuyPasses()" style="font-weight:bold;color:#ffd700">🎟️ Buy Passes</a></li>
-<li><a onclick="openLeaderboard()" style="color:#e67e22;font-weight:bold">🏆 Leaderboard Statics</a></li>
-<li><a onclick="openProfileViewers()" style="font-weight:bold;color:#005a9c">👥 Profile Viewers</a></li>
-<li><a onclick="openFriendConfirmation()" style="font-weight:bold;color:#0d6efd">💌 Friend Confirmation</a></li>
-<li><a onclick="openPolicy()">📜 Terms of Policy</a></li>
-</ul>
-<h3>Account Settings</h3>
-<ul><li><a onclick="openSettings()">⚙️ Profile & Privacy Settings</a></li></ul>
-<h3>Staff / Team</h3>
-<ul>
-<li><a onclick="openStaffCommands()" style="color:#8e44ad;font-weight:bold">🛡️ Staff Commands</a></li>
-<li style="margin-top:6px"><b>Owners:</b><br>Dev_Xdragon / LumeCraftor</li>
-<li style="margin-top:6px"><b>Head-Admin:</b><br>Vincent Magtolis</li>
-<li style="margin-top:6px"><b>Admins:</b><br>Jayson Areglo<br>Summere Castrence<br>Jeric Caido<br>Han Christian</li>
-<li style="margin-top:6px"><b>Moderators:</b><br>Liam Platon<br>Nielo Armas<br>Deann Mark N. Tan</li>
-</ul>
-</div>
-
-<div class="mw-content-container">
-<div class="mw-top-tools">
-<div id="userStatus" class="user-badge"><span>Not logged in</span></div>
-<div class="top-right-tools">
-<div class="top-search-bar"><input type="text" id="globalSearchInput" placeholder="🔍 Search..." autocomplete="off"><kbd>Ctrl+K</kbd></div>
-<button class="sound-toggle-btn" id="soundToggleBtn" onclick="toggleSound()" title="Sound">🔊</button>
-<button class="dm-toggle-btn" id="dmToggleBtn" onclick="toggleDarkMode()" title="Dark mode">🌙</button>
-<div class="notif-bell-btn" onclick="toggleNotifDropdown(event)"><svg class="notif-bell-icon" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg><span id="notifUnreadBadge" class="notif-badge" style="display:none">0</span><div id="notifDropdown" class="notif-dropdown" onclick="event.stopPropagation()"><div class="notif-header"><span>Notifications</span><button onclick="markAllNotificationsAsRead()" class="btn-action-sm" style="font-size:.75rem">Mark as Read</button></div><ul id="notifList" class="notif-list"><li class="notif-item" style="text-align:center;color:#777;padding:15px">No notifications yet.</li></ul></div></div>
-<span><a onclick="logout()" style="color:#0645ad;cursor:pointer">Log out</a></span>
-</div>
-</div>
-<h1 id="pageTitle">Main Page</h1>
-<div id="pageContent"></div>
-</div>
-</div>
-</div>
-
-<div id="confettiContainer" style="position:fixed;inset:0;pointer-events:none;z-index:2147483646;overflow:hidden"></div>
-
-<script src="https://cdn.jsdelivr.net/npm/eruda"></script>
-<script>eruda.init();</script>
-<script src="script.js"></script>
-</body>
-</html>
+function mod(h){const m=$('#modal');if(h){m.innerHTML='<div>'+h+'</div>';m.classList.add('on')}else{m.classList.remove('on');m.innerHTML=''}}
+$('#modal').addEventListener('click',e=>{if(e.target.id=='modal')mod()});
+init();
+</script></body></html>
