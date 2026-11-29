@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Shop</title>
+<title>XDRG Shop</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
 :root{--bg:#f5f5f5;--card:#fff;--tx:#222;--mu:#777;--ac:#ee4d2d;--bd:#e8e8e8}
@@ -9,10 +9,11 @@
 html,body{height:100%;background:#000;font:14px system-ui,sans-serif;color:var(--tx)}
 #phone{position:relative;margin:auto;width:min(100vw,calc(100vh*9/16));height:min(100vh,calc(100vw*16/9));background:var(--bg);overflow:hidden;top:50%;transform:translateY(-50%)}
 #app{display:flex;flex-direction:column;height:100%}
-header{background:var(--ac);color:#fff;padding:calc(10px + env(safe-area-inset-top,0)) 12px 10px;display:flex;gap:10px;align-items:center}
-header b{flex:1;font-size:17px}
+header{background:var(--ac);color:#fff;padding:calc(10px + env(safe-area-inset-top,0)) 12px 10px;display:flex;flex-direction:column;gap:8px}
+.hr{display:flex;gap:12px;align-items:center}
+header b{flex:1;font-size:18px}
 header button{background:none;border:0;color:#fff;font-size:20px;position:relative}
-.sr{flex:1;background:#fff;border-radius:4px;display:flex;align-items:center;padding:0 8px;color:var(--ac)}
+.sr{background:#fff;border-radius:4px;display:flex;align-items:center;padding:0 8px;color:var(--ac)}
 .sr input{border:0;margin:0;background:none;padding:8px 6px;color:#222;outline:0}
 .bd{position:absolute;top:-6px;right:-8px;background:#fff;color:var(--ac);font:700 10px system-ui;border-radius:9px;padding:1px 5px;font-style:normal}
 #main{flex:1;overflow:auto}
@@ -22,7 +23,7 @@ nav button span{font-size:20px}nav button.on{color:var(--ac);font-weight:700}
 input,textarea,select{width:100%;padding:10px;margin:4px 0 8px;border:1px solid var(--bd);border-radius:6px;background:#fff;color:var(--tx);font:inherit}
 .btn{background:var(--ac);color:#fff;border:0;border-radius:4px;padding:11px 14px;font-weight:700;width:100%;margin-top:4px}
 .btn.s{width:auto;padding:6px 10px;font-size:12px}.btn.g{background:#999}.btn.o{background:#fff;color:var(--ac);border:1px solid var(--ac)}
-.btn:disabled{opacity:.45}
+.btn:disabled{opacity:.4}
 .bn{margin:8px;border-radius:8px;padding:18px 14px;color:#fff;background:linear-gradient(120deg,#d0011b,#ff7337 60%,#ffb300);display:flex;flex-direction:column;gap:4px}
 .bn b{font-size:24px;letter-spacing:1px}
 .sec{background:#fff;margin:8px 0;padding:10px}
@@ -36,8 +37,9 @@ input,textarea,select{width:100%;padding:10px;margin:4px 0 8px;border:1px solid 
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .mu{color:var(--mu);font-size:12px}
 .cx{color:#d0011b;font-weight:700;margin-top:6px}
+.star{color:#ffb300}
 .mh{background:linear-gradient(#ee4d2d,#ff7337);color:#fff;padding:16px 12px;display:flex;gap:12px;align-items:center}
-.av{width:52px;height:52px;border-radius:50%;background:#fff;color:var(--ac);display:flex;align-items:center;justify-content:center;font-size:26px}
+.av{width:52px;height:52px;border-radius:50%;background:#fff;color:var(--ac);display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
 .pu{display:flex;text-align:center;margin-top:10px}
 .pu div{flex:1;font-size:11px;position:relative}.pu span{display:block;font-size:24px}
 .pu .on{color:var(--ac);font-weight:700}
@@ -46,14 +48,43 @@ input,textarea,select{width:100%;padding:10px;margin:4px 0 8px;border:1px solid 
 .st i{position:absolute;left:-19px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--bd)}
 .st.on{color:var(--tx);font-weight:600}.st.on i{background:#26aa99}
 .pf{width:120px;border-radius:6px;margin-top:4px}
-.it{display:flex;gap:8px;margin:6px 0}.it img{width:50px;height:50px;object-fit:cover;border-radius:4px}
-#modal{position:absolute;inset:0;background:#0009;display:none;align-items:flex-end}
+.it{display:flex;gap:8px;margin:6px 0;align-items:center}.it img{width:50px;height:50px;object-fit:cover;border-radius:4px}
+.dt{background:#fafafa;border:1px dashed var(--bd);border-radius:6px;padding:8px;margin:6px 0;font-size:12px;line-height:1.6}
+.tt{font-size:12px;text-align:right;color:var(--mu);line-height:1.6}
+#modal{position:absolute;inset:0;background:#0009;display:none;align-items:flex-end;z-index:5}
 #modal.on{display:flex}
 #modal>div{background:#fff;width:100%;max-height:94%;overflow:auto;border-radius:14px 14px 0 0;padding:14px}
 #modal img.big{width:100%;max-height:300px;object-fit:cover;border-radius:6px}
 #toast{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:20px;display:none;z-index:9;text-align:center;max-width:90%}
 .lg{background:linear-gradient(#ee4d2d,#ff7337);height:100%;padding:40px 18px;color:#fff;overflow:auto}
 .lg h1{font-size:30px;margin-bottom:18px}.lg .box{border-radius:8px;color:var(--tx)}
+/* chats */
+.chips{display:flex;gap:8px;padding:12px;background:#fff}
+.chips button{border:0;border-radius:18px;padding:7px 16px;background:#f3f3f3;color:#555;font-weight:600}
+.chips button.on{background:#fff0ed;color:var(--ac)}
+.ch{display:flex;gap:10px;padding:12px;background:#fff;border-bottom:1px solid var(--bd)}
+.ch .av{width:44px;height:44px;font-size:20px;background:#fff0ed}
+.ch .t{flex:1;min-width:0}.ch .t b,.ch .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.cs{background:#fff;padding:6px 12px;font-size:11px;color:var(--mu);border-bottom:1px solid var(--bd)}
+.cl2{flex:1;overflow:auto;background:#f0f0f0;padding:8px 10px;display:flex;flex-direction:column;gap:8px}
+.ds{text-align:center}.ds span{background:#fff;border-radius:10px;padding:3px 10px;font-size:11px;color:#555}
+.mg{max-width:84%;background:#fff;border-radius:8px;padding:7px 10px;align-self:flex-start;box-shadow:0 1px 1px #0001}
+.mg.me{align-self:flex-end;background:#ffe9e3}
+.mg small{display:block;color:var(--mu);font-size:11px}
+.mg .tm{text-align:right}
+.mg div.bo{white-space:pre-wrap;word-break:break-word;margin:3px 0}
+.rl{font-style:normal;font-size:10px;border-radius:8px;padding:1px 6px;color:#fff;margin-left:4px}
+.rl.customer{background:#26aa99}.rl.rider{background:#2673dd}.rl.owner{background:var(--ac)}
+.cb{display:flex;gap:6px;align-items:center;background:#fff;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0));border-top:1px solid var(--bd)}
+.cb input{margin:0;border-radius:20px;background:#f5f5f5}
+/* stars, coupons, courier chips */
+.sg{font-size:38px;text-align:center;color:#ccc;letter-spacing:6px}.sg .on{color:#ffb300}
+.tx{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--bd);border-left:6px solid var(--ac);border-radius:6px;padding:10px;margin:8px}
+.ta{font-size:20px;font-weight:800;color:var(--ac);min-width:62px}
+.cc{display:flex;gap:8px}.cc button{flex:1;padding:10px;border-radius:6px;border:1px solid var(--bd);background:#fff;font-weight:600}
+.cc button.on{border-color:var(--ac);color:var(--ac);background:#fff0ed}
+.coin{background:linear-gradient(120deg,#ffb300,#ff7337);color:#fff;padding:18px 14px}
+.coin b{font-size:30px}
 </style></head>
 <body>
 <div id="phone"><div id="app"></div><div id="modal"></div><div id="toast"></div></div>
@@ -63,16 +94,26 @@ const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSI
 const OWNER='xdrgxdragon@gmail.com';
 const ST=['Preparing','Waiting for Courier','Courier accepted','Shipping','Delivered'];
 const G={prep:['Preparing'],ship:['Waiting for Courier','Courier accepted'],recv:['Shipping'],done:['Delivered'],canc:['Cancelled']};
-const CANCELABLE=['Preparing','Waiting for Courier'];
+const CANCELABLE=['Preparing','Waiting for Courier'],FINAL=['Delivered','Cancelled'];
+const COUPONS=[35,50,75,100,150,200,500,1000],COURIERS=['XD Courier','LeecasTransit'],PER_PESO=50;
+const RL={customer:'Customer',rider:'Rider',owner:'Owner'};
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const php=n=>'₱'+Number(n||0).toLocaleString();
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-let me=null,prof={},role='customer',tab='home',q='',pur='all',reg=false,pblob=null,cart=ld('shop_cart',[]);
-const S={products:[],orders:[],couriers:[]};
-const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2800)};
+const fdate=d=>new Date(d).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
+const fday=d=>new Date(d).toLocaleDateString([],{day:'2-digit',month:'short'});
+const ftime=d=>new Date(d).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+let me=null,prof={},role='customer',tab='',q='',pur='all',reg=false,pblob=null,view=null,chatId=null,chatF='all',cart=ld('shop_cart',[]);
+let ck={},rt=5,rtO=null,rtP=null;
+const S={products:[],orders:[],couriers:[],msgs:[],ratings:[],coupons:[]};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3000)};
 const sv=()=>localStorage.setItem('shop_cart',JSON.stringify(cart));
+const avg=id=>{const r=S.ratings.filter(x=>x.product_id==id);return r.length?{a:r.reduce((s,x)=>s+x.stars,0)/r.length,n:r.length}:null};
+const myRate=(o,p)=>S.ratings.find(r=>r.order_id==o&&r.product_id==p&&r.customer_id==me.id);
+const activeCp=()=>S.coupons.filter(c=>!c.used&&new Date(c.expires_at)>new Date());
+const oid=o=>'#'+o.id.slice(0,6).toUpperCase();
 
 /* ---------- Auth & data ---------- */
 async function boot(){const{data:{session}}=await sb.auth.getSession();session?await enter(session.user):render()}
@@ -81,14 +122,27 @@ async function enter(u){
   const[c,p]=await Promise.all([sb.from('couriers').select('*'),sb.from('profiles').select('*').eq('id',u.id).maybeSingle()]);
   S.couriers=c.data||[];prof=p.data||{};
   role=e==OWNER?'owner':S.couriers.some(x=>x.email==e)?'courier':'customer';
-  tab='';await load();render();
+  tab='';view=null;await load();render();
+}
+async function loadMsgs(){
+  const{data,error}=await sb.from('messages').select('*').order('created_at',{ascending:false}).limit(1000);
+  S.msgs=error?[]:(data||[]).reverse();
 }
 async function load(){
-  const[p,o,c]=await Promise.all([sb.from('products').select('*').order('created_at',{ascending:false}),sb.from('orders').select('*').order('created_at',{ascending:false}),sb.from('couriers').select('*')]);
-  S.products=p.data||[];S.orders=o.data||[];S.couriers=c.data||S.couriers;
+  const[p,o,c,r,cp,pf]=await Promise.all([
+    sb.from('products').select('*').order('created_at',{ascending:false}),
+    sb.from('orders').select('*').order('created_at',{ascending:false}),
+    sb.from('couriers').select('*'),
+    sb.from('ratings').select('product_id,order_id,customer_id,stars').limit(3000),
+    sb.from('coupons').select('*').eq('customer_id',me.id).order('created_at',{ascending:false}),
+    sb.from('profiles').select('*').eq('id',me.id).maybeSingle()]);
+  S.products=p.data||[];S.orders=o.data||[];S.couriers=c.data||S.couriers;S.ratings=r.data||[];S.coupons=cp.data||[];
+  if(pf.data)prof=pf.data;
+  await loadMsgs();
 }
 const reload=async()=>{await load();render()};
-setInterval(()=>{if(me&&!$('#modal').classList.contains('on')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))reload()},12000);
+setInterval(()=>{if(me&&!view&&!$('#modal').classList.contains('on')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))reload()},12000);
+setInterval(async()=>{if(!me)return;if(view=='chat'){await loadMsgs();drawChat()}else if(view=='chats'){await loadMsgs();render()}},4000);
 async function auth(){
   const e=$('#em').value.trim().toLowerCase(),p=$('#pw').value;
   if(!e||p.length<6)return toast('Enter email and password (min. 6 characters)');
@@ -102,81 +156,172 @@ async function auth(){
   if(e2)return toast(e2.message);
   enter(data.user);
 }
-async function logout(){await sb.auth.signOut();me=null;prof={};render()}
-function loginUI(){return`<div class=lg><h1>🛍️ Shop</h1><div class=box><h3 style="margin-bottom:8px">${reg?'Sign Up':'Log In'}</h3>
+async function logout(){await sb.auth.signOut();me=null;prof={};view=null;chatId=null;render()}
+function loginUI(){return`<div class=lg><h1>🛍️ XDRG Shop</h1><div class=box><h3 style="margin-bottom:8px">${reg?'Sign Up':'Log In'}</h3>
 <input id=em type=email placeholder="Email"><input id=pw type=password placeholder="Password (min. 6 characters)">
 ${reg?`<input id=nm placeholder="Name *"><textarea id=ad rows=2 placeholder="Address *"></textarea><input id=ph type=tel placeholder="Phone number (optional)">`:''}
 <button class=btn onclick="auth()">${reg?'SIGN UP':'LOG IN'}</button>
 <button class="btn o" onclick="reg=!reg;render()">${reg?'I already have an account':'Create new account'}</button></div></div>`}
 
-/* ---------- Render ---------- */
-const TABS={customer:[['home','🏠','Home'],['cart','🛒','Cart'],['me','👤','Me']],owner:[['products','🏷️','Products'],['orders','📋','Orders'],['couriers','🛵','Couriers']],courier:[['orders','📦','Deliveries']]};
+/* ---------- Layout ---------- */
+const TABS={customer:[['home','🏠','Home'],['cart','🛒','Cart'],['me','👤','Me']],owner:[['products','🏷️','Products'],['orders','📋','Orders'],['couriers','🛵','Riders']],courier:[['orders','📦','Deliveries']]};
+const H=(inner,extra)=>`<header><div class=hr>${inner}</div>${extra||''}</header>`;
+const phdr=(t,x)=>H(`<button onclick="back()">←</button><b>${t}</b>${x||''}`);
+const PG={chats:chatsPage,chat:chatPage,checkout:checkoutPage,coupons:couponsPage,coins:coinsPage};
+function go(v,id){view=v;if(v=='chat')chatId=id;render();if(v=='chat')loadMsgs().then(drawChat)}
+function back(){draft();const B={chat:'chats',chats:null,checkout:null,coupons:'checkout',coins:null};view=B[view];if(view!='chat')chatId=null;render()}
 function render(){
   if(!me){$('#app').innerHTML=loginUI();return}
+  if(view){$('#app').innerHTML=PG[view]();return}
   const T=TABS[role];if(!T.some(t=>t[0]==tab))tab=T[0][0];
   const cu=role=='customer',n=cart.reduce((a,b)=>a+b.q,0);
-  const hd=cu&&tab=='home'?`<div class=sr>🔍<input id=sq placeholder="Search products" value="${esc(q)}" oninput="q=this.value;$('#pl').innerHTML=plist('pview')"></div>`:`<b>${T.find(t=>t[0]==tab)[2]}</b>`;
-  $('#app').innerHTML=`<header>${hd}${cu?`<button onclick="tab='cart';render()">🛒${n?`<i class=bd>${n}</i>`:''}</button>`:`<button style="font-size:13px" onclick="logout()">Logout</button>`}</header><div id=main>${role=='customer'?cust():role=='owner'?owner():cour()}</div><nav>${T.map(t=>`<button class="${t[0]==tab?'on':''}" onclick="tab='${t[0]}';render()"><span>${t[1]}</span>${t[2]}</button>`).join('')}</nav>`;
+  const search=cu&&tab=='home'?`<div class=sr>🔍<input id=sq placeholder="Search products" value="${esc(q)}" oninput="q=this.value;$('#pl').innerHTML=plist('pview')"></div>`:'';
+  $('#app').innerHTML=H(`<b>XDRG Shop</b>${cu?`<button onclick="tab='cart';render()">🛒${n?`<i class=bd>${n}</i>`:''}</button>`:''}<button onclick="go('chats')">💬</button>${cu?'':`<button style="font-size:13px" onclick="logout()">Logout</button>`}`,search)+
+   `<div id=main>${cu?cust():role=='owner'?owner():cour()}</div><nav>${T.map(t=>`<button class="${t[0]==tab?'on':''}" onclick="tab='${t[0]}';render()"><span>${t[1]}</span>${t[2]}</button>`).join('')}</nav>`;
 }
 const trk=o=>{
   if(o.status=='Cancelled')return'<div class=cx>✖ Order cancelled</div>';
   const i=ST.indexOf(o.status);
   return'<div class=tk>'+ST.map((s,k)=>`<div class="st ${k<=i?'on':''}"><i></i>${s}</div>`).join('')+`<div class="st ${o.proof_url?'on':''}"><i></i>Proof of delivery${o.proof_url?`<br><img class=pf src="${esc(o.proof_url)}">`:''}</div></div>`};
-const its=o=>(o.items||[]).map(i=>`<div class=it>${i.img?`<img src="${esc(i.img)}">`:''}<div style="flex:1">${esc(i.n)}<div class=mu>${php(i.p)} × ${i.q}</div></div></div>`).join('');
-const oid=o=>'#'+o.id.slice(0,6).toUpperCase();
+const its=(o,rate)=>(o.items||[]).map(i=>{
+  let r='';
+  if(rate&&o.status=='Delivered'){const m=myRate(o.id,i.id);r=m?`<span class=star>${'★'.repeat(m.stars)}${'☆'.repeat(5-m.stars)}</span>`:`<button class="btn s o" onclick="rateUI('${o.id}','${i.id}')">⭐ Rate</button>`}
+  return`<div class=it>${i.img?`<img src="${esc(i.img)}">`:''}<div style="flex:1">${esc(i.n)}<div class=mu>${php(i.p)} × ${i.q}</div></div>${r}</div>`}).join('');
+const det=o=>{const rd=S.couriers.find(c=>c.email==o.courier_email);return`<div class=dt><div><b>Name:</b> ${esc(o.customer_name)}</div><div><b>Address:</b> ${esc(o.address)}</div><div><b>Number:</b> ${esc(o.phone)||'—'}</div><div><b>Courier:</b> ${esc(o.courier_name)||'—'}${rd?` · Rider: ${esc(rd.name)}`:''}</div><div><b>Coupon:</b> ${Number(o.coupon_amount)>0?php(o.coupon_amount)+' off':'None'}</div></div>`};
+const tot=o=>`<div class=tt>Subtotal ${php(o.subtotal||o.total)}${Number(o.coupon_amount)>0?` · Coupon −${php(o.coupon_amount)}`:''}<br><b class=pr>Total ${php(o.total)}</b></div>`;
+const chatBtn=o=>`<button class="btn o" style="margin-top:8px" onclick="go('chat','${o.id}')">💬 Chat</button>`;
+
+/* ---------- Chats ---------- */
+function chatsPage(){
+  const rows=S.orders.map(o=>{const ms=S.msgs.filter(m=>m.order_id==o.id),l=ms[ms.length-1];return{o,l,t:new Date(l?l.created_at:o.created_at)}})
+    .filter(r=>chatF=='all'||!FINAL.includes(r.o.status)).sort((a,b)=>b.t-a.t);
+  return phdr('Chats')+`<div id=main><div class=chips><button class="${chatF=='all'?'on':''}" onclick="chatF='all';render()">All</button><button class="${chatF=='act'?'on':''}" onclick="chatF='act';render()">Active</button></div>`+
+  (rows.length?rows.map(r=>`<div class=ch onclick="go('chat','${r.o.id}')"><div class=av>${role=='customer'?'🛍️':'👤'}</div><div class=t><b>${role=='customer'?'XDRG Shop':esc(r.o.customer_name)} · ${oid(r.o)}</b><div class=mu>${r.l?`${esc(r.l.sender_name)}: ${esc(r.l.body)}`:'No messages yet · '+esc(r.o.status)}</div></div><span class=mu>${fday(r.t)}</span></div>`).join(''):'<p class=mu style="padding:20px;text-align:center">No chats yet.</p>')+'</div>';
+}
+function chatPage(){
+  const o=S.orders.find(x=>x.id==chatId);
+  if(!o)return phdr('Chat')+'<div id=main><p class=mu style="padding:20px">Order not found.</p></div>';
+  const rd=S.couriers.find(c=>c.email==o.courier_email);
+  return phdr('Order '+oid(o))+`<div class=cs>Customer: ${esc(o.customer_name)} · Rider: ${rd?esc(rd.name):'not assigned'} · Owner: XDRG Shop · ${esc(o.status)}</div><div id=cl class=cl2></div><div class=cb><input id=cm placeholder="Type a message here" onkeydown="if(event.key=='Enter')sendMsg()"><button class="btn s" onclick="sendMsg()">Send</button></div>`;
+}
+function drawChat(){
+  const el=$('#cl');if(!el||view!='chat')return;
+  const list=S.msgs.filter(m=>m.order_id==chatId),bottom=!el.dataset.d||el.scrollHeight-el.scrollTop-el.clientHeight<80;
+  let last='';
+  el.innerHTML=list.length?list.map(m=>{const ds=fday(m.created_at),sep=ds!=last?`<div class=ds><span>${ds}</span></div>`:'';last=ds;const mine=m.sender_id==me.id;
+    return`${sep}<div class="mg ${mine?'me':''}"><small><b>${mine?'You':esc(m.sender_name)}</b><em class="rl ${esc(m.sender_role)}">${RL[m.sender_role]||''}</em></small><div class=bo>${esc(m.body)}</div><small class=tm>${ftime(m.created_at)}</small></div>`}).join(''):'<p class=mu style="text-align:center;padding:20px">No messages yet. Say hi 👋</p>';
+  el.dataset.d=1;if(bottom)el.scrollTop=el.scrollHeight;
+}
+async function sendMsg(){
+  const i=$('#cm'),b=i.value.trim();if(!b||!chatId)return;i.value='';
+  const{error}=await sb.rpc('send_message',{p_order:chatId,p_body:b});
+  if(error){i.value=b;return toast(error.message)}
+  await loadMsgs();$('#cl').dataset.d='';drawChat();
+}
 
 /* ---------- Customer ---------- */
 function plist(fn){const f=S.products.filter(p=>((p.name||'')+' '+(p.description||'')).toLowerCase().includes(q.toLowerCase()));
-  return f.length?f.map(p=>`<div class=pc onclick="${fn}('${p.id}')">${p.image_url?`<img src="${esc(p.image_url)}">`:'<div class=ph></div>'}<div><div class=n>${esc(p.name)}</div><span class=pr>${php(p.price)}</span><small class=mu style="display:block">${p.stock>0?'Stock: '+p.stock:'<span class=cx>Sold out</span>'}</small></div></div>`).join(''):'<p class=mu style="padding:12px">No products yet.</p>'}
+  return f.length?f.map(p=>{const a=avg(p.id);return`<div class=pc onclick="${fn}('${p.id}')">${p.image_url?`<img src="${esc(p.image_url)}">`:'<div class=ph></div>'}<div><div class=n>${esc(p.name)}</div><span class=pr>${php(p.price)}</span><small class=mu style="display:block"><span class=star>${a?'★ '+a.a.toFixed(1):'☆'}</span>${a?' ('+a.n+')':' No ratings'} · ${p.stock>0?p.stock+' left':'<span class=cx>Sold out</span>'}</small></div></div>`}).join(''):'<p class=mu style="padding:12px">No products yet.</p>'}
 function cust(){
   if(tab=='home')return`<div class=bn><b>PAYDAY SALE</b><span>Shop now · Cash on Delivery</span></div><div class=sec style="padding:10px 0"><h4>DAILY DISCOVER</h4><div class=grid id=pl>${plist('pview')}</div></div>`;
   if(tab=='cart'){
     if(!cart.length)return'<p class=mu style="padding:20px;text-align:center">Your shopping cart is empty.</p>';
-    let t=0;const rows=cart.map((c,i)=>{const p=S.products.find(x=>x.id==c.id);if(!p)return'';t+=p.price*c.q;return`<div class=box><div class=it>${p.image_url?`<img src="${esc(p.image_url)}">`:''}<div style="flex:1"><div>${esc(p.name)}</div><div class=pr>${php(p.price)}</div><div class=mu>${p.stock} in stock</div></div></div><div class=row><span class=mu></span><span><button class="btn s g" onclick="qty(${i},-1)">−</button> ${c.q} <button class="btn s" ${c.q>=p.stock?'disabled':''} onclick="qty(${i},1)">+</button></span></div></div>`}).join('');
-    return rows+`<div class=box><div class=row><b>Total</b><b class=pr>${php(t)}</b></div><p class=mu style="margin:6px 0">Deliver to: ${esc(prof.name)}, ${esc(prof.address)} ${esc(prof.phone)}<br>Payment: Cash on Delivery</p><button class=btn onclick="checkout()">CHECK OUT</button></div>`;
+    const c=cartCalc();
+    return c.rows.map((r,i)=>`<div class=box><div class=it>${r.p.image_url?`<img src="${esc(r.p.image_url)}">`:''}<div style="flex:1"><div>${esc(r.p.name)}</div><div class=pr>${php(r.p.price)}</div><div class=mu>${r.p.stock} in stock</div></div></div><div class=row><span class=mu></span><span><button class="btn s g" onclick="qty(${i},-1)">−</button> ${r.q} <button class="btn s" ${r.q>=r.p.stock?'disabled':''} onclick="qty(${i},1)">+</button></span></div></div>`).join('')+
+    `<div class=box><div class=row><b>Subtotal</b><b class=pr>${php(c.sub)}</b></div><p class=mu style="margin:6px 0">Payment: Cash on Delivery</p><button class=btn onclick="startCheckout()">CHECK OUT</button></div>`;
   }
   const mine=S.orders.filter(o=>o.customer_id==me.id),cnt=k=>mine.filter(o=>G[k].includes(o.status)).length;
+  const unrated=mine.filter(o=>o.status=='Delivered').reduce((a,o)=>a+(o.items||[]).filter(i=>!myRate(o.id,i.id)).length,0);
   const sel=pur=='all'?mine:mine.filter(o=>G[pur].includes(o.status));
-  const ic=[['prep','🧾','Preparing'],['ship','📦','To Ship'],['recv','🚚','To Receive'],['done','✅','Delivered'],['canc','❌','Cancelled']];
+  const ic=[['prep','🧾','Preparing'],['ship','📦','To Ship'],['recv','🚚','To Receive'],['done','⭐','Delivered / Rate'],['canc','❌','Cancelled']];
   return`<div class=mh><div class=av>👤</div><div><b>${esc(prof.name)}</b><div style="font-size:12px;opacity:.9">${esc(me.email)}</div></div></div>
 <div class=box><div class=row><b>My Purchases</b><span class=mu onclick="pur='all';render()">View Purchase History ›</span></div>
-<div class=pu>${ic.map(i=>`<div class="${pur==i[0]?'on':''}" onclick="pur='${i[0]}';render()"><span>${i[1]}</span>${cnt(i[0])?`<i class=bd style="background:var(--ac);color:#fff;right:8px">${cnt(i[0])}</i>`:''}${i[2]}</div>`).join('')}</div></div>`+
-  (sel.length?sel.map(o=>`<div class=box><div class=row><b>${oid(o)}</b><span class=pr>${php(o.total)}</span></div>${its(o)}${o.courier_email?`<div class=mu>Courier: ${esc((S.couriers.find(c=>c.email==o.courier_email)||{}).name||o.courier_email)}</div>`:''}${trk(o)}
-${CANCELABLE.includes(o.status)?`<button class="btn o" onclick="cancelOrder('${o.id}')">Cancel Order</button>`:o.status=='Cancelled'?'':`<p class=mu style="margin-top:8px">Cancellation is no longer available for this order.</p>`}</div>`).join(''):'<p class=mu style="padding:12px">No orders here.</p>')+
+<div class=pu>${ic.map(i=>{const n=i[0]=='done'?unrated:cnt(i[0]);return`<div class="${pur==i[0]?'on':''}" onclick="pur='${i[0]}';render()"><span>${i[1]}</span>${n?`<i class=bd style="background:var(--ac);color:#fff;right:6px">${n}</i>`:''}${i[2]}</div>`}).join('')}</div></div>
+<div class=box><b>My Wallet</b><div class=pu><div onclick="go('coins')"><span>🪙</span>XDRG Coin<br><b class=pr>${Number(prof.coins||0).toLocaleString()}</b></div><div onclick="go('coins')"><span>🎟️</span>Vouchers<br><b class=pr>${activeCp().length}</b></div></div></div>`+
+  (sel.length?sel.map(o=>`<div class=box><div class=row><b>${oid(o)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o,true)}${det(o)}${tot(o)}${trk(o)}${chatBtn(o)}
+${CANCELABLE.includes(o.status)?`<button class="btn o" onclick="cancelOrder('${o.id}')">Cancel Order</button>`:FINAL.includes(o.status)?'':`<p class=mu style="margin-top:8px">Cancellation is no longer available for this order.</p>`}</div>`).join(''):'<p class=mu style="padding:12px">No orders here.</p>')+
   `<div class=box><b>My Account</b><p class=mu style="margin:6px 0">${esc(prof.address)}<br>${esc(prof.phone)}</p><button class="btn o" onclick="logout()">Logout</button></div>`;
 }
-function pview(id){const p=S.products.find(x=>x.id==id);if(!p)return;
-  mod(`${p.image_url?`<img class=big src="${esc(p.image_url)}">`:''}<div class=pr style="font-size:22px;margin-top:8px">${php(p.price)}</div><h3>${esc(p.name)}</h3><div class=mu>${p.stock>0?p.stock+' in stock':'Sold out'}</div><p style="margin:8px 0;white-space:pre-wrap">${esc(p.description)}</p>${p.stock>0?`<button class="btn o" onclick="add('${p.id}')">Add to Cart</button><button class=btn onclick="add('${p.id}',1)">Buy Now</button>`:'<button class="btn g" disabled>Sold Out</button>'}<button class="btn g" onclick="mod()">Close</button>`)}
-function add(id,go){
+function pview(id){const p=S.products.find(x=>x.id==id);if(!p)return;const a=avg(p.id);
+  mod(`${p.image_url?`<img class=big src="${esc(p.image_url)}">`:''}<div class=pr style="font-size:22px;margin-top:8px">${php(p.price)}</div><h3>${esc(p.name)}</h3><div><span class=star>${a?'★ '+a.a.toFixed(1):'☆'}</span> <span class=mu>${a?a.n+' rating(s)':'No ratings yet'} · ${p.stock>0?p.stock+' in stock':'Sold out'}</span></div><p style="margin:8px 0;white-space:pre-wrap">${esc(p.description)}</p>${p.stock>0?`<button class="btn o" onclick="add('${p.id}')">Add to Cart</button><button class=btn onclick="add('${p.id}',1)">Buy Now</button>`:'<button class="btn g" disabled>Sold Out</button>'}<button class="btn g" onclick="mod()">Close</button>`)}
+function add(id,go2){
   const p=S.products.find(x=>x.id==id),c=cart.find(x=>x.id==id);
   if(!p||p.stock<1)return toast('Sold out');
   if(c&&c.q>=p.stock)return toast('Only '+p.stock+' in stock');
-  c?c.q++:cart.push({id,q:1});sv();mod();if(go)tab='cart';else toast('Added to cart');render()}
+  c?c.q++:cart.push({id,q:1});sv();mod();if(go2)tab='cart';else toast('Added to cart');render()}
 function qty(i,d){
   const p=S.products.find(x=>x.id==cart[i].id);
   if(d>0&&p&&cart[i].q>=p.stock)return toast('Only '+p.stock+' in stock');
   cart[i].q+=d;if(cart[i].q<1)cart.splice(i,1);sv();render()}
-async function checkout(){
-  if(!prof.name)return toast('Please sign up with Name and Address');
-  if(!cart.length)return;
-  const{error}=await sb.rpc('place_order',{p_items:cart.map(c=>({id:c.id,q:c.q}))});
-  if(error)return toast(error.message);
-  cart=[];sv();pur='all';tab='me';toast('Order placed ✔');reload();
-}
+function cartCalc(){const rows=cart.map(c=>({p:S.products.find(x=>x.id==c.id),q:c.q})).filter(r=>r.p);return{rows,sub:rows.reduce((a,r)=>a+r.p.price*r.q,0)}}
 async function cancelOrder(id){
-  if(!confirm('Cancel this order?'))return;
+  if(!confirm(role=='customer'?'Cancel this order?':'Cancel this order? The customer will be notified automatically.'))return;
   const{error}=await sb.rpc('cancel_order',{p_id:id});
   toast(error?error.message:'Order cancelled');reload();
+}
+
+/* ---------- Checkout (details + coupon) ---------- */
+function startCheckout(){if(!cart.length)return;ck={name:prof.name||'',address:prof.address||'',phone:prof.phone||'',courier:COURIERS[0],coupon:null};go('checkout')}
+function draft(){if($('#kn')){ck.name=$('#kn').value;ck.address=$('#ka').value;ck.phone=$('#kp').value}}
+function checkoutPage(){
+  const c=cartCalc(),cp=activeCp().find(x=>x.id==ck.coupon),disc=cp?Math.min(cp.amount,c.sub):0;
+  return phdr('Order Details')+`<div id=main><div class=box><b>Delivery Details</b><p class=mu>Saved from your account. You can change them anytime.</p>
+<label class=mu>Name</label><input id=kn value="${esc(ck.name)}"><label class=mu>Address</label><textarea id=ka rows=2>${esc(ck.address)}</textarea><label class=mu>Number (optional)</label><input id=kp type=tel value="${esc(ck.phone)}"></div>
+<div class=box><b>Courier</b><div class=cc style="margin-top:8px">${COURIERS.map(x=>`<button class="${ck.courier==x?'on':''}" onclick="draft();ck.courier='${x}';render()">${x}</button>`).join('')}</div></div>
+<div class=box onclick="draft();go('coupons')"><div class=row><b>Coupon</b><span class=pr>${cp?php(disc)+' off':'Select coupon'} ›</span></div></div>
+<div class=box>${c.rows.map(r=>`<div class=it>${r.p.image_url?`<img src="${esc(r.p.image_url)}">`:''}<div style="flex:1">${esc(r.p.name)}<div class=mu>${php(r.p.price)} × ${r.q}</div></div></div>`).join('')}
+<div class=tt>Subtotal ${php(c.sub)}<br>Coupon −${php(disc)}<br><b class=pr style="font-size:16px">Total ${php(c.sub-disc)}</b></div></div>
+<div class=box><button class=btn onclick="placeOrder()">PLACE ORDER</button></div></div>`;
+}
+function couponsPage(){
+  const l=activeCp();
+  return H(`<b>Select Coupon</b><button onclick="back()" style="font-size:24px">✕</button>`)+`<div id=main>
+<div class=tx onclick="ck.coupon=null;view='checkout';render()"><div class=ta>—</div><b>Don't use a coupon</b></div>`+
+  (l.length?l.map(c=>tix(c,true)).join(''):'<p class=mu style="padding:20px;text-align:center">No vouchers available. Get coupons with your XDRG Coins in Me → XDRG Coin.</p>')+'</div>';
+}
+const tix=(c,sel)=>`<div class=tx ${sel?`onclick="ck.coupon='${c.id}';view='checkout';render()"`:''}><div class=ta>₱${c.amount}</div><div style="flex:1"><b>₱${c.amount} Coupon</b><div class=mu>Expires ${fdate(c.expires_at)} ${ftime(c.expires_at)}</div></div>${sel?'<span class=pr>Use</span>':''}</div>`;
+async function placeOrder(){
+  draft();
+  if(!ck.name.trim()||!ck.address.trim())return toast('Name and Address are required');
+  const{error}=await sb.rpc('place_order',{p_items:cart.map(c=>({id:c.id,q:c.q})),p_name:ck.name,p_address:ck.address,p_phone:ck.phone,p_courier:ck.courier,p_coupon:ck.coupon});
+  if(error)return toast(error.message);
+  cart=[];sv();view=null;pur='all';tab='me';toast('Order placed ✔');reload();
+}
+
+/* ---------- XDRG Coin ---------- */
+function coinsPage(){
+  const c=Number(prof.coins||0);
+  return phdr('XDRG Coin')+`<div id=main><div class=coin><div>XDRG Coin balance</div><b>🪙 ${c.toLocaleString()}</b><div>≈ ${php((c/PER_PESO).toFixed(2))} · ${PER_PESO} coins = ₱1</div><div style="font-size:12px;margin-top:6px">Rate a delivered product 5 stars to earn 15 coins.</div></div>
+<div class=sec><h4>GET A COUPON</h4>${COUPONS.map(a=>`<div class=row style="padding:10px 4px;border-bottom:1px solid var(--bd)"><div><b>₱${a} Coupon</b><div class=mu>Expires in 3 days · ${(a*PER_PESO).toLocaleString()} coins</div></div><button class="btn s" ${c<a*PER_PESO?'disabled':''} onclick="getCoupon(${a})">Get coupon</button></div>`).join('')}</div>
+<div class=sec><h4>MY VOUCHERS</h4>${S.coupons.length?S.coupons.map(x=>{const dead=x.used||new Date(x.expires_at)<=new Date();return`<div style="${dead?'opacity:.5':''}">${tix(x,false)}${dead?`<div class=mu style="text-align:center">${x.used?'Used':'Expired'}</div>`:''}</div>`}).join(''):'<p class=mu style="padding:10px">No vouchers yet.</p>'}</div></div>`;
+}
+async function getCoupon(a){
+  const{error}=await sb.rpc('buy_coupon',{p_amount:a});
+  toast(error?error.message:'₱'+a+' coupon added ✔');await load();render();
+}
+
+/* ---------- Rating ---------- */
+const sgHTML=()=>[1,2,3,4,5].map(n=>`<span class="${n<=rt?'on':''}" onclick="rt=${n};$('#sg').innerHTML=sgHTML()">★</span>`).join('');
+function rateUI(o,p){
+  const od=S.orders.find(x=>x.id==o),it=od&&(od.items||[]).find(i=>i.id==p);if(!it)return;
+  rtO=o;rtP=p;rt=5;
+  mod(`<h3>Rate Product</h3><div class=mu>${esc(it.n)}</div><div id=sg class=sg>${sgHTML()}</div><textarea id=rc rows=3 placeholder="Share your experience (optional)"></textarea><p class=mu>Give 5 stars to earn 15 XDRG Coins!</p><button class=btn onclick="submitRate()">Submit</button><button class="btn g" onclick="mod()">Cancel</button>`);
+}
+async function submitRate(){
+  const{data,error}=await sb.rpc('rate_product',{p_order:rtO,p_product:rtP,p_stars:rt,p_comment:$('#rc').value});
+  if(error)return toast(error.message);
+  toast(data>0?'Thank you! You earned '+data+' XDRG Coins 🪙':'Thank you for your rating!');mod();reload();
 }
 
 /* ---------- Owner ---------- */
 function owner(){
   if(tab=='products')return`<div class=box><button class=btn onclick="pedit()">+ Add Product</button></div><div class=grid id=pl>${plist('pedit')}</div>`;
-  if(tab=='couriers')return`<div class=box><b>Add Courier</b><input id=cn placeholder="Courier name"><input id=ce type=email placeholder="Courier email (they sign up with this)"><button class=btn onclick="addc()">Save Courier</button></div>`+S.couriers.map((c,i)=>`<div class="box row"><div><b>${esc(c.name)}</b><div class=mu>${esc(c.email)}</div></div><button class="btn s g" onclick="delc(${i})">Remove</button></div>`).join('');
+  if(tab=='couriers')return`<div class=box><b>Add Rider</b><input id=cn placeholder="Rider name"><input id=ce type=email placeholder="Rider email (they sign up with this)"><button class=btn onclick="addc()">Save Rider</button></div>`+S.couriers.map((c,i)=>`<div class="box row"><div><b>${esc(c.name)}</b><div class=mu>${esc(c.email)}</div></div><button class="btn s g" onclick="delc(${i})">Remove</button></div>`).join('');
   const os=S.orders,live=os.filter(o=>o.status!='Cancelled'),sum=live.reduce((a,o)=>a+Number(o.total),0),dl=os.filter(o=>o.status=='Delivered').reduce((a,o)=>a+Number(o.total),0);
-  return`<div class=box><div class=row><span>Total purchases (${live.length})</span><b class=pr>${php(sum)}</b></div><div class=row><span>Delivered</span><b>${php(dl)}</b></div><div class=row><span>Cancelled orders</span><b>${os.length-live.length}</b></div></div>`+(os.map(o=>`<div class=box><div class=row><b>${esc(o.customer_name)} ${oid(o)}</b><span class=pr ${o.status=='Cancelled'?'style="text-decoration:line-through"':''}>${php(o.total)}</span></div><div class=mu>${esc(o.address)} · ${esc(o.phone)||'no number'}</div>${its(o)}
+  return`<div class=box><div class=row><span>Total purchases (${live.length})</span><b class=pr>${php(sum)}</b></div><div class=row><span>Delivered</span><b>${php(dl)}</b></div><div class=row><span>Cancelled orders</span><b>${os.length-live.length}</b></div></div>`+(os.map(o=>`<div class=box><div class=row><b>${esc(o.customer_name)} ${oid(o)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}
 ${o.status=='Cancelled'?'':`<label class=mu>Status</label><select onchange="upd('${o.id}',{status:this.value})">${ST.map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select>
-<label class=mu>Delivery man</label><select onchange="ocour('${o.id}',this.value,'${o.status}')"><option value="">— choose —</option>${S.couriers.map(c=>`<option value="${esc(c.email)}" ${c.email==o.courier_email?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`}${trk(o)}</div>`).join('')||'<p class=mu style="padding:12px">No orders yet.</p>');
+<label class=mu>Delivery man (rider)</label><select onchange="ocour('${o.id}',this.value,'${o.status}')"><option value="">— choose —</option>${S.couriers.map(c=>`<option value="${esc(c.email)}" ${c.email==o.courier_email?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`}${trk(o)}${chatBtn(o)}
+${FINAL.includes(o.status)?'':`<button class="btn g" onclick="cancelOrder('${o.id}')">Cancel Order (notify customer)</button>`}</div>`).join('')||'<p class=mu style="padding:12px">No orders yet.</p>');
 }
 async function upd(id,v){const{error}=await sb.from('orders').update(v).eq('id',id);toast(error?error.message:'Saved ✔');reload()}
 const ocour=(id,c,s)=>upd(id,{courier_email:c||null,status:c&&s=='Preparing'?'Waiting for Courier':s});
@@ -194,11 +339,12 @@ async function psave(id,old){const n=$('#pn').value.trim();if(!n)return toast('E
   if(error)return toast(error.message);toast('Saved ✔');mod();reload()}
 async function pdel(id){if(!confirm('Delete this product?'))return;const{error}=await sb.from('products').delete().eq('id',id);toast(error?error.message:'Deleted');mod();reload()}
 
-/* ---------- Courier ---------- */
+/* ---------- Rider ---------- */
 function cour(){
   return S.orders.length?S.orders.map(o=>{const i=ST.indexOf(o.status);
-    const act=o.status=='Cancelled'?'<p class=mu>This order was cancelled by the customer.</p>':i==1?`<button class=btn onclick="upd('${o.id}',{status:'${ST[2]}'})">Accept Delivery</button>`:i==2?`<button class=btn onclick="upd('${o.id}',{status:'${ST[3]}'})">Start Shipping</button>`:i==3?`<button class=btn onclick="upd('${o.id}',{status:'${ST[4]}'})">Mark as Delivered</button>`:i==4?`<label class=mu>Proof of delivery (image)</label><input type=file accept="image/*" onchange="proof('${o.id}',this.files[0])">`:'<p class=mu>Owner is still preparing this order.</p>';
-    return`<div class=box><div class=row><b>${esc(o.customer_name)} ${oid(o)}</b><span class=pr>${php(o.total)}</span></div><div class=mu>${esc(o.address)}<br>📞 ${esc(o.phone)||'—'}</div>${its(o)}${trk(o)}${act}</div>`}).join(''):'<p class=mu style="padding:20px;text-align:center">No deliveries assigned to you yet.</p>';
+    const act=o.status=='Cancelled'?'<p class=mu>This order was cancelled.</p>':i==1?`<button class=btn onclick="upd('${o.id}',{status:'${ST[2]}'})">Accept Delivery</button>`:i==2?`<button class=btn onclick="upd('${o.id}',{status:'${ST[3]}'})">Start Shipping</button>`:i==3?`<button class=btn onclick="upd('${o.id}',{status:'${ST[4]}'})">Mark as Delivered</button>`:i==4?`<label class=mu>Proof of delivery (image)</label><input type=file accept="image/*" onchange="proof('${o.id}',this.files[0])">`:'<p class=mu>Owner is still preparing this order.</p>';
+    return`<div class=box><div class=row><b>${esc(o.customer_name)} ${oid(o)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${trk(o)}${act}${chatBtn(o)}
+${FINAL.includes(o.status)?'':`<button class="btn g" onclick="cancelOrder('${o.id}')">Cancel Order (notify customer)</button>`}</div>`}).join(''):'<p class=mu style="padding:20px;text-align:center">No deliveries assigned to you yet.</p>';
 }
 function proof(id,f){if(!f)return;shrink(f,async b=>{const u=await up(b,'proof');if(u)upd(id,{proof_url:u})},800)}
 
