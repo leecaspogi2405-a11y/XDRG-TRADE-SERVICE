@@ -81,11 +81,13 @@ input,textarea,select{width:100%;padding:10px;margin:4px 0 8px;border:1px solid 
 /* stars, coupons, courier chips */
 .sg{font-size:38px;text-align:center;color:#ccc;letter-spacing:6px}.sg .on{color:#ffb300}
 .tx{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--bd);border-left:6px solid var(--ac);border-radius:6px;padding:10px;margin:8px}
+.tx.dis{opacity:.5}
 .ta{font-size:20px;font-weight:800;color:var(--ac);min-width:62px}
 .cc{display:flex;gap:8px}.cc button{flex:1;padding:10px;border-radius:6px;border:1px solid var(--bd);background:#fff;font-weight:600}
 .cc button.on{border-color:var(--ac);color:var(--ac);background:#fff0ed}
 .coin{background:linear-gradient(120deg,#ffb300,#ff7337);color:#fff;padding:18px 14px}
 .coin b{font-size:30px}
+.gc{display:flex;gap:8px;align-items:center}.gc b{white-space:nowrap}.gc input{margin:4px 0 8px}
 </style></head>
 <body>
 <div id="phone"><div id="app"></div><div id="modal"></div><div id="toast"></div></div>
@@ -115,6 +117,8 @@ const avg=id=>{const r=S.ratings.filter(x=>x.product_id==id);return r.length?{a:
 const myRate=(o,p)=>S.ratings.find(r=>r.order_id==o&&r.product_id==p&&r.customer_id==me.id);
 const activeCp=()=>S.coupons.filter(c=>!c.used&&new Date(c.expires_at)>new Date());
 const oid=o=>'#'+o.id.slice(0,6).toUpperCase();
+const cpLabel=c=>c.percent?`${c.percent}% off`:`₱${c.amount}`;
+const cpDisc=(c,sub)=>sub<Number(c.min_spend||0)?0:Math.min(sub,c.percent?Math.round(sub*c.percent)/100:Number(c.amount));
 
 /* ---------- Auth & data ---------- */
 async function boot(){const{data:{session}}=await sb.auth.getSession();session?await enter(session.user):render()}
@@ -211,7 +215,7 @@ function ppl(){
 }
 function chatPage(){
   const p=person(chatWith);
-  return phdr(`${esc(p.name)} <em class="rl ${p.role}">${RL[p.role]||''}</em>`)+`<div id=cl class=cl2></div><div class=cb><button class=ib onclick="$('#cf').click()">📷</button><input id=cf type=file accept="image/*" style="display:none" onchange="sendImg(this)"><input id=cm type=text placeholder="Type a message here" onkeydown="if(event.key=='Enter')sendMsg()"><button class="btn s" onclick="sendMsg()">Send</button></div>`;
+  return phdr(`${esc(p.name)} <em class="rl ${p.role}">${RL[p.role]||''}</em>`)+`<div id=cl class=cl2></div><div class=cb><button class=ib onclick="$('#cf').click()">📷</button>${role=='owner'&&p.role!='owner'?`<button class=ib onclick="couponUI()">＋</button>`:''}<input id=cf type=file accept="image/*" style="display:none" onchange="sendImg(this)"><input id=cm type=text placeholder="Type a message here" onkeydown="if(event.key=='Enter')sendMsg()"><button class="btn s" onclick="sendMsg()">Send</button></div>`;
 }
 function drawChat(){
   const el=$('#cl');if(!el||view!='chat')return;
@@ -239,6 +243,23 @@ function sendImg(el){
   },900);
 }
 function viewImg(u){mod('<img class=big><button class="btn g" onclick="mod()">Close</button>');$('#modal img').src=u}
+
+/* ---------- Owner: give coupon (from chat) ---------- */
+function couponUI(){
+  const p=person(chatWith);
+  mod(`<h3>🎁 Give Coupon</h3><div class=mu>To: ${esc(p.name)}</div>
+<label class=mu>Discount</label><div class=gc><input id=gp type=number min=1 max=100 step=1 inputmode=numeric placeholder="15"><b>% off</b></div>
+<label class=mu>Minimum Spend</label><div class=gc><b>₱</b><input id=gm type=number min=0 step=1 inputmode=numeric placeholder="200"></div>
+<button class=btn onclick="giveCoupon()">Enter</button><button class="btn g" onclick="mod()">Cancel</button>`);
+}
+async function giveCoupon(){
+  const pc=parseInt($('#gp').value),mn=parseFloat($('#gm').value||'0');
+  if(!(pc>=1&&pc<=100))return toast('Enter a discount from 1 to 100');
+  if(!(mn>=0))return toast('Enter a valid minimum spend');
+  const{error}=await sb.rpc('give_coupon',{p_to:chatWith,p_percent:pc,p_min:mn});
+  if(error)return toast(error.message);
+  mod();toast('Coupon sent ✔');await loadMsgs();const c=$('#cl');if(c){c.dataset.d='';drawChat()}
+}
 
 /* ---------- Customer ---------- */
 function plist(fn){const f=S.products.filter(p=>((p.name||'')+' '+(p.description||'')).toLowerCase().includes(q.toLowerCase()));
@@ -285,22 +306,25 @@ async function cancelOrder(id){
 function startCheckout(){if(!cart.length)return;ck={name:prof.name||'',address:prof.address||'',phone:prof.phone||'',courier:COURIERS[0],coupon:null};go('checkout')}
 function draft(){if($('#kn')){ck.name=$('#kn').value;ck.address=$('#ka').value;ck.phone=$('#kp').value}}
 function checkoutPage(){
-  const c=cartCalc(),cp=activeCp().find(x=>x.id==ck.coupon),disc=cp?Math.min(cp.amount,c.sub):0;
+  const c=cartCalc();let cp=activeCp().find(x=>x.id==ck.coupon);
+  if(cp&&c.sub<Number(cp.min_spend||0)){cp=null;ck.coupon=null}
+  const disc=cp?cpDisc(cp,c.sub):0;
   return phdr('Order Details')+`<div id=main><div class=box><b>Delivery Details</b><p class=mu>Saved from your account. You can change them anytime.</p>
 <label class=mu>Name</label><input id=kn value="${esc(ck.name)}"><label class=mu>Address</label><textarea id=ka rows=2>${esc(ck.address)}</textarea><label class=mu>Number (optional)</label><input id=kp type=tel value="${esc(ck.phone)}"></div>
 <div class=box><b>Courier</b><div class=cc style="margin-top:8px">${COURIERS.map(x=>`<button class="${ck.courier==x?'on':''}" onclick="draft();ck.courier='${x}';render()">${x}</button>`).join('')}</div></div>
-<div class=box onclick="draft();go('coupons')"><div class=row><b>Coupon</b><span class=pr>${cp?php(disc)+' off':'Select coupon'} ›</span></div></div>
+<div class=box onclick="draft();go('coupons')"><div class=row><b>Coupon</b><span class=pr>${cp?cpLabel(cp)+' (−'+php(disc)+')':'Select coupon'} ›</span></div></div>
 <div class=box>${c.rows.map(r=>`<div class=it>${r.p.image_url?`<img src="${esc(r.p.image_url)}">`:''}<div style="flex:1">${esc(r.p.name)}<div class=mu>${php(r.p.price)} × ${r.q}</div></div></div>`).join('')}
 <div class=tt>Subtotal ${php(c.sub)}<br>Coupon −${php(disc)}<br><b class=pr style="font-size:16px">Total ${php(c.sub-disc)}</b></div></div>
 <div class=box><button class=btn onclick="placeOrder()">PLACE ORDER</button></div></div>`;
 }
 function couponsPage(){
-  const l=activeCp();
+  const l=activeCp(),sub=cartCalc().sub;
   return H(`<b>Select Coupon</b><button onclick="back()" style="font-size:24px">✕</button>`)+`<div id=main>
 <div class=tx onclick="ck.coupon=null;view='checkout';render()"><div class=ta>—</div><b>Don't use a coupon</b></div>`+
-  (l.length?l.map(c=>tix(c,true)).join(''):'<p class=mu style="padding:20px;text-align:center">No vouchers available. Get coupons with your XDRG Coins in Me → XDRG Coin.</p>')+'</div>';
+  (l.length?l.map(c=>tix(c,true,sub)).join(''):'<p class=mu style="padding:20px;text-align:center">No vouchers available. Get coupons with your XDRG Coins in Me → XDRG Coin.</p>')+'</div>';
 }
-const tix=(c,sel)=>`<div class=tx ${sel?`onclick="ck.coupon='${c.id}';view='checkout';render()"`:''}><div class=ta>₱${c.amount}</div><div style="flex:1"><b>₱${c.amount} Coupon</b><div class=mu>Expires ${fdate(c.expires_at)} ${ftime(c.expires_at)}</div></div>${sel?'<span class=pr>Use</span>':''}</div>`;
+const tix=(c,sel,sub)=>{const ok=!sel||sub>=Number(c.min_spend||0);
+  return`<div class="tx ${ok?'':'dis'}" ${sel&&ok?`onclick="ck.coupon='${c.id}';view='checkout';render()"`:''}><div class=ta>${c.percent?c.percent+'%':'₱'+c.amount}</div><div style="flex:1"><b>${cpLabel(c)} Coupon</b>${Number(c.min_spend)>0?`<div class=mu>Min. spend ${php(c.min_spend)}${ok?'':` · spend ${php(Number(c.min_spend)-sub)} more`}</div>`:''}<div class=mu>Expires ${fdate(c.expires_at)} ${ftime(c.expires_at)}</div></div>${sel&&ok?'<span class=pr>Use</span>':''}</div>`};
 async function placeOrder(){
   draft();
   if(!ck.name.trim()||!ck.address.trim())return toast('Name and Address are required');
