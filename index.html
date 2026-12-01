@@ -100,8 +100,8 @@ input,textarea,select{width:100%;padding:10px;margin:4px 0 8px;border:1px solid 
 const SUPABASE_URL='https://oywknmahcvgxxlotlobx.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im95d2tubWFoY3ZneHhsb3Rsb2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDQwMTcsImV4cCI6MjExMTUyMDAxN30.br6RPgLjbSWJU3OpXvBgeVi54mYstieA5KzIu6Qwyvc';
 const OWNER='xdrgxdragon@gmail.com';
-const ST=['Preparing','Waiting for Courier','Courier accepted','Shipping','Ongoing','Delivered'];
-const G={prep:['Preparing'],ship:['Waiting for Courier','Courier accepted'],recv:['Shipping','Ongoing'],done:['Delivered'],canc:['Cancelled']};
+const ST=['Preparing','Waiting for Courier','Courier accepted','Shipping','Delivered'];
+const G={prep:['Preparing'],ship:['Waiting for Courier','Courier accepted'],recv:['Shipping'],done:['Delivered'],canc:['Cancelled']};
 const CANCELABLE=['Preparing','Waiting for Courier'],FINAL=['Delivered','Cancelled'];
 const COUPONS=[35,50,75,100,150,200,500,1000],COURIERS=['XD Courier','LeecasTransit'],PER_PESO=50;
 const LOADS=[10,20,30,50],NETS=['T&T','DITO','GLOBE','SMART'],PLANS=[1,3,10];
@@ -236,7 +236,7 @@ function chatsPage(){
   let rows=Object.entries(map).map(([id,l])=>({id,l:l[l.length-1],t:new Date(l[l.length-1].created_at)})).sort((a,b)=>b.t-a.t);
   if(chatF=='act')rows=rows.filter(r=>Date.now()-r.t<864e5);
   return phdr('Chats',`<button onclick="go('people')" style="font-size:26px">＋</button>`)+`<div id=main><div class=chips><button class="${chatF=='all'?'on':''}" onclick="chatF='all';render()">All</button><button class="${chatF=='act'?'on':''}" onclick="chatF='act';render()">Active</button></div>`+
-  (rows.length?rows.map(r=>{const p=person(r.id),mine=r.l.sender_id==me.id;return`<div class=ch onclick="go('chat','${r.id}')">${avh(p.avatar_url,p.name)}<div class=t><b>${esc(p.name)} <em class="rl ${p.role}">${RL[p.role]||''}</em></b><div class=mu>${mine?'You: ':''}${r.l.image_url&&!r.l.body?'📷 Photo':esc((r.l.body||'').replace(/\s+/g,' '))}</div></div><span class=mu>${fday(r.t)}</span></div>`}).join(''):'<p class=mu style="padding:20px;text-align:center">No chats yet. Tap ＋ to start a new chat.</p>')+'</div>';
+  (rows.length?rows.map(r=>{const p=person(r.id),mine=r.l.sender_id==me.id;return`<div class=ch onclick="go('chat','${r.id}')">${avh(p.avatar_url,p.name)}<div class=t><b>${esc(p.name)} <em class="rl ${p.role}">${RL[p.role]||''}</em></b><div class=mu>${mine?'You: ':''}${r.l.image_url&&!r.l.body?'📷 Photo':esc(r.l.body)}</div></div><span class=mu>${fday(r.t)}</span></div>`}).join(''):'<p class=mu style="padding:20px;text-align:center">No chats yet. Tap ＋ to start a new chat.</p>')+'</div>';
 }
 function peoplePage(){return phdr('New Chat')+`<div id=main><div class=box style="margin:0"><input id=pqi placeholder="Search name" value="${esc(pq)}" oninput="pq=this.value;$('#pplist').innerHTML=ppl()"></div><div id=pplist>${ppl()}</div></div>`}
 function ppl(){
@@ -528,14 +528,8 @@ async function pdel(id){if(!confirm('Delete this product?'))return;const{error}=
 function cour(){
   if(tab=='collect')return collectTab();
   if(tab=='profile')return profileTab();
-  return S.orders.length?S.orders.map(o=>{const s=o.status;
-    const act=s=='Cancelled'?'<p class=mu>This order was cancelled.</p>'
-     :s=='Waiting for Courier'?`<button class=btn onclick="upd('${o.id}',{status:'Courier accepted'})">Accept Delivery</button>`
-     :s=='Courier accepted'?`<button class=btn onclick="upd('${o.id}',{status:'Shipping'})">Start Shipping</button>`
-     :s=='Shipping'?`<button class=btn onclick="upd('${o.id}',{status:'Ongoing'})">Out for Delivery (Ongoing)</button>`
-     :s=='Ongoing'?`<button class=btn onclick="upd('${o.id}',{status:'Delivered'})">Mark as Delivered</button>`
-     :s=='Delivered'?`<label class=mu>Proof of delivery (image)</label><input type=file accept="image/*" onchange="proof('${o.id}',this.files[0])">`
-     :'<p class=mu>Owner is still preparing this order.</p>';
+  return S.orders.length?S.orders.map(o=>{const i=ST.indexOf(o.status);
+    const act=o.status=='Cancelled'?'<p class=mu>This order was cancelled.</p>':i==1?`<button class=btn onclick="upd('${o.id}',{status:'${ST[2]}'})">Accept Delivery</button>`:i==2?`<button class=btn onclick="upd('${o.id}',{status:'${ST[3]}'})">Start Shipping</button>`:i==3?`<button class=btn onclick="upd('${o.id}',{status:'${ST[4]}'})">Mark as Delivered</button>`:i==4?`<label class=mu>Proof of delivery (image)</label><input type=file accept="image/*" onchange="proof('${o.id}',this.files[0])">`:'<p class=mu>Owner is still preparing this order.</p>';
     return`<div class=box><div class=row><b>${esc(o.customer_name)} ${oid(o)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${trk(o)}${act}${msgBtn(o)}
 ${FINAL.includes(o.status)?'':`<button class="btn g" onclick="cancelOrder('${o.id}')">Cancel Order (notify customer)</button>`}</div>`}).join(''):'<p class=mu style="padding:20px;text-align:center">No deliveries assigned to you yet.</p>';
 }
