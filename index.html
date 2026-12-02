@@ -2,7 +2,11 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>XDRG Shop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <style>
 :root{--bg:#f5f5f5;--card:#fff;--tx:#222;--mu:#777;--ac:#ee4d2d;--bd:#e8e8e8}
 *{box-sizing:border-box;margin:0}
@@ -101,9 +105,18 @@ input,textarea,select{width:100%;padding:10px;margin:4px 0 8px;border:1px solid 
 .bar{background:#eee;border-radius:6px;height:8px;margin:8px 0;overflow:hidden}.bar i{display:block;background:#26aa99;height:8px}
 .day{flex:1;border:1px solid var(--bd);border-radius:8px;padding:6px 2px;text-align:center;font-size:10px;line-height:1.5}
 .day.on{background:#fff0ed;border-color:var(--ac)}
+/* waybill printing: only the waybill is printed, on a 4x6 inch page */
+#wbp{display:none}
+@media print{
+  @page{size:4in 6in;margin:0}
+  html,body{height:auto!important;background:#fff!important}
+  #phone{display:none!important}
+  #wbp{display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style></head>
 <body>
 <div id="phone"><div id="app"></div><div id="modal"></div><div id="toast"></div></div>
+<div id="wbp"></div>
 <script>
 const SUPABASE_URL='https://oywknmahcvgxxlotlobx.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im95d2tubWFoY3ZneHhsb3Rsb2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDQwMTcsImV4cCI6MjExMTUyMDAxN30.br6RPgLjbSWJU3OpXvBgeVi54mYstieA5KzIu6Qwyvc';
@@ -131,8 +144,8 @@ const fmtCd=ms=>{const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h
 let me=null,prof={},role='customer',tab='',q='',pur='all',amode='login',pblob=null,rblob=null,view=null,chatWith=null,chatF='all',pq='',addrFrom=null,cart=ld('shop_cart',[]);
 let recov=/type=recovery/.test(location.hash);
 let ck={},rt=5,rtO=null,rtP=null,lo={amt:null,net:null,phone:''};
-const S={products:[],orders:[],couriers:[],admins:[],msgs:[],people:[],ratings:[],coupons:[],paylater:[],loads:[],notifs:[],addrs:[],returns:[]};
-const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3200)};
+const S={products:[],orders:[],couriers:[],admins:[],msgs:[],people:[],ratings:[],coupons:[],paylater:[],loads:[],notifs:[],addrs:[],returns:[],shop:{}};
+const toast=t=>{const e=$('#toast');if(/schema cache|does not exist/i.test(t))t+=' — The database is not updated yet. Run the latest SQL in Supabase, then refresh.';e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3200)};
 const sv=()=>localStorage.setItem('shop_cart',JSON.stringify(cart));
 const isStaff=()=>role=='owner'||role=='admin';
 const modalOn=()=>$('#modal').classList.contains('on'),typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
@@ -174,7 +187,7 @@ async function loadNotifs(){
 }
 async function load(){
   await sb.rpc('paylater_tick');
-  const[p,o,c,r,cp,pf,pp,pl,ln,ad,ar,rr]=await Promise.all([
+  const[p,o,c,r,cp,pf,pp,pl,ln,ad,ar,rr,sh]=await Promise.all([
     sb.from('products').select('*').order('created_at',{ascending:false}),
     sb.from('orders').select('*').order('created_at',{ascending:false}),
     sb.from('couriers').select('*'),
@@ -186,9 +199,11 @@ async function load(){
     sb.from('loads').select('*').eq('customer_id',me.id).order('created_at',{ascending:false}).limit(10),
     sb.from('admins').select('*'),
     sb.from('addresses').select('*').order('created_at'),
-    sb.from('return_requests').select('*').order('created_at',{ascending:false})]);
+    sb.from('return_requests').select('*').order('created_at',{ascending:false}),
+    sb.from('shop_settings').select('*').eq('id',1).maybeSingle()]);
   S.products=p.data||[];S.orders=o.data||[];S.couriers=c.data||S.couriers;S.ratings=r.data||[];S.coupons=cp.data||[];S.people=pp.data||[];
   S.paylater=pl.data||[];S.loads=ln.data||[];S.admins=ad.data||S.admins;S.addrs=ar.data||[];S.returns=rr.data||[];
+  if(sh.data)S.shop=sh.data;
   if(pf.data)prof=pf.data;
   await Promise.all([loadMsgs(),loadNotifs()]);
 }
@@ -281,6 +296,101 @@ const tot=o=>`<div class=tt>Subtotal ${php(o.subtotal||o.total)}${Number(o.coupo
 const msgBtn=o=>{
   if(role=='customer'){const ow=S.people.find(p=>p.role=='owner');return ow?`<button class="btn o" style="margin-top:8px" onclick="go('chat','${ow.id}')">💬 Message shop</button>`:''}
   return`<button class="btn o" style="margin-top:8px" onclick="go('chat','${o.customer_id}')">💬 Message customer</button>`};
+const wbBtn=o=>`<button class="btn o" style="margin-top:8px" onclick="wbOpen('${o.id}')">🖨 Print Waybill</button>`;
+
+/* ---------- Waybill (4x6 in) ---------- */
+const wbm=n=>'₱ '+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+function barSvg(v){
+  try{
+    const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    JsBarcode(s,v,{format:'CODE128',displayValue:false,margin:0,height:62,width:2});
+    const w=parseFloat(s.getAttribute('width'))||300,h=parseFloat(s.getAttribute('height'))||62;
+    ['x','y','style'].forEach(a=>s.removeAttribute(a));
+    s.setAttribute('viewBox','0 0 '+w+' '+h);s.setAttribute('width','100%');s.setAttribute('height','62');s.setAttribute('preserveAspectRatio','none');
+    return s.outerHTML;
+  }catch(e){return'<div style="height:62px;border:1px dashed #8fa0c8;text-align:center;line-height:62px;color:#4d5d85;font-size:11px">[barcode]</div>'}
+}
+function qrSvg(v){
+  try{const c=qrcode(0,'M');c.addData(v);c.make();return c.createSvgTag({scalable:true,margin:0}).replace('<svg ','<svg width="70" height="70" ')}
+  catch(e){return'<div style="font-weight:700;color:#4d5d85">QR</div>'}
+}
+function wbHTML(o){
+  const sh=S.shop||{},rd=S.couriers.find(c=>c.email==o.courier_email),code=o.id.slice(0,6).toUpperCase(),cod=(o.pay_method||'COD')=='COD';
+  const items=o.items||[],show=items.slice(0,4),more=items.length-show.length;
+  const hf="color:#fff;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:28px;line-height:1;letter-spacing:1px";
+  const hs="color:#8db8ff;font-weight:700;font-size:14px;letter-spacing:4px;margin-top:6px";
+  const lab="font-size:11px;font-weight:700;letter-spacing:2px;color:#1f6bff";
+  const mut="color:#4d5d85";
+  const cell=(t,v)=>`<div style="flex:1;background:#f1f5ff;border-radius:8px;padding:8px 12px"><div style="font-size:10px;font-weight:700;letter-spacing:2px;${mut}">${t}</div><div style="font-weight:700;margin-top:2px">${v}</div></div>`;
+  const logo=(u,l,sz,fit)=>u?`<img src="${esc(u)}" alt="${l}" style="width:${sz}px;height:${sz}px;border-radius:12px;object-fit:${fit}">`:`<div style="width:${sz}px;height:${sz}px;border-radius:12px;border:2px dashed #3a5aa8;display:flex;align-items:center;justify-content:center;color:#8db8ff;font-size:11px;text-align:center">${l}</div>`;
+  return`<div style="width:600px;height:900px;box-sizing:border-box;background:#fff;color:#0b1b3f;font-family:'Inter',sans-serif;font-size:13px;display:flex;flex-direction:column;border:3px solid #061a4a;overflow:hidden">
+<div style="background:#061a4a;padding:12px 16px;display:flex;align-items:center;gap:14px">
+<div style="flex:1;display:flex;align-items:center;gap:12px">${logo(sh.courier_logo,'Courier logo',108,'cover')}<div><div style="${hf}">XDRG</div><div style="${hs}">COURIER</div></div></div>
+<div style="width:2px;align-self:stretch;background:#1f6bff"></div>
+<div style="flex:1;display:flex;align-items:center;justify-content:flex-end;gap:12px"><div style="text-align:right"><div style="${hf}">XDRG</div><div style="${hs}">SHOP</div></div>${logo(sh.shop_logo,'Shop logo',88,'contain')}</div>
+</div>
+<div style="background:#1f6bff;color:#fff;display:flex;justify-content:space-between;padding:8px 18px;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:16px;letter-spacing:2px"><span>WAYBILL</span><span>${cod?'CASH ON DELIVERY':'XDRGPAYLATER'}</span></div>
+<div style="padding:12px 18px 4px;display:flex;align-items:center;gap:16px">
+<div style="flex:1">${barSvg('XDRG'+code)}<div style="font-family:'Chakra Petch',sans-serif;font-weight:600;font-size:13px;letter-spacing:6px;text-align:center;margin-top:4px">XDRG ${code}</div></div>
+<div style="text-align:right;border-left:2px solid #cfd8ee;padding-left:16px"><div style="font-size:11px;font-weight:700;color:#4d5d85;letter-spacing:2px">ORDER ID</div><div style="font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:32px;line-height:1.1">#${code}</div><div style="font-size:12px;${mut}">${fdate(o.created_at)}</div></div>
+</div>
+<div style="padding:8px 18px 0;display:flex;gap:10px">
+<div style="flex:1;border:1.5px solid #cfd8ee;border-radius:8px;padding:10px 12px"><div style="${lab}">FROM · SHOP OWNER</div><div style="font-size:17px;font-weight:700;margin-top:4px">XDRG Shop</div><div style="${mut};margin-top:2px">Owner: XDRG Shop</div><div style="${mut}">${esc(sh.shop_phone)||'—'}</div><div style="${mut}">${esc(sh.shop_address)||'—'}</div></div>
+<div style="flex:1;border:2px solid #061a4a;border-radius:8px;padding:10px 12px"><div style="${lab}">TO · CUSTOMER</div><div style="font-size:17px;font-weight:700;margin-top:4px">${esc(o.customer_name)}</div><div style="margin-top:2px">${esc(o.phone)||'—'}</div><div>${esc(o.address)}</div></div>
+</div>
+<div style="padding:10px 18px 0;display:flex;gap:10px">${cell('COURIER',esc(o.courier_name)||'—')}${cell('RIDER',esc(rd?rd.name:'Not assigned yet'))}${cell('PAYMENT',cod?'COD':'PAYLATER')}</div>
+<div style="margin:10px 18px 0;border:1.5px solid #cfd8ee;border-radius:8px;padding:10px 12px">
+<div style="${lab}">PACKAGE</div>
+${show.map(i=>`<div style="display:flex;justify-content:space-between;gap:10px;margin-top:5px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.n)} × ${i.q}</span><span style="font-weight:600;white-space:nowrap">${wbm(i.p*i.q)}</span></div>`).join('')}
+${more>0?`<div style="${mut};margin-top:5px">+ ${more} more item${more>1?'s':''}</div>`:''}
+<div style="border-top:1px dashed #b7c3e3;margin-top:8px;padding-top:6px;display:flex;justify-content:space-between;${mut}"><span>Subtotal</span><span>${wbm(o.subtotal||o.total)}</span></div>
+<div style="display:flex;justify-content:space-between;${mut}"><span>Coupon</span><span>− ${wbm(o.coupon_amount)}</span></div>
+</div>
+<div style="margin:10px 18px 0;background:#061a4a;border-radius:8px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between"><div style="color:#8db8ff;font-weight:700;font-size:12px;letter-spacing:3px">AMOUNT TO COLLECT</div><div style="color:#fff;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:38px;line-height:1.1">${wbm(cod?o.total:0)}</div></div>
+<div style="margin:auto 18px 0;padding-bottom:12px">
+<div style="display:flex;gap:10px"><div style="flex:1;border:1.5px dashed #8fa0c8;border-radius:8px;padding:8px 12px;height:78px;box-sizing:border-box"><div style="font-size:10px;font-weight:700;letter-spacing:2px;${mut}">RECEIVER SIGNATURE / DATE</div></div>
+<div style="width:78px;height:78px;border:1.5px solid #cfd8ee;border-radius:8px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">${qrSvg('XDRG:'+o.id)}</div></div>
+<div style="text-align:center;font-size:11px;${mut};margin-top:8px">Thank you for choosing XDRG! · Handle with care · Keep this waybill until delivery</div>
+</div></div>`;
+}
+function wbOpen(id){
+  const o=S.orders.find(x=>x.id==id);if(!o)return;
+  mod(`<div class=row><b>🖨 Waybill ${oid(o)}</b><button class="btn s g" onclick="mod()">Close</button></div>
+<div class=mu style="margin:6px 0">Preview (4×6 in). Choose your printer, or "Save as PDF".</div>
+<div style="background:#e9edf7;border-radius:8px;padding:8px;overflow:hidden"><div style="width:312px;max-width:100%;height:468px;margin:auto"><div style="transform:scale(.52);transform-origin:0 0;width:600px;height:900px">${wbHTML(o)}</div></div></div>
+<button class=btn onclick="wbPrint('${id}')">🖨 Print / Save PDF</button>`);
+}
+function wbPrint(id){
+  const o=S.orders.find(x=>x.id==id);if(!o)return;
+  $('#wbp').innerHTML=`<div style="width:384px;height:576px;overflow:hidden"><div style="transform:scale(.64);transform-origin:0 0;width:600px;height:900px">${wbHTML(o)}</div></div>`;
+  setTimeout(()=>window.print(),150);
+}
+window.addEventListener('afterprint',()=>{$('#wbp').innerHTML=''});
+/* waybill settings (owner / admin) */
+function wbSettings(){
+  const s=S.shop||{};
+  const lg=(u,id,col,t)=>`<div style="flex:1;text-align:center"><div class=mu>${t}</div><div style="background:#061a4a;border-radius:8px;padding:6px;height:92px;display:flex;align-items:center;justify-content:center;margin-top:4px">${u?`<img src="${esc(u)}" style="max-width:100%;max-height:80px">`:'<span class=mu style="color:#8db8ff">No logo yet</span>'}</div><button class="btn s o" style="margin-top:6px" onclick="$('#${id}').click()">Upload</button><input id=${id} type=file accept="image/png,image/jpeg,image/webp" hidden onchange="wbLogo(this,'${col}')"></div>`;
+  return`<div class=box><b>🖨 Waybill Settings</b><p class=mu style="margin:4px 0 8px">These are printed on every waybill. Use a PNG for a clean logo.</p>
+<div class=row style="align-items:flex-start;gap:12px">${lg(s.courier_logo,'wl1','courier_logo','Courier logo')}${lg(s.shop_logo,'wl2','shop_logo','Shop logo')}</div>
+<label class=mu style="display:block;margin-top:10px">Shop phone number</label><input id=wsp type=tel value="${esc(s.shop_phone)}" placeholder="09XXXXXXXXX">
+<label class=mu>Shop address</label><textarea id=wsa rows=2 placeholder="Street, Barangay, City, Province">${esc(s.shop_address)}</textarea>
+<button class=btn onclick="wbSave()">Save waybill settings</button></div>`;
+}
+function wbLogo(el,col){
+  const f=el.files[0];el.value='';if(!f)return;toast('Uploading logo...');
+  shrink(f,async b=>{
+    const u=await up(b,'brand');if(!u)return;
+    const{error}=await sb.from('shop_settings').upsert({id:1,[col]:u,updated_at:new Date().toISOString()});
+    if(error)return toast(error.message);
+    S.shop={...S.shop,[col]:u};toast('Logo saved ✔');render();
+  },700,'png');
+}
+async function wbSave(){
+  const row={id:1,shop_phone:$('#wsp').value.trim(),shop_address:$('#wsa').value.trim(),updated_at:new Date().toISOString()};
+  const{error}=await sb.from('shop_settings').upsert(row);
+  if(error)return toast(error.message);
+  S.shop={...S.shop,...row};toast('Waybill settings saved ✔');
+}
 
 /* ---------- Notifications ---------- */
 function notifsPage(){
@@ -309,6 +419,7 @@ function setAvatar(el){
 function profileTab(){
   return`<div class=mh>${avh(prof.avatar_url,prof.name||me.email)}<div><b>${esc(prof.name||me.email)}</b><div style="font-size:12px;opacity:.9">${esc(me.email)} · ${RL[RK[role]]}</div></div></div>
 <div class=box><b>Profile photo</b><p class=mu style="margin:4px 0">Choose an image file from your phone or computer.</p><button class="btn o" onclick="$('#af').click()">Change photo</button><input id=af type=file accept="image/*" hidden onchange="setAvatar(this)"></div>
+${isStaff()?wbSettings():''}
 <div class=box><button class="btn o" onclick="logout()">Logout</button></div>`;
 }
 
@@ -690,7 +801,7 @@ function staff(){
   const os=S.orders,live=os.filter(o=>o.status!='Cancelled'),sum=live.reduce((a,o)=>a+Number(o.total),0),dl=os.filter(o=>o.status=='Delivered').reduce((a,o)=>a+Number(o.total),0);
   return`<div class=box><div class=row><span>Total purchases (${live.length})</span><b class=pr>${php(sum)}</b></div><div class=row><span>Delivered</span><b>${php(dl)}</b></div><div class=row><span>Cancelled orders</span><b>${os.length-live.length}</b></div></div>`+(os.map(o=>`<div class=box><div class=row><b>${esc(o.customer_name)} ${oid(o)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}
 ${o.status=='Cancelled'?'':`<label class=mu>Status</label><select onchange="upd('${o.id}',{status:this.value})">${ST.map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select>
-<label class=mu>Delivery man (rider)</label><select onchange="ocour('${o.id}',this.value,'${o.status}')"><option value="">— choose —</option>${S.couriers.map(c=>`<option value="${esc(c.email)}" ${c.email==o.courier_email?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`}${trk(o)}${msgBtn(o)}
+<label class=mu>Delivery man (rider)</label><select onchange="ocour('${o.id}',this.value,'${o.status}')"><option value="">— choose —</option>${S.couriers.map(c=>`<option value="${esc(c.email)}" ${c.email==o.courier_email?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`}${trk(o)}${wbBtn(o)}${msgBtn(o)}
 ${FINAL.includes(o.status)?'':`<button class="btn g" onclick="cancelOrder('${o.id}')">Cancel Order (notify customer)</button>`}</div>`).join('')||'<p class=mu style="padding:12px">No orders yet.</p>');
 }
 async function upd(id,v){const{error}=await sb.from('orders').update(v).eq('id',id);toast(error?error.message:'Saved ✔');reload()}
@@ -742,16 +853,25 @@ function cour(){
      :s=='Ongoing'?`<button class=btn onclick="upd('${o.id}',{status:'Delivered'})">Mark as Delivered</button>`
      :s=='Delivered'?`<label class=mu>Proof of delivery (image)</label><input type=file accept="image/*" onchange="proof('${o.id}',this.files[0])">`
      :'<p class=mu>Owner is still preparing this order.</p>';
-    return`<div class=box><div class=row><b>${esc(o.customer_name)} ${oid(o)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${trk(o)}${act}${msgBtn(o)}
+    return`<div class=box><div class=row><b>${esc(o.customer_name)} ${oid(o)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${trk(o)}${act}${wbBtn(o)}${msgBtn(o)}
 ${FINAL.includes(o.status)?'':`<button class="btn g" onclick="cancelOrder('${o.id}')">Cancel Order (notify customer)</button>`}</div>`}).join(''):'<p class=mu style="padding:20px;text-align:center">No deliveries assigned to you yet.</p>';
 }
 function proof(id,f){if(!f)return;shrink(f,async b=>{const u=await up(b,'proof');if(u)upd(id,{proof_url:u})},800)}
 
 /* ---------- Helpers ---------- */
-async function up(blob,dir){const path=`${dir}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.jpg`;
-  const{error}=await sb.storage.from('images').upload(path,blob,{contentType:'image/jpeg'});
+async function up(blob,dir){
+  const ext=blob.type=='image/png'?'png':'jpg';
+  const path=`${dir}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`;
+  const{error}=await sb.storage.from('images').upload(path,blob,{contentType:blob.type||'image/jpeg'});
   if(error){toast(error.message);return null}return sb.storage.from('images').getPublicUrl(path).data.publicUrl}
-function shrink(f,cb,m=600){if(!f)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(cb,'image/jpeg',.8)};i.src=r.result};r.readAsDataURL(f)}
+function shrink(f,cb,m=600,type){
+  if(!f)return;const r=new FileReader();
+  r.onload=()=>{const i=new Image();i.onload=()=>{
+    const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(i.width*k));c.height=Math.max(1,Math.round(i.height*k));
+    c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+    type=='png'?c.toBlob(cb,'image/png'):c.toBlob(cb,'image/jpeg',.8)};i.src=r.result};
+  r.readAsDataURL(f)}
 function mod(h){const m=$('#modal');if(h){m.innerHTML='<div>'+h+'</div>';m.classList.add('on')}else{m.classList.remove('on');m.innerHTML=''}}
 $('#modal').addEventListener('click',e=>{if(e.target.id=='modal')mod()});
 boot();
