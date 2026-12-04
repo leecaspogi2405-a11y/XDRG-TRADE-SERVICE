@@ -419,6 +419,31 @@ const trackBtn=o=>MOVING.includes(o.status)&&o.courier_email?`<button class="btn
 const scanBtn=()=>`<div class=box><button class=btn onclick="scanUI()">📷 Scan Waybill (update status)</button></div>`;
 const isBank=o=>o.pay_method=='XDRG Bank';
 
+/* ---------- Assign Courier / Rider ---------- */
+function assignRiderBox(o){
+  if(FINAL.includes(o.status))return'';
+  const cur=(o.courier_email||'').toLowerCase();
+  return`<div class=dt style="margin-top:8px"><b>🛵 Assign Courier / Rider</b>
+<select id="rd_${o.id}" style="margin-top:6px">
+<option value="">Select a rider</option>
+${S.couriers.map(c=>`<option value="${esc(c.email)}" ${(c.email||'').toLowerCase()==cur?'selected':''}>${esc(c.name||c.email)} (${esc(c.email)})</option>`).join('')}
+</select>
+<button class="btn s" style="width:100%" onclick="assignRider('${o.id}')">Assign Courier / Rider</button></div>`;
+}
+async function assignRider(orderId){
+  const sel=$('#rd_'+orderId);if(!sel)return;
+  const email=sel.value.trim().toLowerCase();
+  if(!email)return toast('Select a courier or rider first');
+  const rd=S.couriers.find(c=>(c.email||'').toLowerCase()==email);
+  const o=S.orders.find(x=>x.id==orderId);
+  const nextStatus=o&&o.status=='Preparing'?'Waiting for Courier':o?o.status:'Waiting for Courier';
+  await upd(orderId,{
+    courier_email:rd?rd.email:email,
+    courier_name:rd&&rd.name?rd.name:(o&&o.courier_name)||COURIERS[0],
+    status:nextStatus
+  });
+}
+
 /* ---------- Live rider tracking ---------- */
 const riderIcon=stale=>L.divIcon({html:`<div style="font-size:30px;line-height:30px;${stale?'filter:grayscale(1);opacity:.6':''}">🛵</div>`,className:'mk',iconSize:[30,30],iconAnchor:[15,15]});
 function trackPage(){
@@ -974,7 +999,7 @@ ${pend?`<div class=dt style="margin-top:10px"><b>📦 Your XDRG Card order ${oid
 function bankPage(){
   const c=S.card,mine=S.topups.filter(t=>t.user_id==me.id).slice(0,8);
   return phdr('XDRG Bank')+`<div id=main><div class=box>${cardVisual()}</div>
-<div class=bank><div>Balance (real money)</div><b>${peso(bankBal())}</b><button class=btn style="background:#fff;color:#1f6bff;margin-top:10px" onclick="startTopup()">➕ Request Add Money</button></div>
+<div class=bank><div>Balance (real money)</div><b>${peso(bankBal())}</b><button class="btn" style="background:#fff;color:#1f6bff;margin-top:10px" onclick="startTopup()">➕ Request Add Money</button></div>
 <div class=box><b>ID Holder</b><div class=dt>Name: <b>${esc(c.holder||prof.name)}</b><br>Card ID: <b>${esc(c.card_no)}</b><br>PIN: <b>${showPin?esc(c.pin):'••••••'}</b> <button class="btn s o" onclick="showPin=!showPin;render()">${showPin?'Hide':'Show'}</button></div>
 <div style="text-align:center;margin-top:8px">${qrSvg('XDRGCARD:'+c.qr_token,170)}<p class=mu>Your personal QR. Show it, or tell the PIN, only to your rider when your parcel arrives.</p></div></div>
 <div class=box><b>Transactions</b>${S.btx.length?S.btx.map(txRow).join(''):'<p class=mu style="margin-top:6px">No transactions yet.</p>'}</div>
@@ -1203,7 +1228,7 @@ function staff(){
     return`<div class=box><button class=btn onclick="prodUI()">+ Add Product</button></div><div class=sec style="padding:10px 0"><h4>PRODUCTS (${S.products.length})</h4><div class=grid>${plist('prodUI')}</div></div>`;
   }
   if(tab=='orders'){
-    return scanBtn()+S.orders.map(o=>`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${trk(o)}${wbBtn(o)}${msgBtn(o)}
+    return scanBtn()+S.orders.map(o=>`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${trk(o)}${assignRiderBox(o)}${wbBtn(o)}${msgBtn(o)}
     ${o.status=='Preparing'?`<button class=btn onclick="upd('${o.id}',{status:'Waiting for Courier'})">Release to Couriers</button>`:''}
     ${!FINAL.includes(o.status)?`<button class="btn g" onclick="cancelOrder('${o.id}')">Cancel Order</button>`:''}</div>`).join('');
   }
