@@ -147,7 +147,7 @@ input:disabled,input[readonly]{background:#f3f4f6;color:#777}
 </head>
 <body>
 <div id="phone">
-  <div id="app"><div class="lg"><h1>🛍️ XDRG Shop</h1><p class="tag">Loading...</p></div></div>
+  <div id="app"><div class=lg><h1>🛍️ XDRG Shop</h1><p class=tag>Shop, pay, and track your parcel.</p><div class=box><h3 style="margin-bottom:8px">Log In</h3><input id=em type=email placeholder="Email" autocomplete="email"><input id=pw type=password placeholder="Password (min. 6 characters)" autocomplete="current-password"><button class=btn onclick="auth()">LOG IN</button><button class="btn o" onclick="amode='forgot';render()">Forgot password?</button><button class="btn o" onclick="amode='reg';render()">Create new account</button></div></div></div>
   <div id="modal"></div>
   <div id="toast"></div>
 </div>
@@ -155,19 +155,9 @@ input:disabled,input[readonly]{background:#f3f4f6;color:#777}
 
 <script>
 const memStore={};
-function lsGet(k,d){
-  try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}
-  catch(e){return k in memStore?memStore[k]:d}
-}
-function lsSet(k,v){
-  memStore[k]=v;
-  try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}
-}
-const safeStorage={
-  getItem:k=>{try{return localStorage.getItem(k)}catch(e){return memStore[k]||null}},
-  setItem:(k,v)=>{memStore[k]=v;try{localStorage.setItem(k,v)}catch(e){}},
-  removeItem:k=>{delete memStore[k];try{localStorage.removeItem(k)}catch(e){}}
-};
+function lsGet(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return k in memStore?memStore[k]:d}}
+function lsSet(k,v){memStore[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+const safeStorage={getItem:k=>{try{return localStorage.getItem(k)}catch(e){return memStore[k]||null}},setItem:(k,v)=>{memStore[k]=v;try{localStorage.setItem(k,v)}catch(e){}},removeItem:k=>{delete memStore[k];try{localStorage.removeItem(k)}catch(e){}}};
 
 const SUPABASE_URL='https://oywknmahcvgxxlotlobx.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im95d2tubWFoY3ZneHhsb3Rsb2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDQwMTcsImV4cCI6MjExMTUyMDAxN30.br6RPgLjbSWJU3OpXvBgeVi54mYstieA5KzIu6Qwyvc';
@@ -187,23 +177,15 @@ const RL={customer:'Customer',rider:'Rider',owner:'Owner',admin:'Admin'},RORD={o
 const ZIP={anda:'2405',alaminos:'2404',bani:'2407',agno:'2408',aguilar:'2415',alcala:'2425',binmaley:'2417',dagupan:'2400',lingayen:'2401',urdaneta:'2428',villasis:'2427',bolinao:'2406'};
 const PSGC='https://psgc.gitlab.io/api';
 
-let sb=null;
-try{
-  if(window.supabase&&typeof window.supabase.createClient==='function'){
-    sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-      auth:{storage:safeStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
-    });
-  }
-}catch(e){console.error('Supabase init:',e)}
+const sb=(window.supabase&&typeof window.supabase.createClient==='function')?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:safeStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null;
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const php=n=>'₱'+Number(n||0).toLocaleString();
 const peso=n=>'₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
-const safeDate=d=>{const t=new Date(d).getTime();return Number.isFinite(t)?t:Date.now()};
-const fdate=d=>new Date(safeDate(d)).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
-const fday=d=>new Date(safeDate(d)).toLocaleDateString([],{day:'2-digit',month:'short'});
-const ftime=d=>new Date(safeDate(d)).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+const fdate=d=>new Date(d).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
+const fday=d=>new Date(d).toLocaleDateString([],{day:'2-digit',month:'short'});
+const ftime=d=>new Date(d).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const mnl=d=>d.toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});
 const fmtCd=ms=>{const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return(d?d+'d ':'')+[h,m,x].map(n=>String(n).padStart(2,'0')).join(':')};
 
@@ -218,31 +200,16 @@ let stF='all',orF='all',retF='all',edProd=null,proofBlob=null;
 const S={products:[],orders:[],couriers:[],admins:[],msgs:[],people:[],ratings:[],coupons:[],paylater:[],loads:[],notifs:[],addrs:[],returns:[],shop:{},rr:[],ship:[],card:null,bank:null,btx:[],topups:[]};
 
 let toastTimer=null;
-const toast=t=>{
-  const e=$('#toast');if(!e)return;
-  t=String(t||'');
-  if(/schema cache|does not exist/i.test(t))t+=' — Database schema not updated yet.';
-  e.textContent=t;e.style.display='block';
-  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{e.style.display='none'},3600);
-};
-function showFatal(err){
-  const app=$('#app');if(!app)return;
-  const msg=esc(err&&err.message?err.message:String(err||'Unknown error'));
-  app.innerHTML=`<div class="lg"><h1>🛍️ XDRG Shop</h1><p class="tag">App error detected</p><div class="box"><div class="cx" style="margin-top:0">${msg}</div><button class="btn" onclick="location.reload()">Reload App</button></div></div>`;
-}
+const toast=t=>{const e=$('#toast');if(!e)return;t=String(t||'');if(/schema cache|does not exist/i.test(t))t+=' — Database schema not updated yet.';e.textContent=t;e.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{e.style.display='none'},3600)};
 async function once(fn){if(busyLock)return;busyLock=true;try{return await fn()}finally{busyLock=false}}
 const sv=()=>lsSet('shop_cart',cart);
 const isStaff=()=>role=='owner'||role=='admin';
 const modalOn=()=>{const m=$('#modal');return !!(m&&m.classList.contains('on'))};
 const typing=()=>!!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-function mod(html){
-  const m=$('#modal');if(!m)return;
-  if(html===undefined||html===null||html===''){m.classList.remove('on');m.innerHTML='';return}
-  m.innerHTML='<div>'+html+'</div>';m.classList.add('on');
-}
+function mod(html){const m=$('#modal');if(!m)return;if(html===undefined||html===null||html===''){m.classList.remove('on');m.innerHTML='';return}m.innerHTML='<div>'+html+'</div>';m.classList.add('on')}
 document.addEventListener('click',e=>{if(e.target&&e.target.id=='modal'){if(scanner)scanClose();else mod()}},true);
 
-window.addEventListener('error',e=>{console.error(e.message||e);showFatal(e.message||e.error)});
+window.addEventListener('error',e=>{console.error(e.message||e);toast('Error: '+(e.message||''))});
 window.addEventListener('unhandledrejection',e=>console.error(e.reason));
 
 function shrink(file,cb,max=600,type){
@@ -274,7 +241,7 @@ async function up(blob,dir){
 
 const avg=id=>{const r=S.ratings.filter(x=>x.product_id==id);return r.length?{a:r.reduce((s,x)=>s+x.stars,0)/r.length,n:r.length}:null};
 const myRate=(o,p)=>S.ratings.find(r=>r.order_id==o&&r.product_id==p&&r.customer_id==me.id);
-const activeCp=()=>S.coupons.filter(c=>!c.used&&safeDate(c.expires_at)>Date.now());
+const activeCp=()=>S.coupons.filter(c=>!c.used&&new Date(c.expires_at)>new Date());
 const oid=o=>'#'+String(o.id||'').slice(0,6).toUpperCase();
 const cpLabel=c=>c.percent?`${c.percent}% off`:`₱${c.amount}`;
 const cpDisc=(c,sub)=>sub<Number(c.min_spend||0)?0:Math.min(sub,c.percent?Math.round(sub*c.percent)/100:Number(c.amount));
@@ -284,7 +251,7 @@ const hasV=p=>Array.isArray(p.variants)&&p.variants.length>0;
 const vOpt=(p,v)=>(p.variants||[]).find(x=>x.name==v);
 const basePrice=(p,v)=>{const o=vOpt(p,v);return o&&o.price!==null&&o.price!==undefined&&o.price!==''?Number(o.price):Number(p.price)};
 const stockOf=(p,v)=>hasV(p)?(vOpt(p,v)?Number(vOpt(p,v).stock):0):Number(p.stock);
-const fl=p=>{if(!p||!p.flash_percent||!p.flash_ends||safeDate(p.flash_ends)<=Date.now()||!(p.flash_stock>0))return null;return{pct:p.flash_percent,left:p.flash_stock,ends:p.flash_ends}};
+const fl=p=>{if(!p||!p.flash_percent||!p.flash_ends||new Date(p.flash_ends)<=new Date()||!(p.flash_stock>0))return null;return{pct:p.flash_percent,left:p.flash_stock,ends:p.flash_ends}};
 const eff=(p,v)=>{const f=fl(p),b=basePrice(p,v);return f?Math.round(b*(100-f.pct))/100:b};
 const maxQ=(p,v)=>{const f=fl(p);return Math.min(stockOf(p,v),f?f.left:Infinity)};
 const nrm=s=>String(s||'').trim().toLowerCase();
@@ -300,42 +267,27 @@ function paintBadges(){[['#bdm',unM()],['#bdn',unN()]].forEach(([s,v])=>{const e
 if(sb){
   sb.auth.onAuthStateChange((ev,session)=>{
     if(ev=='PASSWORD_RECOVERY'){recov=true;amode='reset';me=null;render();return}
-    if(booted&&session&&session.user&&(!me||me.id!==session.user.id)){
-      enter(session.user);
-    }else if(booted&&!session&&me){
-      me=null;prof={};view=null;render();
-    }
+    if(booted&&session&&session.user&&(!me||me.id!==session.user.id))enter(session.user);
+    else if(booted&&!session&&me){me=null;prof={};view=null;render()}
   });
 }
 
 async function boot(){
-  if(recov)amode='reset';
-  render();
-  if(!sb){
-    toast('Supabase client unavailable. Check connection.');
-    booted=true;
-    return;
-  }
+  if(recov){amode='reset';render()}
+  if(!sb){toast('Supabase unavailable.');booted=true;return}
   try{
     const{data:{session}}=await sb.auth.getSession();
     if(session&&session.user)await enter(session.user);
-  }catch(err){
-    console.error(err);
-  }finally{
-    booted=true;
-  }
+  }catch(err){console.error(err)}
+  finally{booted=true}
 }
 
 async function enter(u){
   if(!u)return;
   me=u;const e=(u.email||'').toLowerCase();
   try{
-    const[c,p,a]=await Promise.all([
-      sb.from('couriers').select('*'),
-      sb.from('profiles').select('*').eq('id',u.id).maybeSingle(),
-      sb.from('admins').select('*')
-    ]);
-    S.couriers=(c&&c.data)||[];S.admins=(a&&a.data)||[];prof=(p&&p.data)||{};
+    const[c,p,a]=await Promise.all([sb.from('couriers').select('*'),sb.from('profiles').select('*').eq('id',u.id).maybeSingle(),sb.from('admins').select('*')]);
+    S.couriers=c.data||[];S.admins=a.data||[];prof=p.data||{};
   }catch(err){console.error(err)}
   role=e==OWNER?'owner':S.admins.some(x=>(x.email||'').toLowerCase()==e)?'admin':S.couriers.some(x=>(x.email||'').toLowerCase()==e)?'courier':'customer';
   tab='';view=null;
@@ -355,7 +307,7 @@ async function loadNotifs(){
 }
 async function load(tick=true){
   if(!sb||!me)return;
-  if(tick)await Promise.allSettled([sb.rpc('paylater_tick'),sb.rpc('auto_cancel_orders')]);
+  if(tick)await Promise.all([sb.rpc('paylater_tick'),sb.rpc('auto_cancel_orders')]).catch(()=>{});
   const results=await Promise.allSettled([
     sb.from('products').select('*').order('created_at',{ascending:false}),
     sb.from('orders').select('*').order('created_at',{ascending:false}),
@@ -381,8 +333,7 @@ async function load(tick=true){
   S.products=val(0)||[];S.orders=val(1)||[];S.couriers=val(2)||S.couriers;S.ratings=val(3)||[];S.coupons=val(4)||[];
   const pfData=val(5);if(pfData)prof=pfData;
   S.people=val(6)||[];S.paylater=val(7)||[];S.loads=val(8)||[];S.admins=val(9)||S.admins;S.addrs=val(10)||[];
-  S.returns=val(11)||[];
-  const shData=val(12);if(shData)S.shop=shData;
+  S.returns=val(11)||[];const shData=val(12);if(shData)S.shop=shData;
   S.rr=val(13)||[];S.ship=val(14)||[];S.card=val(15)||null;S.bank=val(16)||null;S.btx=val(17)||[];S.topups=val(18)||[];
   if(shareId){const x=S.orders.find(y=>y.id==shareId);if(!x||!MOVING.includes(x.status))shareStop(true)}
   autoShare();
@@ -411,7 +362,7 @@ setInterval(()=>{if(me&&!view&&!modalOn()&&!typing())reload()},30000);
 setInterval(async()=>{if(!me)return;if(view=='chat'){await loadMsgs();markRead(chatWith);drawChat()}else if(view=='track')fetchLoc()},8000);
 let lastCd=0;
 setInterval(()=>{document.querySelectorAll('.cd').forEach(e=>{
-  const t=safeDate(e.dataset.end)-Date.now();e.textContent=t>0?fmtCd(t):'Ended';
+  const t=new Date(e.dataset.end)-Date.now();e.textContent=t>0?fmtCd(t):'Ended';
   if(t<=0&&me&&Date.now()-lastCd>8000){lastCd=Date.now();load(false).then(()=>{if(!view&&!modalOn()&&!typing())render()}).catch(()=>{})}
 })},1000);
 setInterval(()=>{if(shareId&&lastPos&&Date.now()-lastSend>10000)sendPos(lastPos)},5000);
@@ -425,8 +376,7 @@ async function auth(){
     if(p!=p2)return toast('Passwords do not match');
     const{error}=await sb.auth.updateUser({password:p});
     if(error)return toast(error.message);
-    recov=false;amode='login';
-    toast('Password updated ✔');
+    recov=false;amode='login';toast('Password updated ✔');
     const{data:{session}}=await sb.auth.getSession();session?enter(session.user):render();return;
   }
   const e=$('#em').value.trim().toLowerCase();
@@ -489,49 +439,30 @@ function back(){
 }
 function render(){
   const app=$('#app');if(!app)return;
-  try{renderNow(app)}
-  catch(err){
-    console.error(err);
-    showFatal(err);
-  }
-}
-function renderNow(app){
-  if(!me){app.innerHTML=loginUI();return}
-  if(view&&PG[view]){app.innerHTML=PG[view]();return}
-  view=null;
-  const T=TABS[role]||TABS.customer;if(!T.some(t=>t[0]==tab))tab=T[0][0];
-  const cu=role=='customer',n=cart.reduce((a,b)=>a+Number(b.q||0),0),um=unM(),un=unN();
-  const search=cu&&tab=='home'?`<div class=sr>🔍<input id=sq placeholder="Search products" value="${esc(q)}" oninput="q=this.value;$('#pl').innerHTML=plist('pview')"></div>`:'';
-  app.innerHTML=H(`<b>XDRG Shop</b>${cu?`<button onclick="tab='cart';render()">🛒${n?`<i class=bd>${n}</i>`:''}</button>`:''}<button onclick="go('notifs')">🔔<i class=bd id=bdn style="${un?'':'display:none'}">${un}</i></button><button onclick="go('chats')">💬<i class=bd id=bdm style="${um?'':'display:none'}">${um}</i></button>${cu?'':`<button style="font-size:13px" onclick="logout()">Logout</button>`}`,search)+
-   `<div id=main>${cu?cust():isStaff()?staff():cour()}</div><nav>${T.map(t=>`<button class="${t[0]==tab?'on':''}" onclick="tab='${t[0]}';render()"><span>${t[1]}</span>${t[2]}</button>`).join('')}</nav>`;
+  try{
+    if(!me){app.innerHTML=loginUI();return}
+    if(view&&PG[view]){app.innerHTML=PG[view]();return}
+    view=null;
+    const T=TABS[role]||TABS.customer;if(!T.some(t=>t[0]==tab))tab=T[0][0];
+    const cu=role=='customer',n=cart.reduce((a,b)=>a+Number(b.q||0),0),um=unM(),un=unN();
+    const search=cu&&tab=='home'?`<div class=sr>🔍<input id=sq placeholder="Search products" value="${esc(q)}" oninput="q=this.value;$('#pl').innerHTML=plist('pview')"></div>`:'';
+    app.innerHTML=H(`<b>XDRG Shop</b>${cu?`<button onclick="tab='cart';render()">🛒${n?`<i class=bd>${n}</i>`:''}</button>`:''}<button onclick="go('notifs')">🔔<i class=bd id=bdn style="${un?'':'display:none'}">${un}</i></button><button onclick="go('chats')">💬<i class=bd id=bdm style="${um?'':'display:none'}">${um}</i></button>${cu?'':`<button style="font-size:13px" onclick="logout()">Logout</button>`}`,search)+
+     `<div id=main>${cu?cust():isStaff()?staff():cour()}</div><nav>${T.map(t=>`<button class="${t[0]==tab?'on':''}" onclick="tab='${t[0]}';render()"><span>${t[1]}</span>${t[2]}</button>`).join('')}</nav>`;
+  }catch(err){console.error(err);app.innerHTML=loginUI()}
 }
 
-const trk=o=>{
-  if(o.status=='Cancelled')return'<div class=cx>✖ Order cancelled</div>';
-  const i=ST.indexOf(o.status);
-  return'<div class=tk>'+ST.map((s,k)=>`<div class="st ${k<=i?'on':''}"><i></i>${s}</div>`).join('')+`<div class="st ${o.proof_url?'on':''}"><i></i>Proof of delivery${o.proof_url?`<br><img class=pf src="${esc(o.proof_url)}" onclick="viewImg(this.src)">`:''}</div></div>`;
-};
-const its=(o,rate)=>(o.items||[]).map(i=>{
-  let r='';
-  if(rate&&i.id&&o.status=='Delivered'){const m=myRate(o.id,i.id);r=m?`<span class=star>${'★'.repeat(m.stars)}${'☆'.repeat(5-m.stars)}</span>`:`<button class="btn s o" onclick="rateUI('${o.id}','${i.id}')">⭐ Rate</button>`}
-  return`<div class=it>${i.img?`<img src="${esc(i.img)}">`:''}<div style="flex:1">${esc(i.n)}${i.v?` · ${esc(i.v)}`:''}${i.flash?' ⚡':''}<div class=mu>${php(i.p)} × ${i.q}</div></div>${r}</div>`;
-}).join('');
+const trk=o=>{if(o.status=='Cancelled')return'<div class=cx>✖ Order cancelled</div>';const i=ST.indexOf(o.status);return'<div class=tk>'+ST.map((s,k)=>`<div class="st ${k<=i?'on':''}"><i></i>${s}</div>`).join('')+`<div class="st ${o.proof_url?'on':''}"><i></i>Proof of delivery${o.proof_url?`<br><img class=pf src="${esc(o.proof_url)}" onclick="viewImg(this.src)">`:''}</div></div>`};
+const its=(o,rate)=>(o.items||[]).map(i=>{let r='';if(rate&&i.id&&o.status=='Delivered'){const m=myRate(o.id,i.id);r=m?`<span class=star>${'★'.repeat(m.stars)}${'☆'.repeat(5-m.stars)}</span>`:`<button class="btn s o" onclick="rateUI('${o.id}','${i.id}')">⭐ Rate</button>`}return`<div class=it>${i.img?`<img src="${esc(i.img)}">`:''}<div style="flex:1">${esc(i.n)}${i.v?` · ${esc(i.v)}`:''}${i.flash?' ⚡':''}<div class=mu>${php(i.p)} × ${i.q}</div></div>${r}</div>`}).join('');
 const det=o=>{const rd=S.couriers.find(c=>c.email==o.courier_email);return`<div class=dt><div><b>Name:</b> ${esc(o.customer_name)}</div><div><b>Address:</b> ${esc(o.address)}</div><div><b>Number:</b> ${esc(o.phone)||'—'}</div><div><b>Courier:</b> ${esc(o.courier_name)||'—'}${rd?` · Rider: ${rd.name}`:''}</div><div><b>Coupon:</b> ${Number(o.coupon_amount)>0?php(o.coupon_amount)+' off':'None'}</div><div><b>Payment:</b> ${esc(o.pay_method||'COD')}${o.pay_months?` (${o.pay_months} month${o.pay_months>1?'s':''})`:''}</div></div>`};
 const tot=o=>`<div class=tt>Subtotal ${php(o.subtotal||o.total)}${Number(o.coupon_amount)>0?` · Coupon −${php(o.coupon_amount)}`:''}${Number(o.card_discount)>0?` · Card ${CARD_OFF}% −${php(o.card_discount)}`:''}${o.kind=='card'?'':` · Shipping ${Number(o.shipping_fee)>0?'+'+php(o.shipping_fee):'FREE'}`}<br><b class=pr>Total ${php(o.total)}</b>${Number(o.paid_bank)>0?`<br>Paid with XDRG Bank (${peso(o.paid_bank)})`:''}</div>`;
-const msgBtn=o=>{
-  if(role=='customer'){const ow=S.people.find(p=>p.role=='owner');return ow?`<button class="btn o" onclick="go('chat','${ow.id}')">💬 Message shop</button>`:''}
-  return`<button class="btn o" onclick="go('chat','${o.customer_id}')">💬 Message customer</button>`;
-};
+const msgBtn=o=>{if(role=='customer'){const ow=S.people.find(p=>p.role=='owner');return ow?`<button class="btn o" onclick="go('chat','${ow.id}')">💬 Message shop</button>`:''}return`<button class="btn o" onclick="go('chat','${o.customer_id}')">💬 Message customer</button>`};
 const wbBtn=o=>`<button class="btn o" onclick="wbOpen('${o.id}')">🖨 Print Waybill</button>`;
 const trackBtn=o=>MOVING.includes(o.status)&&o.courier_email?`<button class="btn o" onclick="go('track','${o.id}')">🗺 Track Rider</button>`:'';
 const scanBtn=()=>`<div class=box><button class=btn style="margin:0" onclick="scanUI()">📷 Scan Waybill (update status)</button></div>`;
 const isBank=o=>o.pay_method=='XDRG Bank';
 
 const riderIcon=stale=>window.L?L.divIcon({html:`<div style="font-size:30px;line-height:30px;${stale?'filter:grayscale(1);opacity:.6':''}">🛵</div>`,className:'mk',iconSize:[30,30],iconAnchor:[15,15]}):null;
-function trackPage(){
-  const o=S.orders.find(x=>x.id==tid)||{},rd=S.couriers.find(c=>c.email==o.courier_email);
-  return phdr('Track Rider')+`<div style="background:#fff;padding:8px 12px;border-bottom:1px solid var(--bd);font-size:12px;color:var(--mu)">Order ${o.id?oid(o):''} · Rider: ${rd?esc(rd.name):'—'} · ${esc(o.status||'')}</div><div id=map style="flex:1;min-height:240px"></div><div id=tinfo style="background:#fff;padding:12px;border-top:1px solid var(--bd)">Loading...</div>`;
-}
+function trackPage(){const o=S.orders.find(x=>x.id==tid)||{},rd=S.couriers.find(c=>c.email==o.courier_email);return phdr('Track Rider')+`<div style="background:#fff;padding:8px 12px;border-bottom:1px solid var(--bd);font-size:12px;color:var(--mu)">Order ${o.id?oid(o):''} · Rider: ${rd?esc(rd.name):'—'} · ${esc(o.status||'')}</div><div id=map style="flex:1;min-height:240px"></div><div id=tinfo style="background:#fff;padding:12px;border-top:1px solid var(--bd)">Loading...</div>`}
 async function initMap(){
   const el=$('#map');if(!el)return;
   if(!window.L){$('#tinfo').textContent='Map could not load. Check your internet connection.';return}
@@ -541,16 +472,12 @@ async function initMap(){
   setTimeout(()=>map&&map.invalidateSize(),250);
   await fetchLoc();
 }
-async function fetchLoc(){
-  if(!sb||view!='track'||!tid)return;
-  const{data}=await sb.from('rider_locations').select('*').eq('order_id',tid).maybeSingle();
-  drawLoc(data);
-}
+async function fetchLoc(){if(!sb||view!='track'||!tid)return;const{data}=await sb.from('rider_locations').select('*').eq('order_id',tid).maybeSingle();drawLoc(data)}
 function drawLoc(r){
   const info=$('#tinfo');if(!info||view!='track'||!map)return;
   const o=S.orders.find(x=>x.id==tid)||{},rd=S.couriers.find(c=>c.email==o.courier_email);
   if(!r){info.innerHTML='<b>The rider has not shared a location yet.</b><div class=mu>Live location updates automatically once the rider allows Location.</div>';return}
-  const ll=[r.lat,r.lng],ago=Math.max(0,Math.round((Date.now()-safeDate(r.updated_at))/1000)),stale=ago>120;
+  const ll=[r.lat,r.lng],ago=Math.max(0,Math.round((Date.now()-new Date(r.updated_at))/1000)),stale=ago>120;
   const t=ago<60?ago+' sec':Math.round(ago/60)+' min';
   if(!mk){mk=L.marker(ll,{icon:riderIcon(stale)}).addTo(map);map.setView(ll,16)}else{mk.setLatLng(ll);mk.setIcon(riderIcon(stale));if(!stale)map.panTo(ll)}
   info.innerHTML=stale?`<b>⚠ Last seen ${t} ago</b><div class=mu>Last known location of the rider.</div>`:`<b>🛵 ${rd?esc(rd.name):'Your rider'} is on the way</b><div class=mu>Updated ${t} ago</div>`;
@@ -560,34 +487,15 @@ async function wakeOn(){try{if('wakeLock' in navigator){wl=await navigator.wakeL
 function wakeOff(){try{wl&&wl.release()}catch(e){}wl=null}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&shareId&&!wl)wakeOn()});
 const shareBtn=o=>MOVING.includes(o.status)?(shareId==o.id?`<button class="btn g" onclick="shareStop()">⏹ Stop sharing location</button>`:`<button class="btn o" onclick="shareStart('${o.id}')">📍 Share live location</button>`):'';
-function autoShare(){
-  if(!sb||role!='courier'||shareId||shareDenied)return;
-  const em=(me.email||'').toLowerCase(),o=S.orders.find(x=>MOVING.includes(x.status)&&(x.courier_email||'').toLowerCase()==em&&x.id!=shareOffFor);
-  if(o)shareStart(o.id,true);
-}
-async function sendPos(p){
-  if(!sb||!shareId)return;lastSend=Date.now();
-  const{error}=await sb.rpc('update_rider_location',{p_order:shareId,p_lat:p.lat,p_lng:p.lng,p_acc:p.acc});
-  if(error&&/only for orders|Not your/.test(error.message))shareStop(true);
-}
+function autoShare(){if(!sb||role!='courier'||shareId||shareDenied)return;const em=(me.email||'').toLowerCase(),o=S.orders.find(x=>MOVING.includes(x.status)&&(x.courier_email||'').toLowerCase()==em&&x.id!=shareOffFor);if(o)shareStart(o.id,true)}
+async function sendPos(p){if(!sb||!shareId)return;lastSend=Date.now();const{error}=await sb.rpc('update_rider_location',{p_order:shareId,p_lat:p.lat,p_lng:p.lng,p_acc:p.acc});if(error&&/only for orders|Not your/.test(error.message))shareStop(true)}
 function shareStart(id,auto){
   if(!navigator.geolocation)return toast('Location is not supported on this device');
   shareStop(true);shareId=id;shareDenied=false;shareOffFor=null;
-  watchId=navigator.geolocation.watchPosition(pos=>{
-    lastPos={lat:pos.coords.latitude,lng:pos.coords.longitude,acc:pos.coords.accuracy};
-    if(Date.now()-lastSend>5000)sendPos(lastPos);
-  },e=>{
-    if(e.code==1){shareDenied=true;shareStop(true);toast('Location is blocked. Allow location in phone settings.');if(!view)render()}
-    else toast('Location error: '+e.message);
-  },{enableHighAccuracy:true,maximumAge:3000,timeout:30000});
+  watchId=navigator.geolocation.watchPosition(pos=>{lastPos={lat:pos.coords.latitude,lng:pos.coords.longitude,acc:pos.coords.accuracy};if(Date.now()-lastSend>5000)sendPos(lastPos)},e=>{if(e.code==1){shareDenied=true;shareStop(true);toast('Location is blocked. Allow location in phone settings.');if(!view)render()}else toast('Location error: '+e.message)},{enableHighAccuracy:true,maximumAge:3000,timeout:30000});
   wakeOn();if(!auto)toast('Sharing live location 📍');if(!view)render();
 }
-function shareStop(quiet){
-  if(watchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);
-  if(!quiet&&shareId)shareOffFor=shareId;
-  watchId=null;shareId=null;lastPos=null;wakeOff();
-  if(!quiet){toast('Stopped sharing');render()}
-}
+function shareStop(quiet){if(watchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);if(!quiet&&shareId)shareOffFor=shareId;watchId=null;shareId=null;lastPos=null;wakeOff();if(!quiet){toast('Stopped sharing');render()}}
 
 function scanUI(mode){
   scanMode=mode||'waybill';const card=scanMode=='card';
@@ -595,25 +503,17 @@ function scanUI(mode){
   if(!window.Html5Qrcode)return toast('Scanner library could not load.');
   scanner=new Html5Qrcode('sc');
   const fm=card?[Html5QrcodeSupportedFormats.QR_CODE]:[Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.CODE_128];
-  scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230},formatsToSupport:fm},txt=>onScan(txt),()=>{})
-    .catch(e=>toast('Camera error: '+(e&&e.message?e.message:e)));
+  scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230},formatsToSupport:fm},txt=>onScan(txt),()=>{}).catch(e=>toast('Camera error: '+(e&&e.message?e.message:e)));
 }
 async function scanStop(){const s=scanner;scanner=null;if(s){try{await s.stop();s.clear()}catch(e){}}}
 async function scanClose(){await scanStop();mod()}
 async function onScan(txt){
-  if(!scanner)return;
-  const t=String(txt).trim();
-  if(scanMode=='card'){
-    await scanStop();mod();
-    if(!/^XDRGCARD:/i.test(t))return toast('Not an XDRG Card QR');
-    vc.secret=t;toast('Card QR scanned ✔');render();return;
-  }
+  if(!scanner)return;const t=String(txt).trim();
+  if(scanMode=='card'){await scanStop();mod();if(!/^XDRGCARD:/i.test(t))return toast('Not an XDRG Card QR');vc.secret=t;toast('Card QR scanned ✔');render();return}
   let o=null;
   if(/^XDRG:/i.test(t)){const id=t.slice(5).toLowerCase();o=S.orders.find(x=>x.id==id)}
   else{const m=t.match(/^XDRG([0-9A-F]{6})$/i);if(m)o=S.orders.find(x=>x.id.slice(0,6).toUpperCase()==m[1].toUpperCase())}
-  await scanStop();mod();
-  if(!o)return toast('Order not found');
-  scanResult(o.id);
+  await scanStop();mod();if(!o)return toast('Order not found');scanResult(o.id);
 }
 function scanResult(id){
   const o=S.orders.find(x=>x.id==id);if(!o)return;
@@ -626,15 +526,8 @@ async function scanApply(id,st){mod();await upd(id,{status:st})}
 
 const wbm=n=>'₱ '+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
 function barSvg(v){
-  try{
-    if(!window.JsBarcode)throw 0;
-    const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    JsBarcode(s,v,{format:'CODE128',displayValue:false,margin:0,height:62,width:2});
-    const w=parseFloat(s.getAttribute('width'))||300,h=parseFloat(s.getAttribute('height'))||62;
-    ['x','y','style'].forEach(a=>s.removeAttribute(a));
-    s.setAttribute('viewBox','0 0 '+w+' '+h);s.setAttribute('width','100%');s.setAttribute('height','62');s.setAttribute('preserveAspectRatio','none');
-    return s.outerHTML;
-  }catch(e){return'<div style="height:62px;border:1px dashed #8fa0c8;text-align:center;line-height:62px;color:#4d5d85;font-size:11px">[barcode]</div>'}
+  try{if(!window.JsBarcode)throw 0;const s=document.createElementNS('http://www.w3.org/2000/svg','svg');JsBarcode(s,v,{format:'CODE128',displayValue:false,margin:0,height:62,width:2});const w=parseFloat(s.getAttribute('width'))||300,h=parseFloat(s.getAttribute('height'))||62;['x','y','style'].forEach(a=>s.removeAttribute(a));s.setAttribute('viewBox','0 0 '+w+' '+h);s.setAttribute('width','100%');s.setAttribute('height','62');s.setAttribute('preserveAspectRatio','none');return s.outerHTML}
+  catch(e){return'<div style="height:62px;border:1px dashed #8fa0c8;text-align:center;line-height:62px;color:#4d5d85;font-size:11px">[barcode]</div>'}
 }
 function qrSvg(v,size=70){
   try{if(!window.qrcode)throw 0;const c=qrcode(0,'M');c.addData(v);c.make();return c.createSvgTag({scalable:true,margin:0}).replace('<svg ',`<svg width="${size}" height="${size}" `)}
@@ -680,23 +573,11 @@ ${more>0?`<div style="${mut};margin-top:5px">+ ${more} more item${more>1?'s':''}
 <div style="text-align:center;font-size:11px;${mut};margin-top:8px">${bank?'Customer: show XDRG Card (PIN or QR) to rider · ':''}Thank you for choosing XDRG!</div>
 </div></div>`;
 }
-function wbOpen(id){
-  const o=S.orders.find(x=>x.id==id);if(!o)return;
-  mod(`<div class=row><b>🖨 Waybill ${oid(o)}</b><button class="btn s g" onclick="mod()">Close</button></div>
-<div style="background:#e9edf7;border-radius:10px;padding:8px;overflow:hidden;margin-top:8px"><div style="width:312px;max-width:100%;height:468px;margin:auto"><div style="transform:scale(.52);transform-origin:0 0;width:600px;height:900px">${wbHTML(o)}</div></div></div>
-<button class=btn onclick="wbPrint('${id}')">🖨 Print / Save PDF</button>`);
-}
-function wbPrint(id){
-  const o=S.orders.find(x=>x.id==id);if(!o)return;
-  $('#wbp').innerHTML=`<div style="width:384px;height:576px;overflow:hidden"><div style="transform:scale(.64);transform-origin:0 0;width:600px;height:900px">${wbHTML(o)}</div></div>`;
-  setTimeout(()=>window.print(),150);
-}
+function wbOpen(id){const o=S.orders.find(x=>x.id==id);if(!o)return;mod(`<div class=row><b>🖨 Waybill ${oid(o)}</b><button class="btn s g" onclick="mod()">Close</button></div><div style="background:#e9edf7;border-radius:10px;padding:8px;overflow:hidden;margin-top:8px"><div style="width:312px;max-width:100%;height:468px;margin:auto"><div style="transform:scale(.52);transform-origin:0 0;width:600px;height:900px">${wbHTML(o)}</div></div></div><button class=btn onclick="wbPrint('${id}')">🖨 Print / Save PDF</button>`)}
+function wbPrint(id){const o=S.orders.find(x=>x.id==id);if(!o)return;$('#wbp').innerHTML=`<div style="width:384px;height:576px;overflow:hidden"><div style="transform:scale(.64);transform-origin:0 0;width:600px;height:900px">${wbHTML(o)}</div></div>`;setTimeout(()=>window.print(),150)}
 window.addEventListener('afterprint',()=>{$('#wbp').innerHTML=''});
 
-function imgBox(u,id,col,t,dark){
-  const eid=esc(id),ecol=esc(col);
-  return`<div style="flex:1;text-align:center;min-width:120px"><div class=mu>${esc(t)}</div><div style="background:${dark?'#061a4a':'#eef1f8'};border-radius:10px;padding:6px;height:92px;display:flex;align-items:center;justify-content:center;margin-top:4px">${u?`<img src="${esc(u)}" style="max-width:100%;max-height:80px">`:'<span class=mu>No image yet</span>'}</div><button class="btn s o" style="margin-top:6px" onclick="document.getElementById('${eid}').click()">Upload</button><input id="${eid}" type=file accept="image/png,image/jpeg,image/webp" hidden onchange="wbLogo(this,'${ecol}')"></div>`;
-}
+function imgBox(u,id,col,t,dark){const eid=esc(id),ecol=esc(col);return`<div style="flex:1;text-align:center;min-width:120px"><div class=mu>${esc(t)}</div><div style="background:${dark?'#061a4a':'#eef1f8'};border-radius:10px;padding:6px;height:92px;display:flex;align-items:center;justify-content:center;margin-top:4px">${u?`<img src="${esc(u)}" style="max-width:100%;max-height:80px">`:'<span class=mu>No image yet</span>'}</div><button class="btn s o" style="margin-top:6px" onclick="document.getElementById('${eid}').click()">Upload</button><input id="${eid}" type=file accept="image/png,image/jpeg,image/webp" hidden onchange="wbLogo(this,'${ecol}')"></div>`}
 function wbSettings(){
   const s=S.shop||{};
   return`<div class=box><b>⚙️ Shop Settings</b>
@@ -715,129 +596,32 @@ ${S.ship.map(f=>`<div class=row style="padding:7px 0;border-bottom:1px solid var
 <div class=box><b>💠 XDRG Card images</b>
 <div class=row style="align-items:flex-start;gap:12px;margin-top:8px">${imgBox(s.card_front,'wl3','card_front','Front (Image 1)',0)}${imgBox(s.card_back,'wl4','card_back','Back (Image 2)',0)}</div></div>`;
 }
-function wbLogo(el,col){
-  const f=el.files[0];el.value='';if(!f)return;toast('Uploading image...');
-  shrink(f,async b=>{
-    const u=await up(b,'brand');if(!u)return;
-    const{error}=await sb.from('shop_settings').upsert({id:1,[col]:u,updated_at:new Date().toISOString()});
-    if(error)return toast(error.message);
-    S.shop={...S.shop,[col]:u};toast('Image saved ✔');render();
-  },900,'png');
-}
-async function wbSave(){
-  const row={id:1,shop_phone:$('#wsp').value.trim(),shop_address:$('#wsa').value.trim(),auto_cancel_minutes:Math.max(0,parseInt($('#wac').value)||0),default_shipping:Math.max(0,parseFloat($('#wdf').value)||0),gcash_name:$('#wgn').value.trim(),gcash_number:$('#wgp').value.trim(),maya_name:$('#wmn').value.trim(),maya_number:$('#wmp').value.trim(),updated_at:new Date().toISOString()};
-  const{error}=await sb.from('shop_settings').upsert(row);
-  if(error)return toast(error.message);
-  S.shop={...S.shop,...row};toast('Settings saved ✔');
-}
-function feeUI(id){
-  const f=id?S.ship.find(x=>x.id==id):{municipality:'Anda',place:'',fee:''};
-  mod(`<h3>${id?'Edit':'New'} shipping fee</h3><label class=mu>Municipality</label><input id=fm value="${esc(f.municipality)}"><label class=mu>Barangay</label><input id=fp2 value="${esc(f.place)}" placeholder="Poblacion/Bayan"><label class=mu>Fee (₱)</label><input id=ff type=number min=0 value="${esc(f.fee)}"><button class=btn onclick="feeSave('${id||''}')">Save</button>${id?`<button class="btn g" onclick="feeDel('${id}')">Delete</button>`:''}<button class="btn o" onclick="mod()">Cancel</button>`);
-}
-async function feeSave(id){
-  const row={municipality:$('#fm').value.trim(),place:$('#fp2').value.trim(),fee:parseFloat($('#ff').value)};
-  if(!row.municipality||!row.place||!(row.fee>=0))return toast('Fill in all fields');
-  const{error}=id?await sb.from('shipping_fees').update(row).eq('id',id):await sb.from('shipping_fees').insert(row);
-  if(error)return toast(error.message);mod();toast('Saved ✔');await load(false);render();
-}
+function wbLogo(el,col){const f=el.files[0];el.value='';if(!f)return;toast('Uploading image...');shrink(f,async b=>{const u=await up(b,'brand');if(!u)return;const{error}=await sb.from('shop_settings').upsert({id:1,[col]:u,updated_at:new Date().toISOString()});if(error)return toast(error.message);S.shop={...S.shop,[col]:u};toast('Image saved ✔');render()},900,'png')}
+async function wbSave(){const row={id:1,shop_phone:$('#wsp').value.trim(),shop_address:$('#wsa').value.trim(),auto_cancel_minutes:Math.max(0,parseInt($('#wac').value)||0),default_shipping:Math.max(0,parseFloat($('#wdf').value)||0),gcash_name:$('#wgn').value.trim(),gcash_number:$('#wgp').value.trim(),maya_name:$('#wmn').value.trim(),maya_number:$('#wmp').value.trim(),updated_at:new Date().toISOString()};const{error}=await sb.from('shop_settings').upsert(row);if(error)return toast(error.message);S.shop={...S.shop,...row};toast('Settings saved ✔')}
+function feeUI(id){const f=id?S.ship.find(x=>x.id==id):{municipality:'Anda',place:'',fee:''};mod(`<h3>${id?'Edit':'New'} shipping fee</h3><label class=mu>Municipality</label><input id=fm value="${esc(f.municipality)}"><label class=mu>Barangay</label><input id=fp2 value="${esc(f.place)}" placeholder="Poblacion/Bayan"><label class=mu>Fee (₱)</label><input id=ff type=number min=0 value="${esc(f.fee)}"><button class=btn onclick="feeSave('${id||''}')">Save</button>${id?`<button class="btn g" onclick="feeDel('${id}')">Delete</button>`:''}<button class="btn o" onclick="mod()">Cancel</button>`)}
+async function feeSave(id){const row={municipality:$('#fm').value.trim(),place:$('#fp2').value.trim(),fee:parseFloat($('#ff').value)};if(!row.municipality||!row.place||!(row.fee>=0))return toast('Fill in all fields');const{error}=id?await sb.from('shipping_fees').update(row).eq('id',id):await sb.from('shipping_fees').insert(row);if(error)return toast(error.message);mod();toast('Saved ✔');await load(false);render()}
 async function feeDel(id){if(!confirm('Delete this shipping fee?'))return;const{error}=await sb.from('shipping_fees').delete().eq('id',id);toast(error?error.message:'Deleted');mod();await load(false);render()}
 
-const topupBtns=t=>{
-  if(!t)return'';
-  if(t.status!='Pending')return`<div class=mu>${t.status=='Confirmed'?'✅ Confirmed':'❌ Declined'}</div>`;
-  return isStaff()?`<div style="display:flex;gap:6px;margin:6px 0"><button class="btn s" onclick="event.stopPropagation();tpDecide('${t.id}',true)">✅ Confirm</button><button class="btn s g" onclick="event.stopPropagation();tpDecide('${t.id}',false)">❌ Declined</button></div>`:'<div class=mu>⏳ Waiting for shop confirmation</div>';
-};
-function notifsPage(){
-  return phdr('Notifications',`<button onclick="readAllNotifs()" style="font-size:13px">Read all</button>`)+`<div id=main>`+
-  (S.notifs.length?S.notifs.map(n=>{const t=n.kind=='topup'?S.topups.find(x=>x.id==n.ref):null;return`<div class=ch onclick="openNotif('${n.id}')"><div class=av style="font-size:22px">${NI[n.kind]||'🔔'}</div><div class=t><b>${esc(n.title)}</b><div class=mu style="white-space:normal">${esc(n.body)}</div>${t&&isStaff()?`<div style="white-space:normal">${t.proof_url?`<img src="${esc(t.proof_url)}" style="width:90px;border-radius:8px;margin-top:6px" onclick="event.stopPropagation();viewImg(this.src)">`:''}${topupBtns(t)}</div>`:''}</div><span class=mu>${fday(n.created_at)}</span>${n.read?'':'<i class=dot></i>'}</div>`}).join(''):'<div class=empty>No notifications yet.</div>')+'</div>';
-}
-async function openNotif(id){
-  const n=S.notifs.find(x=>x.id==id);if(!n)return;
-  if(!n.read){n.read=true;sb.rpc('mark_notifs_read',{p_id:id})}
-  if(n.kind=='topup'&&role=='customer'){view='card';render();return}
-  view=null;
-  if(role=='customer'){tab='me';pur='all'}else tab=n.kind=='return'&&isStaff()?'returns':n.kind=='topup'&&isStaff()?'profile':'orders';
-  render();
-}
+const topupBtns=t=>{if(!t)return'';if(t.status!='Pending')return`<div class=mu>${t.status=='Confirmed'?'✅ Confirmed':'❌ Declined'}</div>`;return isStaff()?`<div style="display:flex;gap:6px;margin:6px 0"><button class="btn s" onclick="event.stopPropagation();tpDecide('${t.id}',true)">✅ Confirm</button><button class="btn s g" onclick="event.stopPropagation();tpDecide('${t.id}',false)">❌ Declined</button></div>`:'<div class=mu>⏳ Waiting for shop confirmation</div>'};
+function notifsPage(){return phdr('Notifications',`<button onclick="readAllNotifs()" style="font-size:13px">Read all</button>`)+`<div id=main>`+(S.notifs.length?S.notifs.map(n=>{const t=n.kind=='topup'?S.topups.find(x=>x.id==n.ref):null;return`<div class=ch onclick="openNotif('${n.id}')"><div class=av style="font-size:22px">${NI[n.kind]||'🔔'}</div><div class=t><b>${esc(n.title)}</b><div class=mu style="white-space:normal">${esc(n.body)}</div>${t&&isStaff()?`<div style="white-space:normal">${t.proof_url?`<img src="${esc(t.proof_url)}" style="width:90px;border-radius:8px;margin-top:6px" onclick="event.stopPropagation();viewImg(this.src)">`:''}${topupBtns(t)}</div>`:''}</div><span class=mu>${fday(n.created_at)}</span>${n.read?'':'<i class=dot></i>'}</div>`}).join(''):'<div class=empty>No notifications yet.</div>')+'</div>'}
+async function openNotif(id){const n=S.notifs.find(x=>x.id==id);if(!n)return;if(!n.read){n.read=true;sb.rpc('mark_notifs_read',{p_id:id})}if(n.kind=='topup'&&role=='customer'){view='card';render();return}view=null;if(role=='customer'){tab='me';pur='all'}else tab=n.kind=='return'&&isStaff()?'returns':n.kind=='topup'&&isStaff()?'profile':'orders';render()}
 async function readAllNotifs(){S.notifs.forEach(n=>n.read=true);render();await sb.rpc('mark_notifs_read',{p_id:null})}
-async function tpDecide(id,ok){
-  if(!confirm(ok?'Confirm this add money request?':'Decline this request?'))return;
-  const{error}=await sb.rpc('decide_topup',{p_id:id,p_ok:ok});
-  if(error)return toast(error.message);
-  toast(ok?'Confirmed ✔ Money added':'Declined');await load(false);if(view=='chat')drawChat();else render();
-}
+async function tpDecide(id,ok){if(!confirm(ok?'Confirm this add money request?':'Decline this request?'))return;const{error}=await sb.rpc('decide_topup',{p_id:id,p_ok:ok});if(error)return toast(error.message);toast(ok?'Confirmed ✔ Money added':'Declined');await load(false);if(view=='chat')drawChat();else render()}
 
-function setAvatar(el){
-  const f=el.files[0];el.value='';if(!f)return;toast('Uploading photo...');
-  shrink(f,async b=>{
-    const u=await up(b,'avatars');if(!u)return;
-    const{error}=await sb.from('profiles').update({avatar_url:u}).eq('id',me.id);
-    if(error)return toast(error.message);
-    prof.avatar_url=u;toast('Photo updated ✔');render();
-  },400);
-}
+function setAvatar(el){const f=el.files[0];el.value='';if(!f)return;toast('Uploading photo...');shrink(f,async b=>{const u=await up(b,'avatars');if(!u)return;const{error}=await sb.from('profiles').update({avatar_url:u}).eq('id',me.id);if(error)return toast(error.message);prof.avatar_url=u;toast('Photo updated ✔');render()},400)}
 const rAvg=e=>{const l=S.rr.filter(r=>(r.rider_email||'').toLowerCase()==(e||'').toLowerCase());return l.length?`<span class=star>★ ${(l.reduce((s,r)=>s+r.stars,0)/l.length).toFixed(1)}</span> <span class=mu>(${l.length})</span>`:'<span class=mu>No ratings yet</span>'};
-function verifyBox(){
-  const l=S.orders.filter(o=>isBank(o)&&MOVING.includes(o.status)),o=l.find(x=>x.id==vc.order);
-  return`<div class=box><b>🪪 Verification Card</b><p class=mu style="margin:4px 0 8px">For parcels paid with XDRG Bank. Enter the PIN or scan the card QR.</p>
-${l.length?`<label class=mu>Order ID</label><select onchange="vc.order=this.value;render()"><option value="">Choose an order</option>${l.map(x=>`<option value="${x.id}" ${x.id==vc.order?'selected':''}>${oid(x)} · ${esc(x.customer_name)}</option>`).join('')}</select>
-<label class=mu>Name holder</label><input value="${o?esc(o.customer_name):''}" disabled>
-<label class=mu>PIN</label><input type=tel inputmode=numeric maxlength=8 placeholder="Card PIN" value="${esc(vc.pin)}" oninput="vc.pin=this.value">
-<button class="btn o" onclick="scanUI('card')">📷 Scan card QR${vc.secret?' ✔':''}</button>
-<button class=btn onclick="vcSubmit('delivered')">✅ Delivered as Card</button><button class="btn g" onclick="vcSubmit('cancelled')">✖ Cancelled as Card</button>`:'<p class=mu>No orders paid with XDRG Bank right now.</p>'}</div>`;
-}
-async function vcSubmit(outcome){
-  const o=S.orders.find(x=>x.id==vc.order);if(!o)return toast('Choose an order first');
-  const sec=(vc.secret||vc.pin||'').trim();
-  if(outcome=='delivered'&&!sec)return toast('Enter PIN or scan card QR');
-  if(outcome=='cancelled'&&!confirm('Cancel this order?'))return;
-  await once(async()=>{
-    const{data,error}=await sb.rpc('verify_card_order',{p_order:o.id,p_secret:sec,p_outcome:outcome});
-    if(error)return toast(error.message);
-    if(data=='WRONG')return toast('Wrong PIN or QR.');
-    if(data=='LOCKED')return toast('Too many wrong attempts.');
-    toast(outcome=='delivered'?'Delivered ✔':'Order cancelled ✔');
-    vc={order:'',pin:'',secret:''};await reload();
-  });
-}
-function topupAdmin(){
-  const l=[...S.topups].sort((a,b)=>(a.status=='Pending'?0:1)-(b.status=='Pending'?0:1)||safeDate(b.created_at)-safeDate(a.created_at)).slice(0,15);
-  return`<div class=box><b>💵 Add money requests</b>${l.length?l.map(t=>`<div class=tr style="align-items:flex-start"><div><b>${esc(t.name)}</b> · ${t.method}<div class=mu>${fdate(t.created_at)} ${ftime(t.created_at)} · ${esc(t.phone)||'no number'}</div>${t.proof_url?`<img src="${esc(t.proof_url)}" style="width:80px;border-radius:8px;margin-top:4px;cursor:pointer" onclick="viewImg(this.src)">`:''}${topupBtns(t)}</div><b class=pr>${peso(t.amount)}</b></div>`).join(''):'<p class=mu style="margin-top:6px">No requests yet.</p>'}</div>`;
-}
-function ownerBank(){
-  return`<div class=box><b>🏦 XDRG Bank · shop earnings</b><div class=pr style="font-size:22px;margin:4px 0">${peso(bankBal())}</div>${S.btx.length?S.btx.slice(0,10).map(txRow).join(''):'<p class=mu>No transactions yet.</p>'}</div>`;
-}
-function profileTab(){
-  return`<div class=mh>${avh(prof.avatar_url,prof.name||me.email)}<div><b>${esc(prof.name||me.email)}</b><div style="font-size:12px;opacity:.9">${esc(me.email)} · ${RL[RK[role]]}</div></div></div>
-${role=='courier'?`<div class=box><b>My rider rating</b><div style="margin-top:4px">${rAvg(me.email)}</div></div>${verifyBox()}`:''}
-<div class=box><b>Profile photo</b><button class="btn o" onclick="$('#af').click()">Change photo</button><input id=af type=file accept="image/*" hidden onchange="setAvatar(this)"></div>
-${isStaff()?topupAdmin()+(role=='owner'?ownerBank():'')+wbSettings():''}
-<div class=box><button class="btn o" style="margin:0" onclick="logout()">Logout</button></div>`;
-}
+function verifyBox(){const l=S.orders.filter(o=>isBank(o)&&MOVING.includes(o.status)),o=l.find(x=>x.id==vc.order);return`<div class=box><b>🪪 Verification Card</b><p class=mu style="margin:4px 0 8px">For parcels paid with XDRG Bank. Enter the PIN or scan the card QR.</p>${l.length?`<label class=mu>Order ID</label><select onchange="vc.order=this.value;render()"><option value="">Choose an order</option>${l.map(x=>`<option value="${x.id}" ${x.id==vc.order?'selected':''}>${oid(x)} · ${esc(x.customer_name)}</option>`).join('')}</select><label class=mu>Name holder</label><input value="${o?esc(o.customer_name):''}" disabled><label class=mu>PIN</label><input type=tel inputmode=numeric maxlength=8 placeholder="Card PIN" value="${esc(vc.pin)}" oninput="vc.pin=this.value"><button class="btn o" onclick="scanUI('card')">📷 Scan card QR${vc.secret?' ✔':''}</button><button class=btn onclick="vcSubmit('delivered')">✅ Delivered as Card</button><button class="btn g" onclick="vcSubmit('cancelled')">✖ Cancelled as Card</button>`:'<p class=mu>No orders paid with XDRG Bank right now.</p>'}</div>`}
+async function vcSubmit(outcome){const o=S.orders.find(x=>x.id==vc.order);if(!o)return toast('Choose an order first');const sec=(vc.secret||vc.pin||'').trim();if(outcome=='delivered'&&!sec)return toast('Enter PIN or scan card QR');if(outcome=='cancelled'&&!confirm('Cancel this order?'))return;await once(async()=>{const{data,error}=await sb.rpc('verify_card_order',{p_order:o.id,p_secret:sec,p_outcome:outcome});if(error)return toast(error.message);if(data=='WRONG')return toast('Wrong PIN or QR.');if(data=='LOCKED')return toast('Too many wrong attempts.');toast(outcome=='delivered'?'Delivered ✔':'Order cancelled ✔');vc={order:'',pin:'',secret:''};await reload()})}
+function topupAdmin(){const l=[...S.topups].sort((a,b)=>(a.status=='Pending'?0:1)-(b.status=='Pending'?0:1)||new Date(b.created_at)-new Date(a.created_at)).slice(0,15);return`<div class=box><b>💵 Add money requests</b>${l.length?l.map(t=>`<div class=tr style="align-items:flex-start"><div><b>${esc(t.name)}</b> · ${t.method}<div class=mu>${fdate(t.created_at)} ${ftime(t.created_at)} · ${esc(t.phone)||'no number'}</div>${t.proof_url?`<img src="${esc(t.proof_url)}" style="width:80px;border-radius:8px;margin-top:4px;cursor:pointer" onclick="viewImg(this.src)">`:''}${topupBtns(t)}</div><b class=pr>${peso(t.amount)}</b></div>`).join(''):'<p class=mu style="margin-top:6px">No requests yet.</p>'}</div>`}
+function ownerBank(){return`<div class=box><b>🏦 XDRG Bank · shop earnings</b><div class=pr style="font-size:22px;margin:4px 0">${peso(bankBal())}</div>${S.btx.length?S.btx.slice(0,10).map(txRow).join(''):'<p class=mu>No transactions yet.</p>'}</div>`}
+function profileTab(){return`<div class=mh>${avh(prof.avatar_url,prof.name||me.email)}<div><b>${esc(prof.name||me.email)}</b><div style="font-size:12px;opacity:.9">${esc(me.email)} · ${RL[RK[role]]}</div></div></div>${role=='courier'?`<div class=box><b>My rider rating</b><div style="margin-top:4px">${rAvg(me.email)}</div></div>${verifyBox()}`:''}<div class=box><b>Profile photo</b><button class="btn o" onclick="$('#af').click()">Change photo</button><input id=af type=file accept="image/*" hidden onchange="setAvatar(this)"></div>${isStaff()?topupAdmin()+(role=='owner'?ownerBank():'')+wbSettings():''}<div class=box><button class="btn o" style="margin:0" onclick="logout()">Logout</button></div>`}
 
 const person=id=>S.people.find(p=>p.id==id)||(()=>{const m=S.msgs.find(x=>x.sender_id==id);return{id,name:m?m.sender_name:'User',role:m?m.sender_role:'customer'}})();
-async function markRead(from){
-  if(!sb||!from||!S.msgs.some(m=>m.receiver_id==me.id&&m.sender_id==from&&!m.read_at))return;
-  const now=new Date().toISOString();
-  S.msgs.forEach(m=>{if(m.receiver_id==me.id&&m.sender_id==from&&!m.read_at)m.read_at=now});
-  paintBadges();await sb.rpc('mark_chat_read',{p_from:from});
-}
-function chatsPage(){
-  const map2={};S.msgs.forEach(m=>{const o=m.sender_id==me.id?m.receiver_id:m.sender_id;(map2[o]=map2[o]||[]).push(m)});
-  let rows=Object.entries(map2).map(([id,l])=>({id,l:l[l.length-1],t:safeDate(l[l.length-1].created_at),un:l.filter(m=>m.receiver_id==me.id&&!m.read_at).length})).sort((a,b)=>b.t-a.t);
-  if(chatF=='act')rows=rows.filter(r=>Date.now()-r.t<864e5);
-  return phdr('Chats',`<button onclick="go('people')" style="font-size:26px">＋</button>`)+`<div id=main><div class=chips><button class="${chatF=='all'?'on':''}" onclick="chatF='all';render()">All</button><button class="${chatF=='act'?'on':''}" onclick="chatF='act';render()">Active</button></div>`+
-  (rows.length?rows.map(r=>{const p=person(r.id),mine=r.l.sender_id==me.id;return`<div class=ch onclick="go('chat','${r.id}')">${avh(p.avatar_url,p.name)}<div class=t><b>${esc(p.name)} <em class="rl ${p.role}">${RL[p.role]||''}</em></b><div class=mu style="${r.un?'color:#222;font-weight:700':''}">${mine?'You: ':''}${r.l.image_url&&!r.l.body?'📷 Photo':esc((r.l.body||'').replace(/\s+/g,' '))}</div></div><span class=mu>${fday(r.t)}</span>${r.un?`<i class=bd style="position:static;background:var(--ac);color:#fff">${r.un}</i>`:''}</div>`}).join(''):'<div class=empty>No chats yet. Tap ＋ to start a new chat.</div>')+'</div>';
-}
+async function markRead(from){if(!sb||!from||!S.msgs.some(m=>m.receiver_id==me.id&&m.sender_id==from&&!m.read_at))return;const now=new Date().toISOString();S.msgs.forEach(m=>{if(m.receiver_id==me.id&&m.sender_id==from&&!m.read_at)m.read_at=now});paintBadges();await sb.rpc('mark_chat_read',{p_from:from})}
+function chatsPage(){const map2={};S.msgs.forEach(m=>{const o=m.sender_id==me.id?m.receiver_id:m.sender_id;(map2[o]=map2[o]||[]).push(m)});let rows=Object.entries(map2).map(([id,l])=>({id,l:l[l.length-1],t:new Date(l[l.length-1].created_at),un:l.filter(m=>m.receiver_id==me.id&&!m.read_at).length})).sort((a,b)=>b.t-a.t);if(chatF=='act')rows=rows.filter(r=>Date.now()-r.t<864e5);return phdr('Chats',`<button onclick="go('people')" style="font-size:26px">＋</button>`)+`<div id=main><div class=chips><button class="${chatF=='all'?'on':''}" onclick="chatF='all';render()">All</button><button class="${chatF=='act'?'on':''}" onclick="chatF='act';render()">Active</button></div>`+(rows.length?rows.map(r=>{const p=person(r.id),mine=r.l.sender_id==me.id;return`<div class=ch onclick="go('chat','${r.id}')">${avh(p.avatar_url,p.name)}<div class=t><b>${esc(p.name)} <em class="rl ${p.role}">${RL[p.role]||''}</em></b><div class=mu style="${r.un?'color:#222;font-weight:700':''}">${mine?'You: ':''}${r.l.image_url&&!r.l.body?'📷 Photo':esc((r.l.body||'').replace(/\s+/g,' '))}</div></div><span class=mu>${fday(r.t)}</span>${r.un?`<i class=bd style="position:static;background:var(--ac);color:#fff">${r.un}</i>`:''}</div>`}).join(''):'<div class=empty>No chats yet. Tap ＋ to start a new chat.</div>')+'</div>'}
 function peoplePage(){return phdr('New Chat')+`<div id=main><div class=box style="margin:0;border-radius:0"><input id=pqi placeholder="Search name" value="${esc(pq)}" oninput="pq=this.value;$('#pplist').innerHTML=ppl()"></div><div id=pplist>${ppl()}</div></div>`}
-function ppl(){
-  const l=S.people.filter(p=>(p.name||'').toLowerCase().includes(pq.toLowerCase())).sort((a,b)=>RORD[a.role]-RORD[b.role]||(a.name||'').localeCompare(b.name||''));
-  return l.length?l.map(p=>`<div class=ch onclick="go('chat','${p.id}')">${avh(p.avatar_url,p.name)}<div class=t><b>${esc(p.name)} <em class="rl ${p.role}">${RL[p.role]}</em></b></div></div>`).join(''):'<div class=empty>No users found.</div>';
-}
-function chatPage(){
-  const p=person(chatWith);
-  return phdr(`${esc(p.name)} <em class="rl ${p.role}">${RL[p.role]||''}</em>`)+`<div id=pn class=pn onclick="jumpPin()"></div><div id=cl class=cl2></div><div class=cb><button class=ib onclick="$('#cf').click()">📷</button>${role=='owner'&&p.role!='owner'?`<button class=ib onclick="couponUI()">＋</button>`:''}<input id=cf type=file accept="image/*" style="display:none" onchange="sendImg(this)"><textarea id=cm rows=1 placeholder="Type a message here" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,130)+'px'"></textarea><button class="btn s" style="height:40px" onclick="sendMsg()">Send</button></div>`;
-}
+function ppl(){const l=S.people.filter(p=>(p.name||'').toLowerCase().includes(pq.toLowerCase())).sort((a,b)=>RORD[a.role]-RORD[b.role]||(a.name||'').localeCompare(b.name||''));return l.length?l.map(p=>`<div class=ch onclick="go('chat','${p.id}')">${avh(p.avatar_url,p.name)}<div class=t><b>${esc(p.name)} <em class="rl ${p.role}">${RL[p.role]}</em></b></div></div>`).join(''):'<div class=empty>No users found.</div>'}
+function chatPage(){const p=person(chatWith);return phdr(`${esc(p.name)} <em class="rl ${p.role}">${RL[p.role]||''}</em>`)+`<div id=pn class=pn onclick="jumpPin()"></div><div id=cl class=cl2></div><div class=cb><button class=ib onclick="$('#cf').click()">📷</button>${role=='owner'&&p.role!='owner'?`<button class=ib onclick="couponUI()">＋</button>`:''}<input id=cf type=file accept="image/*" style="display:none" onchange="sendImg(this)"><textarea id=cm rows=1 placeholder="Type a message here" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,130)+'px'"></textarea><button class="btn s" style="height:40px" onclick="sendMsg()">Send</button></div>`}
 function drawChat(){
   const el=$('#cl');if(!el||view!='chat')return;
   const list=S.msgs.filter(m=>(m.sender_id==me.id&&m.receiver_id==chatWith)||(m.sender_id==chatWith&&m.receiver_id==me.id));
@@ -845,109 +629,44 @@ function drawChat(){
   if(pn){const l=pins[pins.length-1];if(l){pn.style.display='block';pn.dataset.id=l.id;pn.textContent='📌 '+(l.body?l.body.replace(/\s+/g,' '):'Photo')}else pn.style.display='none'}
   const bottom=!el.dataset.d||el.scrollHeight-el.scrollTop-el.clientHeight<80;
   let last='';
-  el.innerHTML=list.length?list.map(m=>{const ds=fday(m.created_at),sep=ds!=last?`<div class=ds><span>${ds}</span></div>`:'';last=ds;const mine=m.sender_id==me.id;
-    return`${sep}<div class="mg ${mine?'me':''}" id="m_${m.id}"><small><b>${mine?'You':esc(m.sender_name)}</b><em class="rl ${esc(m.sender_role)}">${RL[m.sender_role]||''}</em><span class=mm onclick="msgMenu('${m.id}')">⋯</span></small>${m.image_url?`<img src="${esc(m.image_url)}" onclick="viewImg(this.src)">`:''}${m.body?`<div class=bo>${esc(m.body)}</div>`:''}${m.action=='topup'?topupBtns(S.topups.find(x=>x.id==m.action_ref)):''}<small class=tm>${m.pinned?'📌 ':''}${m.edited_at?'edited · ':''}${ftime(m.created_at)}</small></div>`}).join(''):'<div class=empty>No messages yet. Say hi 👋</div>';
+  el.innerHTML=list.length?list.map(m=>{const ds=fday(m.created_at),sep=ds!=last?`<div class=ds><span>${ds}</span></div>`:'';last=ds;const mine=m.sender_id==me.id;return`${sep}<div class="mg ${mine?'me':''}" id="m_${m.id}"><small><b>${mine?'You':esc(m.sender_name)}</b><em class="rl ${esc(m.sender_role)}">${RL[m.sender_role]||''}</em><span class=mm onclick="msgMenu('${m.id}')">⋯</span></small>${m.image_url?`<img src="${esc(m.image_url)}" onclick="viewImg(this.src)">`:''}${m.body?`<div class=bo>${esc(m.body)}</div>`:''}${m.action=='topup'?topupBtns(S.topups.find(x=>x.id==m.action_ref)):''}<small class=tm>${m.pinned?'📌 ':''}${m.edited_at?'edited · ':''}${ftime(m.created_at)}</small></div>`}).join(''):'<div class=empty>No messages yet. Say hi 👋</div>';
   el.dataset.d=1;if(bottom)el.scrollTop=el.scrollHeight;
 }
 function jumpPin(){const pn=$('#pn');const e=pn&&$('#m_'+pn.dataset.id);if(e)e.scrollIntoView({block:'center'})}
 async function refreshChat(force){await loadMsgs();const c=$('#cl');if(c){if(force)c.dataset.d='';drawChat()}}
-async function sendMsg(){
-  const i=$('#cm'),b=i.value.trim();if(!b||!chatWith)return;i.value='';i.style.height='auto';
-  const{error}=await sb.rpc('send_message',{p_to:chatWith,p_body:b,p_image:null});
-  if(error){i.value=b;return toast(error.message)}
-  refreshChat(true);
-}
-function sendImg(el){
-  const f=el.files[0];el.value='';if(!f||!chatWith)return;
-  toast('Sending image...');
-  shrink(f,async b=>{
-    const u=await up(b,'chat');if(!u)return;
-    const{error}=await sb.rpc('send_message',{p_to:chatWith,p_body:'',p_image:u});
-    if(error)return toast(error.message);
-    refreshChat(true);
-  },900);
-}
+async function sendMsg(){const i=$('#cm'),b=i.value.trim();if(!b||!chatWith)return;i.value='';i.style.height='auto';const{error}=await sb.rpc('send_message',{p_to:chatWith,p_body:b,p_image:null});if(error){i.value=b;return toast(error.message)}refreshChat(true)}
+function sendImg(el){const f=el.files[0];el.value='';if(!f||!chatWith)return;toast('Sending image...');shrink(f,async b=>{const u=await up(b,'chat');if(!u)return;const{error}=await sb.rpc('send_message',{p_to:chatWith,p_body:'',p_image:u});if(error)return toast(error.message);refreshChat(true)},900)}
 function viewImg(u){mod('<img class=big><button class="btn g" onclick="mod()">Close</button>');const img=$('#modal img');if(img)img.src=u}
-function msgMenu(id){
-  const m=S.msgs.find(x=>x.id==id);if(!m)return;const mine=m.sender_id==me.id;
-  mod(`<div class=mu style="margin-bottom:6px">Message options</div>
-${m.body?`<button class="btn o" onclick="copyMsg('${id}')">📋 Copy</button>`:''}
-<button class="btn o" onclick="pinMsg('${id}',${!m.pinned})">📌 ${m.pinned?'Unpin':'Pin'}</button>
-${mine&&m.body&&!m.action?`<button class="btn o" onclick="editUI('${id}')">✏️ Edit</button>`:''}
-${mine?`<button class="btn o" style="color:#d0011b;border-color:#d0011b" onclick="delMsg('${id}')">🗑️ Delete</button>`:''}
-<button class="btn g" onclick="mod()">Close</button>`);
-}
-async function copyMsg(id){
-  const m=S.msgs.find(x=>x.id==id);if(!m||!m.body)return;mod();
-  try{await navigator.clipboard.writeText(m.body)}catch(e){}
-  toast('Copied');
-}
+function msgMenu(id){const m=S.msgs.find(x=>x.id==id);if(!m)return;const mine=m.sender_id==me.id;mod(`<div class=mu style="margin-bottom:6px">Message options</div>${m.body?`<button class="btn o" onclick="copyMsg('${id}')">📋 Copy</button>`:''}<button class="btn o" onclick="pinMsg('${id}',${!m.pinned})">📌 ${m.pinned?'Unpin':'Pin'}</button>${mine&&m.body&&!m.action?`<button class="btn o" onclick="editUI('${id}')">✏️ Edit</button>`:''}${mine?`<button class="btn o" style="color:#d0011b;border-color:#d0011b" onclick="delMsg('${id}')">🗑️ Delete</button>`:''}<button class="btn g" onclick="mod()">Close</button>`)}
+async function copyMsg(id){const m=S.msgs.find(x=>x.id==id);if(!m||!m.body)return;mod();try{await navigator.clipboard.writeText(m.body)}catch(e){}toast('Copied')}
 async function pinMsg(id,pin){const{error}=await sb.rpc('pin_message',{p_id:id,p_pin:pin});mod();if(error)return toast(error.message);toast(pin?'Pinned 📌':'Unpinned');refreshChat()}
-function editUI(id){const m=S.msgs.find(x=>x.id==id);if(!m)return;
-  mod(`<h3>✏️ Edit message</h3><textarea id=ed rows=6>${esc(m.body)}</textarea><button class=btn onclick="saveEdit('${id}')">Save</button><button class="btn g" onclick="mod()">Cancel</button>`)}
-async function saveEdit(id){const b=$('#ed').value.trim();if(!b)return toast('Message cannot be empty');
-  const{error}=await sb.rpc('edit_message',{p_id:id,p_body:b});if(error)return toast(error.message);mod();toast('Message edited ✔');refreshChat()}
+function editUI(id){const m=S.msgs.find(x=>x.id==id);if(!m)return;mod(`<h3>✏️ Edit message</h3><textarea id=ed rows=6>${esc(m.body)}</textarea><button class=btn onclick="saveEdit('${id}')">Save</button><button class="btn g" onclick="mod()">Cancel</button>`)}
+async function saveEdit(id){const b=$('#ed').value.trim();if(!b)return toast('Message cannot be empty');const{error}=await sb.rpc('edit_message',{p_id:id,p_body:b});if(error)return toast(error.message);mod();toast('Message edited ✔');refreshChat()}
 async function delMsg(id){if(!confirm('Delete this message?'))return;const{error}=await sb.rpc('delete_message',{p_id:id});mod();if(error)return toast(error.message);toast('Message deleted');refreshChat()}
 
-function couponUI(){
-  const p=person(chatWith);
-  mod(`<h3>🎁 Give Coupon</h3><div class=mu>To: ${esc(p.name)}</div>
-<label class=mu>Discount</label><div class=gc><input id=gp type=number min=1 max=100 step=1 inputmode=numeric placeholder="15"><b>% off</b></div>
-<label class=mu>Minimum Spend</label><div class=gc><b>₱</b><input id=gm type=number min=0 step=1 inputmode=numeric placeholder="200"></div>
-<button class=btn onclick="giveCoupon()">Enter</button><button class="btn g" onclick="mod()">Cancel</button>`);
-}
-async function giveCoupon(){
-  const pc=parseInt($('#gp').value),mn=parseFloat($('#gm').value||'0');
-  if(!(pc>=1&&pc<=100))return toast('Enter a discount from 1 to 100');
-  if(!(mn>=0))return toast('Enter a valid minimum spend');
-  const{error}=await sb.rpc('give_coupon',{p_to:chatWith,p_percent:pc,p_min:mn});
-  if(error)return toast(error.message);
-  mod();toast('Coupon sent ✔');refreshChat(true);
-}
+function couponUI(){const p=person(chatWith);mod(`<h3>🎁 Give Coupon</h3><div class=mu>To: ${esc(p.name)}</div><label class=mu>Discount</label><div class=gc><input id=gp type=number min=1 max=100 step=1 inputmode=numeric placeholder="15"><b>% off</b></div><label class=mu>Minimum Spend</label><div class=gc><b>₱</b><input id=gm type=number min=0 step=1 inputmode=numeric placeholder="200"></div><button class=btn onclick="giveCoupon()">Enter</button><button class="btn g" onclick="mod()">Cancel</button>`)}
+async function giveCoupon(){const pc=parseInt($('#gp').value),mn=parseFloat($('#gm').value||'0');if(!(pc>=1&&pc<=100))return toast('Enter a discount from 1 to 100');if(!(mn>=0))return toast('Enter a valid minimum spend');const{error}=await sb.rpc('give_coupon',{p_to:chatWith,p_percent:pc,p_min:mn});if(error)return toast(error.message);mod();toast('Coupon sent ✔');refreshChat(true)}
 
-function pcard(p,fn){
-  const a=avg(p.id),f=fl(p);
-  return`<div class=pc onclick="${fn}('${p.id}')"><span class=pi>${p.image_url?`<img src="${esc(p.image_url)}">`:'<span class=ph></span>'}${f?`<span class=fb>-${f.pct}%</span>`:''}</span><div><div class=n>${esc(p.name)}</div><span class=pr>${php(eff(p))}</span>${f?`<span class=old>${php(basePrice(p))}</span>`:''}<small class=mu style="display:block"><span class=star>${a?'★ '+a.a.toFixed(1):'☆'}</span>${a?' ('+a.n+')':' No ratings'} · ${p.stock>0?(f?'⚡ '+f.left+' left':p.stock+' left'):'<span class=cx>Sold out</span>'}${hasV(p)?' · '+p.variants.length+' options':''}</small></div></div>`;
-}
-function plist(fn){const f=S.products.filter(p=>((p.name||'')+' '+(p.description||'')).toLowerCase().includes(q.toLowerCase()));
-  return f.length?f.map(p=>pcard(p,fn)).join(''):'<div class=empty style="grid-column:1/3">No products yet.</div>'}
-function flashSec(){
-  const l=S.products.filter(p=>fl(p));if(!l.length)return'';
-  const end=l.reduce((m,p)=>Math.min(m,safeDate(p.flash_ends)),Infinity);
-  return`<div class=sec><div class=fh><b style="color:var(--ac);font-size:16px">⚡ FLASH SALE</b><span class=mu>Ends in</span><span class=cd data-end="${new Date(end).toISOString()}">${fmtCd(end-Date.now())}</span></div><div class=fs>${l.map(p=>pcard(p,'pview')).join('')}</div></div>`;
-}
+function pcard(p,fn){const a=avg(p.id),f=fl(p);return`<div class=pc onclick="${fn}('${p.id}')"><span class=pi>${p.image_url?`<img src="${esc(p.image_url)}">`:'<span class=ph></span>'}${f?`<span class=fb>-${f.pct}%</span>`:''}</span><div><div class=n>${esc(p.name)}</div><span class=pr>${php(eff(p))}</span>${f?`<span class=old>${php(basePrice(p))}</span>`:''}<small class=mu style="display:block"><span class=star>${a?'★ '+a.a.toFixed(1):'☆'}</span>${a?' ('+a.n+')':' No ratings'} · ${p.stock>0?(f?'⚡ '+f.left+' left':p.stock+' left'):'<span class=cx>Sold out</span>'}${hasV(p)?' · '+p.variants.length+' options':''}</small></div></div>`}
+function plist(fn){const f=S.products.filter(p=>((p.name||'')+' '+(p.description||'')).toLowerCase().includes(q.toLowerCase()));return f.length?f.map(p=>pcard(p,fn)).join(''):'<div class=empty style="grid-column:1/3">No products yet.</div>'}
+function flashSec(){const l=S.products.filter(p=>fl(p));if(!l.length)return'';const end=l.reduce((m,p)=>Math.min(m,new Date(p.flash_ends)),Infinity);return`<div class=sec><div class=fh><b style="color:var(--ac);font-size:16px">⚡ FLASH SALE</b><span class=mu>Ends in</span><span class=cd data-end="${new Date(end).toISOString()}">${fmtCd(end-Date.now())}</span></div><div class=fs>${l.map(p=>pcard(p,'pview')).join('')}</div></div>`}
 function pview(id,keep){
   const p=S.products.find(x=>x.id==id);if(!p)return;
   if(!keep)selV=null;
   const a=avg(p.id),f=fl(p),hv=hasV(p),mq=hv?(selV?maxQ(p,selV):(p.stock>0?1:0)):maxQ(p,null),gal=[p.image_url,...(p.images||[])].filter(Boolean);
   mod(`${gal.length?`<img class=big id=gi src="${esc(gal[0])}">`:''}${gal.length>1?`<div class=thumbs>${gal.map(u=>`<img src="${esc(u)}" onclick="$('#gi').src=this.src">`).join('')}</div>`:''}
-<div style="margin-top:8px"><span class=pr style="font-size:22px">${php(eff(p,selV))}</span>${f?`<span class=old>${php(basePrice(p,selV))}</span> <span class=fb style="position:static;border-radius:4px">-${f.pct}%</span>`:''}</div>${f?`<div class=row style="margin:6px 0"><span class=mu>⚡ Flash sale · ${f.left} left</span><span class=cd data-end="${f.ends}">${fmtCd(safeDate(f.ends)-Date.now())}</span></div>`:''}
+<div style="margin-top:8px"><span class=pr style="font-size:22px">${php(eff(p,selV))}</span>${f?`<span class=old>${php(basePrice(p,selV))}</span> <span class=fb style="position:static;border-radius:4px">-${f.pct}%</span>`:''}</div>${f?`<div class=row style="margin:6px 0"><span class=mu>⚡ Flash sale · ${f.left} left</span><span class=cd data-end="${f.ends}">${fmtCd(new Date(f.ends)-Date.now())}</span></div>`:''}
 <h3>${esc(p.name)}</h3><div><span class=star>${a?'★ '+a.a.toFixed(1):'☆'}</span> <span class=mu>${a?a.n+' rating(s)':'No ratings yet'} · ${p.stock>0?(hv&&selV?stockOf(p,selV)+' in stock':p.stock+' in stock'):'Sold out'}</span></div>
 ${hv?`<div class=mu style="margin-top:8px">Choose an option</div><div class=cc style="margin:6px 0">${p.variants.map((o,i)=>`<button class="${selV==o.name?'on':''}" ${Number(o.stock)<1?'disabled':''} onclick="pickV('${p.id}',${i})">${esc(o.name)}${o.price?' · '+php(o.price):''}</button>`).join('')}</div>`:''}
 <p style="margin:8px 0;white-space:pre-wrap">${esc(p.description)}</p>${mq>0?`<button class="btn o" onclick="add('${p.id}')">Add to Cart</button><button class=btn onclick="add('${p.id}',1)">Buy Now</button>`:'<button class="btn g" disabled>Sold Out</button>'}<button class="btn g" onclick="mod()">Close</button>`);
 }
 function pickV(id,i){const p=S.products.find(x=>x.id==id);if(!p)return;selV=p.variants[i].name;pview(id,true)}
-function add(id,go2){
-  const p=S.products.find(x=>x.id==id);if(!p)return;
-  if(hasV(p)&&!selV)return toast('Please choose an option');
-  const v=hasV(p)?selV:null,c=cart.find(x=>x.id==id&&(x.v||null)==v);
-  if(maxQ(p,v)<1)return toast('Sold out');
-  if(c&&c.q>=maxQ(p,v))return toast('Only '+maxQ(p,v)+' available');
-  c?c.q++:cart.push({id,q:1,v});sv();mod();if(go2)tab='cart';else toast('Added to cart');render();
-}
-function qty(i,d){
-  const p=S.products.find(x=>x.id==cart[i].id),v=cart[i].v||null;
-  if(d>0&&p&&cart[i].q>=maxQ(p,v))return toast('Only '+maxQ(p,v)+' available');
-  cart[i].q+=d;if(cart[i].q<1)cart.splice(i,1);sv();render();
-}
+function add(id,go2){const p=S.products.find(x=>x.id==id);if(!p)return;if(hasV(p)&&!selV)return toast('Please choose an option');const v=hasV(p)?selV:null,c=cart.find(x=>x.id==id&&(x.v||null)==v);if(maxQ(p,v)<1)return toast('Sold out');if(c&&c.q>=maxQ(p,v))return toast('Only '+maxQ(p,v)+' available');c?c.q++:cart.push({id,q:1,v});sv();mod();if(go2)tab='cart';else toast('Added to cart');render()}
+function qty(i,d){const p=S.products.find(x=>x.id==cart[i].id),v=cart[i].v||null;if(d>0&&p&&cart[i].q>=maxQ(p,v))return toast('Only '+maxQ(p,v)+' available');cart[i].q+=d;if(cart[i].q<1)cart.splice(i,1);sv();render()}
 function cartCalc(){const rows=cart.map(c=>{const p=S.products.find(x=>x.id==c.id);return p&&{p,q:c.q,v:c.v||null,u:eff(p,c.v||null)}}).filter(Boolean);return{rows,sub:rows.reduce((a,r)=>a+r.u*r.q,0)}}
 
 const myRR=o=>S.rr.find(r=>r.order_id==o.id);
-function rrBtn(o){
-  if(o.status!='Delivered'||!o.courier_email)return'';
-  const r=myRR(o),rd=S.couriers.find(c=>c.email==o.courier_email);
-  return r?`<div class=dt>🛵 Rider rating: <span class=star>${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</span></div>`:`<button class="btn o" onclick="rateRiderUI('${o.id}')">🛵 Rate the Rider${rd?' ('+esc(rd.name)+')':''}</button>`;
-}
+function rrBtn(o){if(o.status!='Delivered'||!o.courier_email)return'';const r=myRR(o),rd=S.couriers.find(c=>c.email==o.courier_email);return r?`<div class=dt>🛵 Rider rating: <span class=star>${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</span></div>`:`<button class="btn o" onclick="rateRiderUI('${o.id}')">🛵 Rate the Rider${rd?' ('+esc(rd.name)+')':''}</button>`}
 function cust(){
   if(tab=='home')return`<div class=bn><b>PAYDAY SALE</b><span>Shop now · Cash on Delivery, XdrgPayLater or XDRG Bank</span></div>${flashSec()}<div class=sec><h4>DAILY DISCOVER</h4><div class=grid id=pl>${plist('pview')}</div></div>`;
   if(tab=='cart'){
@@ -972,509 +691,130 @@ function cust(){
 <div onclick="startLoad()"><span>📱</span>Buy Load<br><b class=pr>&nbsp;</b></div>
 <div onclick="go('paylater')"><span>💳</span>PayLater<br><b class=pr>${act} active</b></div>
 <div onclick="go('card')"><span>${bk?'🏦':'💠'}</span>${bk?'XDRG Bank':'XDRG Card'}<br><b class=pr>${bk?peso(bankBal()):'Get'}</b></div></div></div>`+
-  (sel.length?sel.map(o=>`<div class=box><div class=row><b>${oid(o)}${o.kind=='card'?' · 💠 Card':''}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o,true)}${det(o)}${tot(o)}${trk(o)}${isBank(o)&&!FINAL.includes(o.status)?'<p class=mu style="margin-top:6px">🏦 Paid with XDRG Bank. Show your card (PIN or QR) to the rider.</p>':''}${o.status=='Waiting for Courier'&&acm>0?`<p class=mu style="margin-top:6px">⏱ Auto-cancels if no rider accepts within ${acm} min.</p>`:''}${trackBtn(o)}${retBtn(o)}${rrBtn(o)}${msgBtn(o)}
-${CANCELABLE.includes(o.status)?`<button class="btn o" onclick="cancelOrder('${o.id}')">Cancel Order</button>`:''}</div>`).join(''):'<div class=empty>No orders here yet.</div>')+
+  (sel.length?sel.map(o=>`<div class=box><div class=row><b>${oid(o)}${o.kind=='card'?' · 💠 Card':''}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o,true)}${det(o)}${tot(o)}${trk(o)}${isBank(o)&&!FINAL.includes(o.status)?'<p class=mu style="margin-top:6px">🏦 Paid with XDRG Bank. Show your card (PIN or QR) to the rider.</p>':''}${o.status=='Waiting for Courier'&&acm>0?`<p class=mu style="margin-top:6px">⏱ Auto-cancels if no rider accepts within ${acm} min.</p>`:''}${trackBtn(o)}${retBtn(o)}${rrBtn(o)}${msgBtn(o)}${CANCELABLE.includes(o.status)?`<button class="btn o" onclick="cancelOrder('${o.id}')">Cancel Order</button>`:''}</div>`).join(''):'<div class=empty>No orders here yet.</div>')+
   `<div class=box><b>My Account</b><p class=mu style="margin:6px 0">${esc(prof.address)}<br>${esc(prof.phone)}</p><button class="btn o" onclick="go('addrs')">📍 My Addresses</button><button class="btn o" onclick="logout()">Logout</button></div>`;
 }
-async function cancelOrder(id){
-  if(!confirm('Cancel this order?'))return;
-  const{error}=await sb.rpc('cancel_order',{p_id:id});
-  toast(error?error.message:'Order cancelled');reload();
-}
+async function cancelOrder(id){if(!confirm('Cancel this order?'))return;const{error}=await sb.rpc('cancel_order',{p_id:id});toast(error?error.message:'Order cancelled');reload()}
 
-const cardFree=()=>Math.floor((Date.now()-safeDate(me.created_at))/864e5)<=CARD_FREE_DAYS;
+const cardFree=()=>Math.floor((Date.now()-new Date(me.created_at))/864e5)<=CARD_FREE_DAYS;
 const cardPrice=()=>cardFree()?0:PRICE_CARD;
-function cardVisual(){
-  const s=S.shop||{};
-  const face=(u,t)=>u?`<img src="${esc(u)}" alt="XDRG Card ${t}">`:`<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#cfe0ff;font:700 18px 'Chakra Petch',sans-serif;background:linear-gradient(135deg,#061a4a,#1f6bff)">XDRG CARD · ${t}</div>`;
-  return`<div class=fc onclick="this.classList.toggle('f')"><div class=fi><div class=ff>${face(s.card_front,'FRONT')}</div><div class=fbk>${face(s.card_back,'BACK')}</div></div></div><p class=mu style="text-align:center;margin-top:6px">Tap the card to flip</p>`;
-}
-const PERKS=[
-  'Instantly pay your order with your XDRG Bank balance.',
-  'Automatic due deduction for XdrgPayLater.',
-  'Pay in advance, so you only receive your parcel.',
-  'Add your ID to your wallet.',
-  'Use across Xdrg Shop, Xdrg Event, Xdrg Stuff and NebulaForge Studio.',
-  `${CARD_OFF}% off on every purchase.`,
-  `Every successful order adds +${CARD_BONUS} XDRG Coins.`,
-  'Free shipping on all purchases.',
-  `₱0 – ₱${TOPUP_MAX.toLocaleString()} balance limit in XDRG Bank.`
-];
+function cardVisual(){const s=S.shop||{};const face=(u,t)=>u?`<img src="${esc(u)}" alt="XDRG Card ${t}">`:`<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#cfe0ff;font:700 18px 'Chakra Petch',sans-serif;background:linear-gradient(135deg,#061a4a,#1f6bff)">XDRG CARD · ${t}</div>`;return`<div class=fc onclick="this.classList.toggle('f')"><div class=fi><div class=ff>${face(s.card_front,'FRONT')}</div><div class=fbk>${face(s.card_back,'BACK')}</div></div></div><p class=mu style="text-align:center;margin-top:6px">Tap the card to flip</p>`}
+const PERKS=['Instantly pay your order with your XDRG Bank balance.','Automatic due deduction for XdrgPayLater.','Pay in advance, so you only receive your parcel.','Add your ID to your wallet.','Use across Xdrg Shop, Xdrg Event, Xdrg Stuff and NebulaForge Studio.',`${CARD_OFF}% off on every purchase.`,`Every successful order adds +${CARD_BONUS} XDRG Coins.`,'Free shipping on all purchases.',`₱0 – ₱${TOPUP_MAX.toLocaleString()} balance limit in XDRG Bank.`];
 const perksBox=()=>`<div class=box><b>XDRG Card / Bank Perks</b>${PERKS.map((t,i)=>`<div class=perk><b>${i+1}.</b><span>${esc(t)}</span></div>`).join('')}</div>`;
 const txRow=t=>`<div class=tr><div><b>${esc(t.note||t.kind)}</b><div class=mu>${fdate(t.created_at)} ${ftime(t.created_at)} · Balance ${peso(t.balance_after)}</div></div><b style="color:${Number(t.amount)>=0?'#26aa99':'#d0011b'};white-space:nowrap">${Number(t.amount)>=0?'+':'−'}${peso(Math.abs(t.amount))}</b></div>`;
-function cardPage(){
-  if(prof.card_active&&S.card)return bankPage();
-  const pend=S.orders.find(o=>o.kind=='card'&&o.customer_id==me.id&&!FINAL.includes(o.status)),price=cardPrice();
-  return phdr('XDRG Card')+`<div id=main><div class=box>${cardVisual()}
-${pend?`<div class=dt style="margin-top:10px"><b>📦 Your XDRG Card order ${oid(pend)}</b><br>Status: ${esc(pend.status)}</div>`
- :`<div style="text-align:center;margin-top:10px"><div class=pr style="font-size:26px">${price?php(price):'FREE'}</div><div class=mu>Paid on delivery · no shipping fee</div></div><button class=btn onclick="startCardBuy()">Buy Now</button>`}</div>${perksBox()}</div>`;
-}
-function bankPage(){
-  const c=S.card,mine=S.topups.filter(t=>t.user_id==me.id).slice(0,8);
-  return phdr('XDRG Bank')+`<div id=main><div class=box>${cardVisual()}</div>
-<div class=bank><div>Balance</div><b>${peso(bankBal())}</b><button class=btn style="background:#fff;color:#1f6bff;margin-top:10px" onclick="startTopup()">➕ Request Add Money</button></div>
-<div class=box><b>ID Holder</b><div class=dt>Name: <b>${esc(c.holder||prof.name)}</b><br>Card ID: <b>${esc(c.card_no)}</b><br>PIN: <b>${showPin?esc(c.pin):'••••••'}</b> <button class="btn s o" onclick="showPin=!showPin;render()">${showPin?'Hide':'Show'}</button></div>
-<div style="text-align:center;margin-top:8px">${qrSvg('XDRGCARD:'+c.qr_token,170)}</div></div>
-<div class=box><b>Transactions</b>${S.btx.length?S.btx.map(txRow).join(''):'<p class=mu style="margin-top:6px">No transactions yet.</p>'}</div>
-${mine.length?`<div class=box><b>My add money requests</b>${mine.map(t=>`<div class=tr><div><b>${t.method}</b><div class=mu>${fdate(t.created_at)} ${ftime(t.created_at)}</div></div><div style="text-align:right"><b>${peso(t.amount)}</b><div class=mu>${t.status}</div></div></div>`).join('')}</div>`:''}
-${perksBox()}</div>`;
-}
-function startCardBuy(){
-  const d=S.addrs.find(a=>a.is_default)||S.addrs[0]||null;
-  kc={name:d?d.name:prof.name||'',phone:d?(d.phone||''):prof.phone||'',address:d?d.address:prof.address||'',addrId:d?d.id:null};go('cardbuy');
-}
+function cardPage(){if(prof.card_active&&S.card)return bankPage();const pend=S.orders.find(o=>o.kind=='card'&&o.customer_id==me.id&&!FINAL.includes(o.status)),price=cardPrice();return phdr('XDRG Card')+`<div id=main><div class=box>${cardVisual()}${pend?`<div class=dt style="margin-top:10px"><b>📦 Your XDRG Card order ${oid(pend)}</b><br>Status: ${esc(pend.status)}</div>`:`<div style="text-align:center;margin-top:10px"><div class=pr style="font-size:26px">${price?php(price):'FREE'}</div><div class=mu>Paid on delivery · no shipping fee</div></div><button class=btn onclick="startCardBuy()">Buy Now</button>`}</div>${perksBox()}</div>`}
+function bankPage(){const c=S.card,mine=S.topups.filter(t=>t.user_id==me.id).slice(0,8);return phdr('XDRG Bank')+`<div id=main><div class=box>${cardVisual()}</div><div class=bank><div>Balance</div><b>${peso(bankBal())}</b><button class=btn style="background:#fff;color:#1f6bff;margin-top:10px" onclick="startTopup()">➕ Request Add Money</button></div><div class=box><b>ID Holder</b><div class=dt>Name: <b>${esc(c.holder||prof.name)}</b><br>Card ID: <b>${esc(c.card_no)}</b><br>PIN: <b>${showPin?esc(c.pin):'••••••'}</b> <button class="btn s o" onclick="showPin=!showPin;render()">${showPin?'Hide':'Show'}</button></div><div style="text-align:center;margin-top:8px">${qrSvg('XDRGCARD:'+c.qr_token,170)}</div></div><div class=box><b>Transactions</b>${S.btx.length?S.btx.map(txRow).join(''):'<p class=mu style="margin-top:6px">No transactions yet.</p>'}</div>${mine.length?`<div class=box><b>My add money requests</b>${mine.map(t=>`<div class=tr><div><b>${t.method}</b><div class=mu>${fdate(t.created_at)} ${ftime(t.created_at)}</div></div><div style="text-align:right"><b>${peso(t.amount)}</b><div class=mu>${t.status}</div></div></div>`).join('')}</div>`:''}${perksBox()}</div>`}
+function startCardBuy(){const d=S.addrs.find(a=>a.is_default)||S.addrs[0]||null;kc={name:d?d.name:prof.name||'',phone:d?(d.phone||''):prof.phone||'',address:d?d.address:prof.address||'',addrId:d?d.id:null};go('cardbuy')}
 function kcDraft(){if($('#kcn')){kc.name=$('#kcn').value;kc.phone=$('#kcp').value;kc.address=$('#kca').value}}
 function kcPick(id){kcDraft();const a=S.addrs.find(x=>x.id==id);if(!a)return;kc.name=a.name;kc.phone=a.phone||'';kc.address=a.address;kc.addrId=id;render()}
-function cardBuyPage(){
-  const price=cardPrice();
-  return phdr('XDRG Card')+`<div id=main><div class=box><b>Delivery Address</b>
-${S.addrs.length?`<div class=cc style="margin:8px 0">${S.addrs.map(a=>`<button class="${kc.addrId==a.id?'on':''}" onclick="kcPick('${a.id}')">📍 ${esc(a.label)}</button>`).join('')}</div>`:''}
-<label class=mu>Name</label><input id=kcn value="${esc(kc.name)}"><label class=mu>Number</label><input id=kcp type=tel value="${esc(kc.phone)}"><label class=mu>Full Address</label><textarea id=kca rows=3>${esc(kc.address)}</textarea>
-<div class=tt>XDRG Card: <b class=pr>${price?php(price):'FREE'}</b></div>
-<button class=btn onclick="cardOrder()">Place order</button><button class="btn g" onclick="back()">Back</button></div></div>`;
-}
-async function cardOrder(){
-  kcDraft();
-  if(!kc.name.trim()||!kc.address.trim())return toast('Name and Full Address are required');
-  const A=S.addrs.find(x=>x.id==kc.addrId);
-  await once(async()=>{
-    const{error}=await sb.rpc('request_card',{p_name:kc.name,p_phone:kc.phone,p_address:kc.address,p_muni:A?A.municipality:null,p_brgy:A?A.barangay:null});
-    if(error)return toast(error.message);
-    view=null;tab='me';pur='all';toast('XDRG Card ordered ✔');await reload();
-  });
-}
+function cardBuyPage(){const price=cardPrice();return phdr('XDRG Card')+`<div id=main><div class=box><b>Delivery Address</b>${S.addrs.length?`<div class=cc style="margin:8px 0">${S.addrs.map(a=>`<button class="${kc.addrId==a.id?'on':''}" onclick="kcPick('${a.id}')">📍 ${esc(a.label)}</button>`).join('')}</div>`:''}<label class=mu>Name</label><input id=kcn value="${esc(kc.name)}"><label class=mu>Number</label><input id=kcp type=tel value="${esc(kc.phone)}"><label class=mu>Full Address</label><textarea id=kca rows=3>${esc(kc.address)}</textarea><div class=tt>XDRG Card: <b class=pr>${price?php(price):'FREE'}</b></div><button class=btn onclick="cardOrder()">Place order</button><button class="btn g" onclick="back()">Back</button></div></div>`}
+async function cardOrder(){kcDraft();if(!kc.name.trim()||!kc.address.trim())return toast('Name and Full Address are required');const A=S.addrs.find(x=>x.id==kc.addrId);await once(async()=>{const{error}=await sb.rpc('request_card',{p_name:kc.name,p_phone:kc.phone,p_address:kc.address,p_muni:A?A.municipality:null,p_brgy:A?A.barangay:null});if(error)return toast(error.message);view=null;tab='me';pur='all';toast('XDRG Card ordered ✔');await reload()})}
 function startTopup(){tp={method:'GCash',amount:'',blob:null,prev:'',phone:null};go('topup')}
 function tpDraft(){if($('#tpa')){tp.amount=$('#tpa').value;const n=$('#tpn');if(n&&!n.disabled)tp.phone=n.value}}
-function topupPage(){
-  const s=S.shop||{},g=tp.method=='GCash',num=g?s.gcash_number:s.maya_number,nm=g?s.gcash_name:s.maya_name,ph=prof.phone||tp.phone||'';
-  return phdr('Request Add Money')+`<div id=main><div class=box><b>1. Payment Channel</b>
-<div class=cc style="margin:8px 0"><button class="${g?'on':''}" onclick="tpDraft();tp.method='GCash';render()">GCash</button><button class="${!g?'on':''}" onclick="tpDraft();tp.method='Maya';render()">Maya</button></div>
-<div class=dt>Send money to <b>${tp.method}</b>:<br>${num?`<b>${esc(num)}</b> · ${esc(nm||'')}`:'<span class=cx>No number set yet.</span>'}</div></div>
-<div class=box><b>2. Receipt Details</b>
-<label class=mu>Receipt Screenshot</label>${tp.prev?`<img class=big src="${tp.prev}" style="max-height:220px;margin-bottom:6px">`:''}<input type=file accept="image/*" onchange="shrink(this.files[0],b=>{tp.blob=b;tp.prev=URL.createObjectURL(b);tpDraft();render()},1000)">
-<label class=mu>Name</label><input value="${esc(prof.name)}" disabled>
-<label class=mu>Number</label><input id=tpn type=tel value="${esc(ph)}" ${prof.phone?'disabled':''} placeholder="09XXXXXXXXX">
-<label class=mu>Amount (₱0 – ₱${TOPUP_MAX.toLocaleString()})</label><input id=tpa type=number min=1 max=${TOPUP_MAX} step=0.01 value="${esc(tp.amount)}" placeholder="500">
-<button class=btn onclick="tpSubmit()">Submit Request</button><button class="btn g" onclick="back()">Back</button></div></div>`;
-}
-async function tpSubmit(){
-  tpDraft();
-  const amt=parseFloat(tp.amount);
-  if(!tp.blob)return toast('Please attach your receipt screenshot');
-  if(!(amt>0&&amt<=TOPUP_MAX))return toast('Enter a valid amount');
-  await once(async()=>{
-    toast('Sending request...');
-    const u=await up(tp.blob,'proof');if(!u)return;
-    const{error}=await sb.rpc('request_topup',{p_method:tp.method,p_amount:amt,p_proof:u,p_name:prof.name,p_phone:prof.phone||tp.phone||''});
-    if(error)return toast(error.message);
-    toast('Request sent ✔');tp={method:'GCash',amount:'',blob:null,prev:'',phone:null};
-    await load(false);view='card';render();
-  });
-}
+function topupPage(){const s=S.shop||{},g=tp.method=='GCash',num=g?s.gcash_number:s.maya_number,nm=g?s.gcash_name:s.maya_name,ph=prof.phone||tp.phone||'';return phdr('Request Add Money')+`<div id=main><div class=box><b>1. Payment Channel</b><div class=cc style="margin:8px 0"><button class="${g?'on':''}" onclick="tpDraft();tp.method='GCash';render()">GCash</button><button class="${!g?'on':''}" onclick="tpDraft();tp.method='Maya';render()">Maya</button></div><div class=dt>Send money to <b>${tp.method}</b>:<br>${num?`<b>${esc(num)}</b> · ${esc(nm||'')}`:'<span class=cx>No number set yet.</span>'}</div></div><div class=box><b>2. Receipt Details</b><label class=mu>Receipt Screenshot</label>${tp.prev?`<img class=big src="${tp.prev}" style="max-height:220px;margin-bottom:6px">`:''}<input type=file accept="image/*" onchange="shrink(this.files[0],b=>{tp.blob=b;tp.prev=URL.createObjectURL(b);tpDraft();render()},1000)"><label class=mu>Name</label><input value="${esc(prof.name)}" disabled><label class=mu>Number</label><input id=tpn type=tel value="${esc(ph)}" ${prof.phone?'disabled':''} placeholder="09XXXXXXXXX"><label class=mu>Amount (₱0 – ₱${TOPUP_MAX.toLocaleString()})</label><input id=tpa type=number min=1 max=${TOPUP_MAX} step=0.01 value="${esc(tp.amount)}" placeholder="500"><button class=btn onclick="tpSubmit()">Submit Request</button><button class="btn g" onclick="back()">Back</button></div></div>`}
+async function tpSubmit(){tpDraft();const amt=parseFloat(tp.amount);if(!tp.blob)return toast('Please attach your receipt screenshot');if(!(amt>0&&amt<=TOPUP_MAX))return toast('Enter a valid amount');await once(async()=>{toast('Sending request...');const u=await up(tp.blob,'proof');if(!u)return;const{error}=await sb.rpc('request_topup',{p_method:tp.method,p_amount:amt,p_proof:u,p_name:prof.name,p_phone:prof.phone||tp.phone||''});if(error)return toast(error.message);toast('Request sent ✔');tp={method:'GCash',amount:'',blob:null,prev:'',phone:null};await load(false);view='card';render()})}
 
-function ciState(){
-  const t=mnl(new Date()),y=mnl(new Date(Date.now()-864e5)),l=prof.last_checkin,s=Number(prof.streak||0),done=l==t,cur=done||l==y?s:0;
-  let pos=cur==0?0:((cur-1)%7)+1;if(!done&&pos==7)pos=0;
-  return{done,cur,pos,next:CHECKIN[done?(pos%7):pos]};
-}
-function checkinPage(){
-  const c=ciState();
-  return phdr('Daily Check-in')+`<div id=main><div class=coin><b>📅 Check in every day</b><div style="margin-top:6px">Streak: ${c.cur} day${c.cur==1?'':'s'}</div></div>
-<div class=box><div style="display:flex;gap:4px">${CHECKIN.map((v,i)=>`<div class="day ${i<c.pos?'on':''}">Day ${i+1}<br><b class=pr>+${v}</b><br>${i<c.pos?'✅':'🪙'}</div>`).join('')}</div>
-<button class=btn style="margin-top:12px" ${c.done?'disabled':''} onclick="doCheckin()">${c.done?'Checked in today ✔':'CHECK IN (+'+c.next+' coins)'}</button></div></div>`;
-}
-async function doCheckin(){
-  const{data,error}=await sb.rpc('daily_checkin');
-  if(error)return toast(error.message);
-  toast('Checked in! +'+data+' XDRG Coins 🪙');await load(false);render();
-}
+function ciState(){const t=mnl(new Date()),y=mnl(new Date(Date.now()-864e5)),l=prof.last_checkin,s=Number(prof.streak||0),done=l==t,cur=done||l==y?s:0;let pos=cur==0?0:((cur-1)%7)+1;if(!done&&pos==7)pos=0;return{done,cur,pos,next:CHECKIN[done?(pos%7):pos]}}
+function checkinPage(){const c=ciState();return phdr('Daily Check-in')+`<div id=main><div class=coin><b>📅 Check in every day</b><div style="margin-top:6px">Streak: ${c.cur} day${c.cur==1?'':'s'}</div></div><div class=box><div style="display:flex;gap:4px">${CHECKIN.map((v,i)=>`<div class="day ${i<c.pos?'on':''}">Day ${i+1}<br><b class=pr>+${v}</b><br>${i<c.pos?'✅':'🪙'}</div>`).join('')}</div><button class=btn style="margin-top:12px" ${c.done?'disabled':''} onclick="doCheckin()">${c.done?'Checked in today ✔':'CHECK IN (+'+c.next+' coins)'}</button></div></div>`}
+async function doCheckin(){const{data,error}=await sb.rpc('daily_checkin');if(error)return toast(error.message);toast('Checked in! +'+data+' XDRG Coins 🪙');await load(false);render()}
 
-function addrsPage(){
-  return phdr('My Addresses')+`<div id=main><div class=box><button class=btn style="margin:0" onclick="addrUI()">+ Add New Address</button></div>`+
-  (S.addrs.length?S.addrs.map(a=>`<div class=box><div class=row><b>${esc(a.label)}${a.is_default?' <em class="rl owner">Default</em>':''}</b><span><button class="btn s o" onclick="addrUI('${a.id}')">Edit</button> <button class="btn s g" onclick="addrDel('${a.id}')">Delete</button></span></div><div class=mu style="margin-top:6px;line-height:1.6">${esc(a.name)} · ${esc(a.phone)||'no number'}<br>${esc(a.address)}${a.barangay?`<br>🚚 Shipping: ${prof.card_active?'<b class=pr>FREE</b>':php(shipBase(a.municipality,a.barangay))}`:''}</div>${a.is_default?'':`<button class="btn s o" style="margin-top:6px" onclick="addrDefault('${a.id}')">Set as default</button>`}</div>`).join(''):'<div class=empty>📍<br>No saved addresses yet.</div>')+'</div>';
-}
+function addrsPage(){return phdr('My Addresses')+`<div id=main><div class=box><button class=btn style="margin:0" onclick="addrUI()">+ Add New Address</button></div>`+(S.addrs.length?S.addrs.map(a=>`<div class=box><div class=row><b>${esc(a.label)}${a.is_default?' <em class="rl owner">Default</em>':''}</b><span><button class="btn s o" onclick="addrUI('${a.id}')">Edit</button> <button class="btn s g" onclick="addrDel('${a.id}')">Delete</button></span></div><div class=mu style="margin-top:6px;line-height:1.6">${esc(a.name)} · ${esc(a.phone)||'no number'}<br>${esc(a.address)}${a.barangay?`<br>🚚 Shipping: ${prof.card_active?'<b class=pr>FREE</b>':php(shipBase(a.municipality,a.barangay))}`:''}</div>${a.is_default?'':`<button class="btn s o" style="margin-top:6px" onclick="addrDefault('${a.id}')">Set as default</button>`}</div>`).join(''):'<div class=empty>📍<br>No saved addresses yet.</div>')+'</div>'}
 const zipKey=s=>String(s||'').toLowerCase().replace(/^(city of|municipality of)\s+/,'').replace(/\s+city$/,'').trim();
-async function pj(path){
-  const k='psgc'+path;
-  const cached=lsGet(k,null);if(cached)return cached;
-  const r=await fetch(PSGC+path);if(!r.ok)throw new Error('PSGC '+r.status);
-  const j=(await r.json()).map(x=>({code:x.code,name:x.name})).sort((a,b)=>a.name.localeCompare(b.name));
-  lsSet(k,j);return j;
-}
-const optsAZ=(list,sel,ph)=>{
-  const g={};list.forEach(x=>{const l=(x.name[0]||'#').toUpperCase();(g[l]=g[l]||[]).push(x)});
-  return`<option value="">${ph}</option>`+Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0])).map(([l,a])=>`<optgroup label="${l}">${a.map(x=>`<option value="${esc(x.code)}" data-n="${esc(x.name)}" ${x.name==sel?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
-};
-function addrUI(id){
-  const a=id?S.addrs.find(x=>x.id==id):{};
-  AE={id:id||'',label:a.label||'Home',name:a.name||prof.name||'',phone:a.phone||prof.phone||'',province:a.province||'',municipality:a.municipality||'',barangay:a.barangay||'',postal:a.postal_code||'',purok:a.purok||'',landmark:a.landmark||'',full:a.address||'',manual:!!(id&&a.address),isdef:id?!!a.is_default:!S.addrs.length,offline:false};
-  mod(addrForm());aeInit();
-}
-function addrForm(){
-  const a=AE,off=a.offline;
-  return`<h3>${a.id?'Edit':'New'} Address</h3>
-<label class=mu>Label</label><select onchange="AE.label=this.value">${['Home','Work','Other'].map(l=>`<option ${l==a.label?'selected':''}>${l}</option>`).join('')}</select>
-<label class=mu>Name</label><input value="${esc(a.name)}" oninput="AE.name=this.value">
-<label class=mu>Number (optional)</label><input type=tel value="${esc(a.phone)}" oninput="AE.phone=this.value">
-<label class=mu>Country</label><input value="Philippines" disabled>
-${off?`<label class=mu>Province</label><input value="${esc(a.province)}" oninput="AE.province=this.value;aeCompose()" placeholder="Pangasinan">
-<label class=mu>Municipality / City</label><input value="${esc(a.municipality)}" oninput="AE.municipality=this.value;aeZip();aeCompose()" placeholder="Anda">
-<label class=mu>Barangay</label><input value="${esc(a.barangay)}" oninput="AE.barangay=this.value;aeCompose()" placeholder="San Jose">`
-:`<label class=mu>Province (A–Z)</label><select id=aep onchange="aeProv(this)"><option value="">Loading...</option></select>
-<label class=mu>Municipality / City (A–Z)</label><select id=aem onchange="aeMuni(this)"><option value="">Select province first</option></select>
-<label class=mu>Barangay (A–Z)</label><select id=aeb onchange="aeBrgy(this)"><option value="">Select municipality first</option></select>`}
-<label class=mu>Postal Code</label><input id=aez value="${esc(a.postal)}" oninput="AE.postal=this.value;aeCompose()" placeholder="Auto" ${ZIP[zipKey(a.municipality)]?'readonly':''}>
-<label class=mu>Purok</label><input type=number min=1 max=9999 value="${esc(a.purok)}" oninput="AE.purok=this.value;aeCompose()" placeholder="2">
-<label class=mu>Landmark</label><input list=aeland value="${esc(a.landmark)}" oninput="AE.landmark=this.value;aeCompose()" placeholder="Elementary School"><datalist id=aeland><option>Elementary School</option><option>High School</option><option>Home</option><option>Barangay Hall</option><option>Company</option></datalist>
-<label class=mu>Full Address</label><textarea id=aef rows=3 oninput="AE.full=this.value;AE.manual=true">${esc(a.full)}</textarea>
-<button class="btn s o" onclick="AE.manual=false;aeCompose()">↻ Rebuild from choices</button>
-<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type=checkbox style="width:auto;margin:0" ${a.isdef?'checked':''} onchange="AE.isdef=this.checked"> Set as default address</label>
-<button class=btn onclick="aeSave()">Save</button><button class="btn g" onclick="mod()">Cancel</button>`;
-}
-function aeCompose(){
-  if(AE.manual)return;
-  const p=[AE.landmark,AE.purok?`Purok ${AE.purok}`:'',AE.barangay?`Brgy. ${AE.barangay}`:'',AE.municipality,[AE.province,AE.postal].filter(Boolean).join(' '),'Philippines'].filter(x=>String(x||'').trim());
-  AE.full=p.join(', ');const t=$('#aef');if(t)t.value=AE.full;
-}
-function aeZip(){
-  const z=ZIP[zipKey(AE.municipality)];
-  if(z)AE.postal=z;else if(!AE.postal||Object.values(ZIP).includes(AE.postal))AE.postal='';
-  const e=$('#aez');if(e){e.value=AE.postal;e.readOnly=!!z}
-}
-async function aeInit(){
-  try{
-    const pv=[...await pj('/provinces/'),{code:'NCR',name:'Metro Manila (NCR)'}].sort((a,b)=>a.name.localeCompare(b.name));
-    const s=$('#aep');if(!s)return;s.innerHTML=optsAZ(pv,AE.province,'Select province');
-    const o=pv.find(x=>x.name==AE.province);if(o)await aeLoadMunis(o.code);
-  }catch(e){AE.offline=true;if(modalOn())mod(addrForm())}
-}
-async function aeLoadMunis(code){
-  try{
-    const l=await pj(code=='NCR'?'/regions/130000000/cities-municipalities/':`/provinces/${code}/cities-municipalities/`);
-    const s=$('#aem');if(s)s.innerHTML=optsAZ(l,AE.municipality,'Select municipality / city');
-    const o=l.find(x=>x.name==AE.municipality);if(o)await aeLoadBrgys(o.code);
-  }catch(e){toast('Could not load municipalities')}
-}
-async function aeLoadBrgys(code){
-  try{const l=await pj(`/cities-municipalities/${code}/barangays/`);const s=$('#aeb');if(s)s.innerHTML=optsAZ(l,AE.barangay,'Select barangay')}
-  catch(e){toast('Could not load barangays')}
-}
+async function pj(path){const k='psgc'+path;const cached=lsGet(k,null);if(cached)return cached;const r=await fetch(PSGC+path);if(!r.ok)throw new Error('PSGC '+r.status);const j=(await r.json()).map(x=>({code:x.code,name:x.name})).sort((a,b)=>a.name.localeCompare(b.name));lsSet(k,j);return j}
+const optsAZ=(list,sel,ph)=>{const g={};list.forEach(x=>{const l=(x.name[0]||'#').toUpperCase();(g[l]=g[l]||[]).push(x)});return`<option value="">${ph}</option>`+Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0])).map(([l,a])=>`<optgroup label="${l}">${a.map(x=>`<option value="${esc(x.code)}" data-n="${esc(x.name)}" ${x.name==sel?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')};
+function addrUI(id){const a=id?S.addrs.find(x=>x.id==id):{};AE={id:id||'',label:a.label||'Home',name:a.name||prof.name||'',phone:a.phone||prof.phone||'',province:a.province||'',municipality:a.municipality||'',barangay:a.barangay||'',postal:a.postal_code||'',purok:a.purok||'',landmark:a.landmark||'',full:a.address||'',manual:!!(id&&a.address),isdef:id?!!a.is_default:!S.addrs.length,offline:false};mod(addrForm());aeInit()}
+function addrForm(){const a=AE,off=a.offline;return`<h3>${a.id?'Edit':'New'} Address</h3><label class=mu>Label</label><select onchange="AE.label=this.value">${['Home','Work','Other'].map(l=>`<option ${l==a.label?'selected':''}>${l}</option>`).join('')}</select><label class=mu>Name</label><input value="${esc(a.name)}" oninput="AE.name=this.value"><label class=mu>Number (optional)</label><input type=tel value="${esc(a.phone)}" oninput="AE.phone=this.value"><label class=mu>Country</label><input value="Philippines" disabled>${off?`<label class=mu>Province</label><input value="${esc(a.province)}" oninput="AE.province=this.value;aeCompose()" placeholder="Pangasinan"><label class=mu>Municipality / City</label><input value="${esc(a.municipality)}" oninput="AE.municipality=this.value;aeZip();aeCompose()" placeholder="Anda"><label class=mu>Barangay</label><input value="${esc(a.barangay)}" oninput="AE.barangay=this.value;aeCompose()" placeholder="San Jose">`:`<label class=mu>Province (A–Z)</label><select id=aep onchange="aeProv(this)"><option value="">Loading...</option></select><label class=mu>Municipality / City (A–Z)</label><select id=aem onchange="aeMuni(this)"><option value="">Select province first</option></select><label class=mu>Barangay (A–Z)</label><select id=aeb onchange="aeBrgy(this)"><option value="">Select municipality first</option></select>`}<label class=mu>Postal Code</label><input id=aez value="${esc(a.postal)}" oninput="AE.postal=this.value;aeCompose()" placeholder="Auto" ${ZIP[zipKey(a.municipality)]?'readonly':''}><label class=mu>Purok</label><input type=number min=1 max=9999 value="${esc(a.purok)}" oninput="AE.purok=this.value;aeCompose()" placeholder="2"><label class=mu>Landmark</label><input list=aeland value="${esc(a.landmark)}" oninput="AE.landmark=this.value;aeCompose()" placeholder="Elementary School"><datalist id=aeland><option>Elementary School</option><option>High School</option><option>Home</option><option>Barangay Hall</option><option>Company</option></datalist><label class=mu>Full Address</label><textarea id=aef rows=3 oninput="AE.full=this.value;AE.manual=true">${esc(a.full)}</textarea><button class="btn s o" onclick="AE.manual=false;aeCompose()">↻ Rebuild from choices</button><label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type=checkbox style="width:auto;margin:0" ${a.isdef?'checked':''} onchange="AE.isdef=this.checked"> Set as default address</label><button class=btn onclick="aeSave()">Save</button><button class="btn g" onclick="mod()">Cancel</button>`}
+function aeCompose(){if(AE.manual)return;const p=[AE.landmark,AE.purok?`Purok ${AE.purok}`:'',AE.barangay?`Brgy. ${AE.barangay}`:'',AE.municipality,[AE.province,AE.postal].filter(Boolean).join(' '),'Philippines'].filter(x=>String(x||'').trim());AE.full=p.join(', ');const t=$('#aef');if(t)t.value=AE.full}
+function aeZip(){const z=ZIP[zipKey(AE.municipality)];if(z)AE.postal=z;else if(!AE.postal||Object.values(ZIP).includes(AE.postal))AE.postal='';const e=$('#aez');if(e){e.value=AE.postal;e.readOnly=!!z}}
+async function aeInit(){try{const pv=[...await pj('/provinces/'),{code:'NCR',name:'Metro Manila (NCR)'}].sort((a,b)=>a.name.localeCompare(b.name));const s=$('#aep');if(!s)return;s.innerHTML=optsAZ(pv,AE.province,'Select province');const o=pv.find(x=>x.name==AE.province);if(o)await aeLoadMunis(o.code)}catch(e){AE.offline=true;if(modalOn())mod(addrForm())}}
+async function aeLoadMunis(code){try{const l=await pj(code=='NCR'?'/regions/130000000/cities-municipalities/':`/provinces/${code}/cities-municipalities/`);const s=$('#aem');if(s)s.innerHTML=optsAZ(l,AE.municipality,'Select municipality / city');const o=l.find(x=>x.name==AE.municipality);if(o)await aeLoadBrgys(o.code)}catch(e){toast('Could not load municipalities')}}
+async function aeLoadBrgys(code){try{const l=await pj(`/cities-municipalities/${code}/barangays/`);const s=$('#aeb');if(s)s.innerHTML=optsAZ(l,AE.barangay,'Select barangay')}catch(e){toast('Could not load barangays')}}
 function aeProv(el){const o=el.selectedOptions[0];AE.province=o&&o.value?o.dataset.n:'';AE.municipality='';AE.barangay='';aeZip();$('#aem').innerHTML='<option value="">Loading...</option>';$('#aeb').innerHTML='<option value="">Select municipality first</option>';aeCompose();if(o&&o.value)aeLoadMunis(o.value)}
 function aeMuni(el){const o=el.selectedOptions[0];AE.municipality=o&&o.value?o.dataset.n:'';AE.barangay='';aeZip();$('#aeb').innerHTML='<option value="">Loading...</option>';aeCompose();if(o&&o.value)aeLoadBrgys(o.value)}
 function aeBrgy(el){const o=el.selectedOptions[0];AE.barangay=o&&o.value?o.dataset.n:''}
-async function aeSave(){
-  const a=AE;
-  if(!a.name.trim())return toast('Enter the name');
-  if(!a.province||!a.municipality||!a.barangay)return toast('Select province, municipality/city, and barangay');
-  if(!a.full.trim())return toast('Enter your full address');
-  const row={
-    user_id:me.id,label:a.label||'Home',name:a.name.trim(),phone:a.phone.trim(),
-    province:a.province.trim(),municipality:a.municipality.trim(),barangay:a.barangay.trim(),
-    postal_code:a.postal.trim(),purok:a.purok?String(a.purok).trim():null,
-    landmark:a.landmark.trim()||null,address:a.full.trim(),is_default:!!a.isdef
-  };
-  await once(async()=>{
-    if(a.isdef)await sb.from('addresses').update({is_default:false}).eq('user_id',me.id);
-    const{error}=a.id?await sb.from('addresses').update(row).eq('id',a.id):await sb.from('addresses').insert(row);
-    if(error)return toast(error.message);
-    mod();toast('Address saved ✔');await load(false);render();
-  });
-}
-async function addrDefault(id){
-  await sb.from('addresses').update({is_default:false}).eq('user_id',me.id);
-  const{error}=await sb.from('addresses').update({is_default:true}).eq('id',id);
-  if(error)return toast(error.message);
-  toast('Default address updated ✔');await load(false);render();
-}
-async function addrDel(id){
-  if(!confirm('Delete this address?'))return;
-  const{error}=await sb.from('addresses').delete().eq('id',id);
-  if(error)return toast(error.message);
-  toast('Address deleted');await load(false);render();
-}
+async function aeSave(){const a=AE;if(!a.name.trim())return toast('Enter the name');if(!a.province||!a.municipality||!a.barangay)return toast('Select province, municipality/city, and barangay');if(!a.full.trim())return toast('Enter your full address');const row={user_id:me.id,label:a.label||'Home',name:a.name.trim(),phone:a.phone.trim(),province:a.province.trim(),municipality:a.municipality.trim(),barangay:a.barangay.trim(),postal_code:a.postal.trim(),purok:a.purok?String(a.purok).trim():null,landmark:a.landmark.trim()||null,address:a.full.trim(),is_default:!!a.isdef};await once(async()=>{if(a.isdef)await sb.from('addresses').update({is_default:false}).eq('user_id',me.id);const{error}=a.id?await sb.from('addresses').update(row).eq('id',a.id):await sb.from('addresses').insert(row);if(error)return toast(error.message);mod();toast('Address saved ✔');await load(false);render()})}
+async function addrDefault(id){await sb.from('addresses').update({is_default:false}).eq('user_id',me.id);const{error}=await sb.from('addresses').update({is_default:true}).eq('id',id);if(error)return toast(error.message);toast('Default address updated ✔');await load(false);render()}
+async function addrDel(id){if(!confirm('Delete this address?'))return;const{error}=await sb.from('addresses').delete().eq('id',id);if(error)return toast(error.message);toast('Address deleted');await load(false);render()}
 
-function startCheckout(){
-  const d=S.addrs.find(a=>a.is_default)||S.addrs[0]||null;
-  ck={name:d?d.name:prof.name||'',phone:d?(d.phone||''):prof.phone||'',address:d?d.address:prof.address||'',addrId:d?d.id:null,courier:COURIERS[0],pay:'COD',months:1,couponId:''};
-  go('checkout');
-}
+function startCheckout(){const d=S.addrs.find(a=>a.is_default)||S.addrs[0]||null;ck={name:d?d.name:prof.name||'',phone:d?(d.phone||''):prof.phone||'',address:d?d.address:prof.address||'',addrId:d?d.id:null,courier:COURIERS[0],pay:'COD',months:1,couponId:''};go('checkout')}
 function draft(){if($('#ckn')){ck.name=$('#ckn').value;ck.phone=$('#ckp').value;ck.address=$('#cka').value}}
 function ckPick(id){draft();const a=S.addrs.find(x=>x.id==id);if(!a)return;ck.name=a.name;ck.phone=a.phone||'';ck.address=a.address;ck.addrId=id;render()}
 function checkoutPage(){
   const c=cartCalc(),A=S.addrs.find(x=>x.id==ck.addrId)||S.addrs.find(x=>x.is_default)||null;
   const cp=activeCp().find(x=>x.id==ck.couponId)||null,disc=cp?cpDisc(cp,c.sub):0;
-  const afterCp=Math.max(0,c.sub-disc);
-  const cardDisc=prof.card_active?Math.round(afterCp*CARD_OFF)/100:0;
-  const afterCard=Math.max(0,afterCp-cardDisc);
-  const ship=shipFee(A?A.municipality:null,A?A.barangay:null);
-  const total=afterCard+ship;
-  const useBank=ck.pay=='XDRG Bank'&&prof.card_active&&S.card;
-  const bankOk=!useBank||bankBal()>=total;
+  const afterCp=Math.max(0,c.sub-disc),cardDisc=prof.card_active?Math.round(afterCp*CARD_OFF)/100:0,afterCard=Math.max(0,afterCp-cardDisc);
+  const ship=shipFee(A?A.municipality:null,A?A.barangay:null),total=afterCard+ship;
+  const useBank=ck.pay=='XDRG Bank'&&prof.card_active&&S.card,bankOk=!useBank||bankBal()>=total;
   return phdr('Checkout')+`<div id=main>
-<div class=box><b>Delivery Details</b>
-${S.addrs.length?`<div class=cc style="margin:8px 0">${S.addrs.map(a=>`<button class="${(ck.addrId||(A&&A.id))==a.id?'on':''}" onclick="ckPick('${a.id}')">📍 ${esc(a.label)}</button>`).join('')}</div>`:`<p class=mu style="margin:6px 0">No saved addresses. <span class=pr style="cursor:pointer" onclick="draft();go('addrs')">Add address ›</span></p>`}
-<label class=mu>Recipient Name</label><input id=ckn value="${esc(ck.name)}">
-<label class=mu>Phone Number</label><input id=ckp type=tel value="${esc(ck.phone)}">
-<label class=mu>Full Address</label><textarea id=cka rows=3>${esc(ck.address)}</textarea></div>
+<div class=box><b>Delivery Details</b>${S.addrs.length?`<div class=cc style="margin:8px 0">${S.addrs.map(a=>`<button class="${(ck.addrId||(A&&A.id))==a.id?'on':''}" onclick="ckPick('${a.id}')">📍 ${esc(a.label)}</button>`).join('')}</div>`:`<p class=mu style="margin:6px 0">No saved addresses. <span class=pr style="cursor:pointer" onclick="draft();go('addrs')">Add address ›</span></p>`}<label class=mu>Recipient Name</label><input id=ckn value="${esc(ck.name)}"><label class=mu>Phone Number</label><input id=ckp type=tel value="${esc(ck.phone)}"><label class=mu>Full Address</label><textarea id=cka rows=3>${esc(ck.address)}</textarea></div>
 <div class=box><b>Courier</b><div class=cc style="margin-top:8px">${COURIERS.map(x=>`<button class="${ck.courier==x?'on':''}" onclick="draft();ck.courier='${x}';render()">${x}</button>`).join('')}</div></div>
 <div class=box><b>Coupon</b><div style="margin-top:6px"><button class="btn o" onclick="draft();go('coupons')">${cp?`🎟️ ${cpLabel(cp)} selected (−${php(disc)}) · Change`:`🎟️ Choose coupon (${activeCp().length} available)`}</button>${cp?`<button class="btn g" onclick="ck.couponId='';render()">Remove coupon</button>`:''}</div></div>
-<div class=box><b>Payment Method</b><div class=cc style="margin-top:8px">${['COD','XdrgPayLater',...(prof.card_active&&S.card?['XDRG Bank']:[])].map(m=>`<button class="${ck.pay==m?'on':''}" onclick="draft();ck.pay='${m}';render()">${m}</button>`).join('')}</div>
-${ck.pay=='XdrgPayLater'?`<div class=mu style="margin-top:8px">Installment months:</div><div class=cc style="margin-top:4px">${PLANS.map(m=>`<button class="${ck.months==m?'on':''}" onclick="draft();ck.months=${m};render()">${m} mo</button>`).join('')}</div>`:''}
-${useBank?`<div class=dt style="margin-top:8px">XDRG Bank Balance: <b>${peso(bankBal())}</b> ${bankOk?'✅':'<span class=cx>Insufficient balance</span>'}</div>`:''}</div>
-<div class=box>${c.rows.map(r=>`<div class=it>${r.p.image_url?`<img src="${esc(r.p.image_url)}">`:''}<div style="flex:1">${esc(r.p.name)}${r.v?` · ${esc(r.v)}`:''}<div class=mu>${php(r.u)} × ${r.q}</div></div><b>${php(r.u*r.q)}</b></div>`).join('')}
-<div class=tt style="margin-top:8px">Subtotal: ${php(c.sub)}${disc?`<br>Coupon: −${php(disc)}`:''}${cardDisc?`<br>XDRG Card (${CARD_OFF}%): −${php(cardDisc)}`:''}<br>Shipping: ${ship?php(ship):'<b>FREE</b>'}<br><b class=pr style="font-size:16px">Total: ${php(total)}</b></div>
-<button class=btn ${!bankOk?'disabled':''} onclick="placeOrder()">Place Order</button></div></div>`;
+<div class=box><b>Payment Method</b><div class=cc style="margin-top:8px">${['COD','XdrgPayLater',...(prof.card_active&&S.card?['XDRG Bank']:[])].map(m=>`<button class="${ck.pay==m?'on':''}" onclick="draft();ck.pay='${m}';render()">${m}</button>`).join('')}</div>${ck.pay=='XdrgPayLater'?`<div class=mu style="margin-top:8px">Installment months:</div><div class=cc style="margin-top:4px">${PLANS.map(m=>`<button class="${ck.months==m?'on':''}" onclick="draft();ck.months=${m};render()">${m} mo</button>`).join('')}</div>`:''}${useBank?`<div class=dt style="margin-top:8px">XDRG Bank Balance: <b>${peso(bankBal())}</b> ${bankOk?'✅':'<span class=cx>Insufficient balance</span>'}</div>`:''}</div>
+<div class=box>${c.rows.map(r=>`<div class=it>${r.p.image_url?`<img src="${esc(r.p.image_url)}">`:''}<div style="flex:1">${esc(r.p.name)}${r.v?` · ${esc(r.v)}`:''}<div class=mu>${php(r.u)} × ${r.q}</div></div><b>${php(r.u*r.q)}</b></div>`).join('')}<div class=tt style="margin-top:8px">Subtotal: ${php(c.sub)}${disc?`<br>Coupon: −${php(disc)}`:''}${cardDisc?`<br>XDRG Card (${CARD_OFF}%): −${php(cardDisc)}`:''}<br>Shipping: ${ship?php(ship):'<b>FREE</b>'}<br><b class=pr style="font-size:16px">Total: ${php(total)}</b></div><button class=btn ${!bankOk?'disabled':''} onclick="placeOrder()">Place Order</button></div></div>`;
 }
 async function placeOrder(){
-  draft();
-  if(!ck.name.trim()||!ck.address.trim())return toast('Enter recipient name and address');
-  if(!cart.length)return toast('Your cart is empty');
-  const A=S.addrs.find(x=>x.id==ck.addrId)||S.addrs.find(x=>x.is_default)||null;
-  const c=cartCalc();
-  const cp=activeCp().find(x=>x.id==ck.couponId)||null;
-  const disc=cp?cpDisc(cp,c.sub):0;
-  const afterCp=Math.max(0,c.sub-disc);
-  const cardDisc=prof.card_active?Math.round(afterCp*CARD_OFF)/100:0;
-  const afterCard=Math.max(0,afterCp-cardDisc);
-  const ship=shipFee(A?A.municipality:null,A?A.barangay:null);
-  const total=afterCard+ship;
+  draft();if(!ck.name.trim()||!ck.address.trim())return toast('Enter recipient name and address');if(!cart.length)return toast('Your cart is empty');
+  const A=S.addrs.find(x=>x.id==ck.addrId)||S.addrs.find(x=>x.is_default)||null,c=cartCalc(),cp=activeCp().find(x=>x.id==ck.couponId)||null;
+  const disc=cp?cpDisc(cp,c.sub):0,afterCp=Math.max(0,c.sub-disc),cardDisc=prof.card_active?Math.round(afterCp*CARD_OFF)/100:0,afterCard=Math.max(0,afterCp-cardDisc);
+  const ship=shipFee(A?A.municipality:null,A?A.barangay:null),total=afterCard+ship;
   if(ck.pay=='XDRG Bank'&&bankBal()<total)return toast('Insufficient XDRG Bank balance');
   await once(async()=>{
     const items=c.rows.map(r=>({id:r.p.id,n:r.p.name,v:r.v,p:r.u,q:r.q,img:r.p.image_url||'',flash:!!fl(r.p)}));
-    const{data,error}=await sb.from('orders').insert({
-      customer_id:me.id,customer_email:me.email,customer_name:ck.name.trim(),phone:ck.phone.trim(),
-      address:ck.address.trim(),courier_name:ck.courier,items,subtotal:c.sub,
-      coupon_id:cp?cp.id:null,coupon_amount:disc,card_discount:cardDisc,shipping_fee:ship,
-      total,pay_method:ck.pay,pay_months:ck.pay=='XdrgPayLater'?ck.months:null,
-      paid_bank:ck.pay=='XDRG Bank'?total:0,status:'Preparing',kind:'order'
-    }).select().single();
+    const{data,error}=await sb.from('orders').insert({customer_id:me.id,customer_email:me.email,customer_name:ck.name.trim(),phone:ck.phone.trim(),address:ck.address.trim(),courier_name:ck.courier,items,subtotal:c.sub,coupon_id:cp?cp.id:null,coupon_amount:disc,card_discount:cardDisc,shipping_fee:ship,total,pay_method:ck.pay,pay_months:ck.pay=='XdrgPayLater'?ck.months:null,paid_bank:ck.pay=='XDRG Bank'?total:0,status:'Preparing',kind:'order'}).select().single();
     if(error)return toast(error.message);
     if(cp)await sb.from('coupons').update({used:true,used_at:new Date().toISOString()}).eq('id',cp.id);
-    if(ck.pay=='XDRG Bank'&&data){
-      await sb.rpc('bank_debit_order',{p_order:data.id,p_amount:total}).catch(()=>{});
-    }
-    cart=[];sv();view=null;tab='me';pur='all';
-    toast('Order placed ✔');await reload();
+    if(ck.pay=='XDRG Bank'&&data)await sb.rpc('bank_debit_order',{p_order:data.id,p_amount:total}).catch(()=>{});
+    cart=[];sv();view=null;tab='me';pur='all';toast('Order placed ✔');await reload();
   });
 }
-function couponsPage(){
-  const list=activeCp();
-  return phdr('My Coupons')+`<div id=main>`+(list.length?list.map(c=>{
-    const sub=cartCalc().sub,ok=sub>=Number(c.min_spend||0);
-    return`<div class="tx ${ok?'':'dis'}" onclick="${ok?`ck.couponId='${c.id}';back()`:''}"><div class=ta>${cpLabel(c)}</div><div style="flex:1"><b>Min. spend ${php(c.min_spend||0)}</b><div class=mu>Expires ${fdate(c.expires_at)}${ok?'':' · Not eligible'}</div></div></div>`;
-  }).join(''):'<div class=empty>No active coupons yet.</div>')+'</div>';
-}
-function coinsPage(){
-  const coins=Number(prof.coins||0);
-  return phdr('XDRG Coins')+`<div id=main><div class=coin><div>Available Coins</div><b>${coins.toLocaleString()}</b><div style="margin-top:6px;font-size:12px">Rate: ${PER_PESO} coins per ₱1 coupon</div></div>
-<div class=box><b>Redeem for Coupon</b><div class=cc style="margin-top:8px">${COUPONS.map(a=>{const need=a*PER_PESO;return`<button ${coins<need?'disabled':''} onclick="redeemCp(${a},${need})">₱${a}<div class=mu>${need} coins</div></button>`}).join('')}</div></div></div>`;
-}
-async function redeemCp(amt,need){
-  if(!confirm(`Redeem ${need} coins for a ₱${amt} coupon?`))return;
-  const{error}=await sb.rpc('redeem_coupon',{p_amount:amt,p_coins:need});
-  if(error)return toast(error.message);
-  toast(`Claimed ₱${amt} coupon 🎟️`);await load(false);render();
-}
+function couponsPage(){const list=activeCp();return phdr('My Coupons')+`<div id=main>`+(list.length?list.map(c=>{const sub=cartCalc().sub,ok=sub>=Number(c.min_spend||0);return`<div class="tx ${ok?'':'dis'}" onclick="${ok?`ck.couponId='${c.id}';back()`:''}"><div class=ta>${cpLabel(c)}</div><div style="flex:1"><b>Min. spend ${php(c.min_spend||0)}</b><div class=mu>Expires ${fdate(c.expires_at)}${ok?'':' · Not eligible'}</div></div></div>`}).join(''):'<div class=empty>No active coupons yet.</div>')+'</div>'}
+function coinsPage(){const coins=Number(prof.coins||0);return phdr('XDRG Coins')+`<div id=main><div class=coin><div>Available Coins</div><b>${coins.toLocaleString()}</b><div style="margin-top:6px;font-size:12px">Rate: ${PER_PESO} coins per ₱1 coupon</div></div><div class=box><b>Redeem for Coupon</b><div class=cc style="margin-top:8px">${COUPONS.map(a=>{const need=a*PER_PESO;return`<button ${coins<need?'disabled':''} onclick="redeemCp(${a},${need})">₱${a}<div class=mu>${need} coins</div></button>`}).join('')}</div></div></div>`}
+async function redeemCp(amt,need){if(!confirm(`Redeem ${need} coins for a ₱${amt} coupon?`))return;const{error}=await sb.rpc('redeem_coupon',{p_amount:amt,p_coins:need});if(error)return toast(error.message);toast(`Claimed ₱${amt} coupon 🎟️`);await load(false);render()}
 function startLoad(){lo={amt:LOADS[0],net:NETS[0],phone:prof.phone||''};go('load')}
 function loDraft(){if($('#lop'))lo.phone=$('#lop').value}
-function loadPage(){
-  return phdr('Buy Load')+`<div id=main><div class=box><b>Mobile Number</b><input id=lop type=tel value="${esc(lo.phone)}" placeholder="09XXXXXXXXX">
-<b>Network</b><div class=cc style="margin:6px 0 10px">${NETS.map(n=>`<button class="${lo.net==n?'on':''}" onclick="loDraft();lo.net='${n}';render()">${n}</button>`).join('')}</div>
-<b>Load Amount</b><div class=cc style="margin:6px 0 10px">${LOADS.map(a=>`<button class="${lo.amt==a?'on':''}" onclick="loDraft();lo.amt=${a};render()">₱${a}</button>`).join('')}</div>
-<button class=btn onclick="buyLoad()">Buy Load (${lo.amt?php(lo.amt):'—'})</button></div>
-<div class=box><b>Recent Load History</b>${S.loads.length?S.loads.map(x=>`<div class=tr><div><b>${esc(x.network)} · ${esc(x.phone)}</b><div class=mu>${fdate(x.created_at)}</div></div><b class=pr>${php(x.amount)}</b></div>`).join(''):'<p class=mu style="margin-top:6px">No load purchases yet.</p>'}</div></div>`;
-}
-async function buyLoad(){
-  loDraft();
-  if(!lo.phone.trim()||!lo.net||!lo.amt)return toast('Enter phone number, network, and amount');
-  await once(async()=>{
-    const{error}=await sb.rpc('buy_load',{p_phone:lo.phone.trim(),p_network:lo.net,p_amount:lo.amt});
-    if(error)return toast(error.message);
-    toast('Load sent ✔');await reload();
-  });
-}
-function paylaterPage(){
-  const list=role=='customer'?S.paylater.filter(p=>p.customer_id==me.id):S.paylater;
-  return phdr('XdrgPayLater')+`<div id=main>`+(list.length?list.map(p=>{
-    const paid=Number(p.paid_amount||0),totAmt=Number(p.total_amount||0),pct=totAmt?Math.min(100,Math.round(paid/totAmt*100)):0;
-    return`<div class=box><div class=row><b>Plan #${String(p.id).slice(0,6).toUpperCase()}</b><span class=mu>${esc(p.status)}</span></div><div class=mu style="margin-top:4px">Paid ${php(paid)} of ${php(totAmt)} · ${p.months||1} mo</div><div class=bar><i style="width:${pct}%"></i></div>${role=='customer'&&p.status=='active'?`<button class="btn s" onclick="payInstallment('${p.id}')">Pay Due</button>`:''}</div>`;
-  }).join(''):'<div class=empty>No PayLater plans yet.</div>')+'</div>';
-}
-async function payInstallment(id){
-  const{error}=await sb.rpc('pay_paylater_due',{p_id:id});
-  if(error)return toast(error.message);
-  toast('Payment recorded ✔');await reload();
-}
+function loadPage(){return phdr('Buy Load')+`<div id=main><div class=box><b>Mobile Number</b><input id=lop type=tel value="${esc(lo.phone)}" placeholder="09XXXXXXXXX"><b>Network</b><div class=cc style="margin:6px 0 10px">${NETS.map(n=>`<button class="${lo.net==n?'on':''}" onclick="loDraft();lo.net='${n}';render()">${n}</button>`).join('')}</div><b>Load Amount</b><div class=cc style="margin:6px 0 10px">${LOADS.map(a=>`<button class="${lo.amt==a?'on':''}" onclick="loDraft();lo.amt=${a};render()">₱${a}</button>`).join('')}</div><button class=btn onclick="buyLoad()">Buy Load (${lo.amt?php(lo.amt):'—'})</button></div><div class=box><b>Recent Load History</b>${S.loads.length?S.loads.map(x=>`<div class=tr><div><b>${esc(x.network)} · ${esc(x.phone)}</b><div class=mu>${fdate(x.created_at)}</div></div><b class=pr>${php(x.amount)}</b></div>`).join(''):'<p class=mu style="margin-top:6px">No load purchases yet.</p>'}</div></div>`}
+async function buyLoad(){loDraft();if(!lo.phone.trim()||!lo.net||!lo.amt)return toast('Enter phone number, network, and amount');await once(async()=>{const{error}=await sb.rpc('buy_load',{p_phone:lo.phone.trim(),p_network:lo.net,p_amount:lo.amt});if(error)return toast(error.message);toast('Load sent ✔');await reload()})}
+function paylaterPage(){const list=role=='customer'?S.paylater.filter(p=>p.customer_id==me.id):S.paylater;return phdr('XdrgPayLater')+`<div id=main>`+(list.length?list.map(p=>{const paid=Number(p.paid_amount||0),totAmt=Number(p.total_amount||0),pct=totAmt?Math.min(100,Math.round(paid/totAmt*100)):0;return`<div class=box><div class=row><b>Plan #${String(p.id).slice(0,6).toUpperCase()}</b><span class=mu>${esc(p.status)}</span></div><div class=mu style="margin-top:4px">Paid ${php(paid)} of ${php(totAmt)} · ${p.months||1} mo</div><div class=bar><i style="width:${pct}%"></i></div>${role=='customer'&&p.status=='active'?`<button class="btn s" onclick="payInstallment('${p.id}')">Pay Due</button>`:''}</div>`}).join(''):'<div class=empty>No PayLater plans yet.</div>')+'</div>'}
+async function payInstallment(id){const{error}=await sb.rpc('pay_paylater_due',{p_id:id});if(error)return toast(error.message);toast('Payment recorded ✔');await reload()}
 
-const retBtn=o=>{
-  if(o.status!='Delivered')return'';
-  const ex=S.returns.find(r=>r.order_id==o.id);
-  if(ex)return`<div class=dt>↩️ Return: <b>${RS[ex.status]||esc(ex.status)}</b> · ${esc(ex.reason)}</div>`;
-  return`<button class="btn o" onclick="retUI('${o.id}')">↩️ Request Return / Refund</button>`;
-};
-function retUI(orderId){
-  const o=S.orders.find(x=>x.id==orderId);if(!o)return;
-  proofBlob=null;
-  mod(`<h3>↩️ Return Request ${oid(o)}</h3>
-<label class=mu>Reason</label><select id=rrs>${RRS.map(r=>`<option>${esc(r)}</option>`).join('')}</select>
-<label class=mu>Details</label><textarea id=rrd rows=3 placeholder="Describe the issue..."></textarea>
-<label class=mu>Photo proof (optional)</label><input type=file accept="image/*" onchange="shrink(this.files[0],b=>proofBlob=b,800)">
-<button class=btn onclick="retSubmit('${orderId}')">Submit Request</button><button class="btn g" onclick="mod()">Cancel</button>`);
-}
-async function retSubmit(orderId){
-  const reason=$('#rrs').value,details=$('#rrd').value.trim();
-  await once(async()=>{
-    let proof_url=null;
-    if(proofBlob)proof_url=await up(proofBlob,'returns');
-    const{error}=await sb.from('return_requests').insert({order_id:orderId,customer_id:me.id,reason,details,proof_url,status:'Pending'});
-    if(error)return toast(error.message);
-    mod();toast('Return request submitted ✔');await reload();
-  });
-}
-function rateUI(orderId,prodId){
-  rt=5;rtO=orderId;rtP=prodId;rtMode='product';
-  const p=S.products.find(x=>x.id==prodId);
-  mod(`<h3>⭐ Rate ${p?esc(p.name):'Product'}</h3><div class=sg id=stars>${[1,2,3,4,5].map(n=>`<span class="${n<=rt?'on':''}" onclick="setRt(${n})">★</span>`).join('')}</div><textarea id=rtb rows=2 placeholder="Write a review (optional)"></textarea><button class=btn onclick="sendRate()">Submit Rating</button><button class="btn g" onclick="mod()">Cancel</button>`);
-}
-function rateRiderUI(orderId){
-  const o=S.orders.find(x=>x.id==orderId);if(!o)return;
-  rt=5;rtO=orderId;rtP=o.courier_email;rtMode='rider';
-  mod(`<h3>🛵 Rate Rider</h3><div class=sg id=stars>${[1,2,3,4,5].map(n=>`<span class="${n<=rt?'on':''}" onclick="setRt(${n})">★</span>`).join('')}</div><textarea id=rtb rows=2 placeholder="Feedback for rider (optional)"></textarea><button class=btn onclick="sendRate()">Submit Rating</button><button class="btn g" onclick="mod()">Cancel</button>`);
-}
-function setRt(n){
-  rt=n;
-  document.querySelectorAll('#stars span').forEach((s,i)=>s.classList.toggle('on',i<n));
-}
-async function sendRate(){
-  const comment=($('#rtb')&&$('#rtb').value.trim())||'';
-  if(rtMode=='rider'){
-    const{error}=await sb.from('rider_ratings').insert({order_id:rtO,rider_email:rtP,customer_id:me.id,stars:rt,comment});
-    if(error)return toast(error.message);
-    mod();toast('Rider rated ✔');await reload();return;
-  }
-  const{error}=await sb.from('ratings').insert({order_id:rtO,product_id:rtP,customer_id:me.id,stars:rt,comment});
-  if(error)return toast(error.message);
-  mod();toast('Thank you for your rating ✔');await reload();
-}
+const retBtn=o=>{if(o.status!='Delivered')return'';const ex=S.returns.find(r=>r.order_id==o.id);if(ex)return`<div class=dt>↩️ Return: <b>${RS[ex.status]||esc(ex.status)}</b> · ${esc(ex.reason)}</div>`;return`<button class="btn o" onclick="retUI('${o.id}')">↩️ Request Return / Refund</button>`};
+function retUI(orderId){const o=S.orders.find(x=>x.id==orderId);if(!o)return;proofBlob=null;mod(`<h3>↩️ Return Request ${oid(o)}</h3><label class=mu>Reason</label><select id=rrs>${RRS.map(r=>`<option>${esc(r)}</option>`).join('')}</select><label class=mu>Details</label><textarea id=rrd rows=3 placeholder="Describe the issue..."></textarea><label class=mu>Photo proof (optional)</label><input type=file accept="image/*" onchange="shrink(this.files[0],b=>proofBlob=b,800)"><button class=btn onclick="retSubmit('${orderId}')">Submit Request</button><button class="btn g" onclick="mod()">Cancel</button>`)}
+async function retSubmit(orderId){const reason=$('#rrs').value,details=$('#rrd').value.trim();await once(async()=>{let proof_url=null;if(proofBlob)proof_url=await up(proofBlob,'returns');const{error}=await sb.from('return_requests').insert({order_id:orderId,customer_id:me.id,reason,details,proof_url,status:'Pending'});if(error)return toast(error.message);mod();toast('Return request submitted ✔');await reload()})}
+function rateUI(orderId,prodId){rt=5;rtO=orderId;rtP=prodId;rtMode='product';const p=S.products.find(x=>x.id==prodId);mod(`<h3>⭐ Rate ${p?esc(p.name):'Product'}</h3><div class=sg id=stars>${[1,2,3,4,5].map(n=>`<span class="${n<=rt?'on':''}" onclick="setRt(${n})">★</span>`).join('')}</div><textarea id=rtb rows=2 placeholder="Write a review (optional)"></textarea><button class=btn onclick="sendRate()">Submit Rating</button><button class="btn g" onclick="mod()">Cancel</button>`)}
+function rateRiderUI(orderId){const o=S.orders.find(x=>x.id==orderId);if(!o)return;rt=5;rtO=orderId;rtP=o.courier_email;rtMode='rider';mod(`<h3>🛵 Rate Rider</h3><div class=sg id=stars>${[1,2,3,4,5].map(n=>`<span class="${n<=rt?'on':''}" onclick="setRt(${n})">★</span>`).join('')}</div><textarea id=rtb rows=2 placeholder="Feedback for rider (optional)"></textarea><button class=btn onclick="sendRate()">Submit Rating</button><button class="btn g" onclick="mod()">Cancel</button>`)}
+function setRt(n){rt=n;document.querySelectorAll('#stars span').forEach((s,i)=>s.classList.toggle('on',i<n))}
+async function sendRate(){const comment=($('#rtb')&&$('#rtb').value.trim())||'';if(rtMode=='rider'){const{error}=await sb.from('rider_ratings').insert({order_id:rtO,rider_email:rtP,customer_id:me.id,stars:rt,comment});if(error)return toast(error.message);mod();toast('Rider rated ✔');await reload();return}const{error}=await sb.from('ratings').insert({order_id:rtO,product_id:rtP,customer_id:me.id,stars:rt,comment});if(error)return toast(error.message);mod();toast('Thank you for your rating ✔');await reload()}
 
-async function upd(id,patch){
-  const{error}=await sb.from('orders').update(patch).eq('id',id);
-  if(error)return toast(error.message);
-  toast('Updated ✔');await reload();
-}
+async function upd(id,patch){const{error}=await sb.from('orders').update(patch).eq('id',id);if(error)return toast(error.message);toast('Updated ✔');await reload()}
 function staff(){
-  if(tab=='products'){
-    const list=S.products.filter(p=>stF=='all'||(stF=='flash'&&fl(p))||(stF=='low'&&p.stock<=5));
-    return`<div class=box><div class=row><b>Products (${S.products.length})</b><button class="btn s" onclick="prodUI()">+ Add Product</button></div><div class=chips style="padding:8px 0 0">${[['all','All'],['flash','⚡ Flash'],['low','Low Stock']].map(([k,l])=>`<button class="${stF==k?'on':''}" onclick="stF='${k}';render()">${l}</button>`).join('')}</div></div>`+
-    list.map(p=>`<div class=box><div class=it>${p.image_url?`<img src="${esc(p.image_url)}">`:''}<div style="flex:1"><b>${esc(p.name)}</b><div class=mu>${php(eff(p))} · Stock: ${p.stock}${fl(p)?` · ⚡ -${fl(p).pct}%`:''}</div></div><button class="btn s o" onclick="prodUI('${p.id}')">Edit</button> <button class="btn s g" onclick="prodDel('${p.id}')">Delete</button></div></div>`).join('');
-  }
-  if(tab=='orders'){
-    const list=S.orders.filter(o=>orF=='all'||o.status==orF);
-    return scanBtn()+`<div class=box><div class=chips style="padding:0;flex-wrap:wrap">${[['all','All'],...ST.map(s=>[s,s]),['Cancelled','Cancelled']].map(([k,l])=>`<button class="${orF==k?'on':''}" onclick="orF='${k}';render()">${l}</button>`).join('')}</div></div>`+
-    (list.length?list.map(o=>`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${wbBtn(o)}${trackBtn(o)}${msgBtn(o)}${o.status=='Preparing'?`<button class=btn onclick="upd('${o.id}',{status:'Waiting for Courier'})">Release to Couriers</button>`:''}${!FINAL.includes(o.status)?`<button class="btn g" onclick="cancelOrder('${o.id}')">Cancel Order</button>`:''}</div>`).join(''):'<div class=empty>No orders here.</div>');
-  }
-  if(tab=='returns'){
-    const list=S.returns.filter(r=>retF=='all'||r.status==retF);
-    return`<div class=box><div class=chips style="padding:0">${['all','Pending','Approved','Rejected','Refunded'].map(k=>`<button class="${retF==k?'on':''}" onclick="retF='${k}';render()">${k=='all'?'All':k}</button>`).join('')}</div></div>`+
-    (list.length?list.map(r=>{const o=S.orders.find(x=>x.id==r.order_id);return`<div class=box><div class=row><b>Return ${o?oid(o):'#'+String(r.order_id).slice(0,6)}</b><span>${RS[r.status]||esc(r.status)}</span></div><div class=mu style="margin:4px 0">Reason: ${esc(r.reason)}${r.details?' · '+esc(r.details):''}</div>${r.proof_url?`<img class=pf src="${esc(r.proof_url)}" onclick="viewImg(this.src)">`:''}${r.status=='Pending'?`<div class=row style="margin-top:8px"><button class="btn s" onclick="retDecide('${r.id}','Approved')">Approve</button><button class="btn s g" onclick="retDecide('${r.id}','Rejected')">Reject</button></div>`:''}</div>`).join(''):'<div class=empty>No return requests.</div>');
-  }
-  if(tab=='team'){
-    return`<div class=box><b>Couriers (${S.couriers.length})</b>${S.couriers.map(c=>`<div class=tr><div><b>${esc(c.name)}</b><div class=mu>${esc(c.email)} · ${rAvg(c.email)}</div></div>${role=='owner'?`<button class="btn s g" onclick="delCourier('${c.id}')">Remove</button>`:''}</div>`).join('')||'<p class=mu>No couriers yet.</p>'}${role=='owner'?`<div style="margin-top:10px"><input id=cn placeholder="Courier name"><input id=ce type=email placeholder="Courier email"><button class=btn onclick="addCourier()">+ Add Courier</button></div>`:''}</div>`+
-    (role=='owner'?`<div class=box><b>Admins (${S.admins.length})</b>${S.admins.map(a=>`<div class=tr><div><b>${esc(a.email)}</b></div><button class="btn s g" onclick="delAdmin('${a.id}')">Remove</button></div>`).join('')||'<p class=mu>No admins yet.</p>'}${role=='owner'?`<div style="margin-top:10px"><input id=ae type=email placeholder="Admin email"><button class=btn onclick="addAdmin()">+ Add Admin</button></div>`:''}</div>`:'');
-  }
+  if(tab=='products'){const list=S.products.filter(p=>stF=='all'||(stF=='flash'&&fl(p))||(stF=='low'&&p.stock<=5));return`<div class=box><div class=row><b>Products (${S.products.length})</b><button class="btn s" onclick="prodUI()">+ Add Product</button></div><div class=chips style="padding:8px 0 0">${[['all','All'],['flash','⚡ Flash'],['low','Low Stock']].map(([k,l])=>`<button class="${stF==k?'on':''}" onclick="stF='${k}';render()">${l}</button>`).join('')}</div></div>`+list.map(p=>`<div class=box><div class=it>${p.image_url?`<img src="${esc(p.image_url)}">`:''}<div style="flex:1"><b>${esc(p.name)}</b><div class=mu>${php(eff(p))} · Stock: ${p.stock}${fl(p)?` · ⚡ -${fl(p).pct}%`:''}</div></div><button class="btn s o" onclick="prodUI('${p.id}')">Edit</button> <button class="btn s g" onclick="prodDel('${p.id}')">Delete</button></div></div>`).join('')}
+  if(tab=='orders'){const list=S.orders.filter(o=>orF=='all'||o.status==orF);return scanBtn()+`<div class=box><div class=chips style="padding:0;flex-wrap:wrap">${[['all','All'],...ST.map(s=>[s,s]),['Cancelled','Cancelled']].map(([k,l])=>`<button class="${orF==k?'on':''}" onclick="orF='${k}';render()">${l}</button>`).join('')}</div></div>`+(list.length?list.map(o=>`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${wbBtn(o)}${trackBtn(o)}${msgBtn(o)}${o.status=='Preparing'?`<button class=btn onclick="upd('${o.id}',{status:'Waiting for Courier'})">Release to Couriers</button>`:''}${!FINAL.includes(o.status)?`<button class="btn g" onclick="cancelOrder('${o.id}')">Cancel Order</button>`:''}</div>`).join(''):'<div class=empty>No orders here.</div>')}
+  if(tab=='returns'){const list=S.returns.filter(r=>retF=='all'||r.status==retF);return`<div class=box><div class=chips style="padding:0">${['all','Pending','Approved','Rejected','Refunded'].map(k=>`<button class="${retF==k?'on':''}" onclick="retF='${k}';render()">${k=='all'?'All':k}</button>`).join('')}</div></div>`+(list.length?list.map(r=>{const o=S.orders.find(x=>x.id==r.order_id);return`<div class=box><div class=row><b>Return ${o?oid(o):'#'+String(r.order_id).slice(0,6)}</b><span>${RS[r.status]||esc(r.status)}</span></div><div class=mu style="margin:4px 0">Reason: ${esc(r.reason)}${r.details?' · '+esc(r.details):''}</div>${r.proof_url?`<img class=pf src="${esc(r.proof_url)}" onclick="viewImg(this.src)">`:''}${r.status=='Pending'?`<div class=row style="margin-top:8px"><button class="btn s" onclick="retDecide('${r.id}','Approved')">Approve</button><button class="btn s g" onclick="retDecide('${r.id}','Rejected')">Reject</button></div>`:''}</div>`).join(''):'<div class=empty>No return requests.</div>')}
+  if(tab=='team'){return`<div class=box><b>Couriers (${S.couriers.length})</b>${S.couriers.map(c=>`<div class=tr><div><b>${esc(c.name)}</b><div class=mu>${esc(c.email)} · ${rAvg(c.email)}</div></div>${role=='owner'?`<button class="btn s g" onclick="delCourier('${c.id}')">Remove</button>`:''}</div>`).join('')||'<p class=mu>No couriers yet.</p>'}${role=='owner'?`<div style="margin-top:10px"><input id=cn placeholder="Courier name"><input id=ce type=email placeholder="Courier email"><button class=btn onclick="addCourier()">+ Add Courier</button></div>`:''}</div>`+(role=='owner'?`<div class=box><b>Admins (${S.admins.length})</b>${S.admins.map(a=>`<div class=tr><div><b>${esc(a.email)}</b></div><button class="btn s g" onclick="delAdmin('${a.id}')">Remove</button></div>`).join('')||'<p class=mu>No admins yet.</p>'}${role=='owner'?`<div style="margin-top:10px"><input id=ae type=email placeholder="Admin email"><button class=btn onclick="addAdmin()">+ Add Admin</button></div>`:''}</div>`:'')}
   if(tab=='paylater')return paylaterPage();
   return profileTab();
 }
-function prodUI(id){
-  const p=id?S.products.find(x=>x.id==id):{};
-  edProd=id||null;pblob=null;
-  mod(`<h3>${id?'Edit':'New'} Product</h3>
-<label class=mu>Name</label><input id=pn value="${esc(p.name||'')}">
-<label class=mu>Price (₱)</label><input id=pp type=number min=0 step=0.01 value="${esc(p.price??'')}">
-<label class=mu>Stock</label><input id=ps type=number min=0 value="${esc(p.stock??10)}">
-<label class=mu>Description</label><textarea id=pd rows=3>${esc(p.description||'')}</textarea>
-<label class=mu>Flash Sale % (0 = off)</label><input id=pfp type=number min=0 max=99 value="${esc(p.flash_percent||0)}">
-<label class=mu>Flash Sale Stock</label><input id=pfs type=number min=0 value="${esc(p.flash_stock||0)}">
-<label class=mu>Flash Sale Hours Left (0 = off)</label><input id=pfh type=number min=0 value="${p.flash_ends?Math.max(1,Math.round((safeDate(p.flash_ends)-Date.now())/36e5)):0}">
-<label class=mu>Photo</label><input type=file accept="image/*" onchange="shrink(this.files[0],b=>pblob=b,700)">
-<button class=btn onclick="prodSave()">Save</button><button class="btn g" onclick="mod()">Cancel</button>`);
-}
-async function prodSave(){
-  const name=$('#pn').value.trim(),price=parseFloat($('#pp').value),stock=parseInt($('#ps').value||'0'),description=$('#pd').value.trim();
-  const fp=parseInt($('#pfp').value||'0'),fs=parseInt($('#pfs').value||'0'),fh=parseInt($('#pfh').value||'0');
-  if(!name||!(price>=0))return toast('Enter product name and price');
-  await once(async()=>{
-    let image_url=edProd?(S.products.find(x=>x.id==edProd)||{}).image_url||null:null;
-    if(pblob){const u=await up(pblob,'products');if(!u)return;image_url=u}
-    const row={name,price,stock,description,image_url,flash_percent:fp>0?fp:null,flash_stock:fs>0?fs:null,flash_ends:(fp>0&&fh>0)?new Date(Date.now()+fh*36e5).toISOString():null};
-    const{error}=edProd?await sb.from('products').update(row).eq('id',edProd):await sb.from('products').insert(row);
-    if(error)return toast(error.message);
-    mod();toast('Product saved ✔');await reload();
-  });
-}
+function prodUI(id){const p=id?S.products.find(x=>x.id==id):{};edProd=id||null;pblob=null;mod(`<h3>${id?'Edit':'New'} Product</h3><label class=mu>Name</label><input id=pn value="${esc(p.name||'')}" oninput=""><label class=mu>Price (₱)</label><input id=pp type=number min=0 step=0.01 value="${esc(p.price??'')}"><label class=mu>Stock</label><input id=ps type=number min=0 value="${esc(p.stock??10)}"><label class=mu>Description</label><textarea id=pd rows=3>${esc(p.description||'')}</textarea><label class=mu>Flash Sale % (0 = off)</label><input id=pfp type=number min=0 max=99 value="${esc(p.flash_percent||0)}"><label class=mu>Flash Sale Stock</label><input id=pfs type=number min=0 value="${esc(p.flash_stock||0)}"><label class=mu>Flash Sale Hours Left (0 = off)</label><input id=pfh type=number min=0 value="${p.flash_ends?Math.max(1,Math.round((new Date(p.flash_ends)-Date.now())/36e5)):0}"><label class=mu>Photo</label><input type=file accept="image/*" onchange="shrink(this.files[0],b=>pblob=b,700)"><button class=btn onclick="prodSave()">Save</button><button class="btn g" onclick="mod()">Cancel</button>`)}
+async function prodSave(){const name=$('#pn').value.trim(),price=parseFloat($('#pp').value),stock=parseInt($('#ps').value||'0'),description=$('#pd').value.trim();const fp=parseInt($('#pfp').value||'0'),fs=parseInt($('#pfs').value||'0'),fh=parseInt($('#pfh').value||'0');if(!name||!(price>=0))return toast('Enter product name and price');await once(async()=>{let image_url=edProd?(S.products.find(x=>x.id==edProd)||{}).image_url||null:null;if(pblob){const u=await up(pblob,'products');if(!u)return;image_url=u}const row={name,price,stock,description,image_url,flash_percent:fp>0?fp:null,flash_stock:fs>0?fs:null,flash_ends:(fp>0&&fh>0)?new Date(Date.now()+fh*36e5).toISOString():null};const{error}=edProd?await sb.from('products').update(row).eq('id',edProd):await sb.from('products').insert(row);if(error)return toast(error.message);mod();toast('Product saved ✔');await reload()})}
 async function prodDel(id){if(!confirm('Delete this product?'))return;const{error}=await sb.from('products').delete().eq('id',id);if(error)return toast(error.message);toast('Deleted');await reload()}
 async function retDecide(id,status){const{error}=await sb.from('return_requests').update({status}).eq('id',id);if(error)return toast(error.message);toast('Return '+status.toLowerCase());await reload()}
-async function addCourier(){
-  const name=$('#cn').value.trim(),email=$('#ce').value.trim().toLowerCase();
-  if(!name||!/^\S+@\S+\.\S+$/.test(email))return toast('Enter courier name and email');
-  const{error}=await sb.from('couriers').insert({name,email});if(error)return toast(error.message);
-  toast('Courier added ✔');await reload();
-}
+async function addCourier(){const name=$('#cn').value.trim(),email=$('#ce').value.trim().toLowerCase();if(!name||!/^\S+@\S+\.\S+$/.test(email))return toast('Enter courier name and email');const{error}=await sb.from('couriers').insert({name,email});if(error)return toast(error.message);toast('Courier added ✔');await reload()}
 async function delCourier(id){if(!confirm('Remove courier?'))return;const{error}=await sb.from('couriers').delete().eq('id',id);if(error)return toast(error.message);toast('Removed');await reload()}
-async function addAdmin(){
-  const email=$('#ae').value.trim().toLowerCase();
-  if(!/^\S+@\S+\.\S+$/.test(email))return toast('Enter valid email');
-  const{error}=await sb.from('admins').insert({email});if(error)return toast(error.message);
-  toast('Admin added ✔');await reload();
-}
+async function addAdmin(){const email=$('#ae').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(email))return toast('Enter valid email');const{error}=await sb.from('admins').insert({email});if(error)return toast(error.message);toast('Admin added ✔');await reload()}
 async function delAdmin(id){if(!confirm('Remove admin?'))return;const{error}=await sb.from('admins').delete().eq('id',id);if(error)return toast(error.message);toast('Removed');await reload()}
 
 function cour(){
-  const em=(me.email||'').toLowerCase();
-  const mine=S.orders.filter(o=>(o.courier_email||'').toLowerCase()==em);
-  if(tab=='collect'){
-    const cod=mine.filter(o=>o.status=='Delivered'&&(o.pay_method||'COD')=='COD');
-    const sum=cod.reduce((a,o)=>a+Number(o.total||0),0);
-    return`<div class=box><b>💰 COD Collected</b><div class=pr style="font-size:24px;margin:6px 0">${php(sum)}</div><div class=mu>${cod.length} delivered COD order(s)</div></div>`+
-    cod.map(o=>`<div class=box><div class=row><b>${oid(o)}</b><b class=pr>${php(o.total)}</b></div><div class=mu>${esc(o.customer_name)} · ${fdate(o.created_at)}</div></div>`).join('');
-  }
+  const em=(me.email||'').toLowerCase(),mine=S.orders.filter(o=>(o.courier_email||'').toLowerCase()==em);
+  if(tab=='collect'){const cod=mine.filter(o=>o.status=='Delivered'&&(o.pay_method||'COD')=='COD');const sum=cod.reduce((a,o)=>a+Number(o.total||0),0);return`<div class=box><b>💰 COD Collected</b><div class=pr style="font-size:24px;margin:6px 0">${php(sum)}</div><div class=mu>${cod.length} delivered COD order(s)</div></div>`+cod.map(o=>`<div class=box><div class=row><b>${oid(o)}</b><b class=pr>${php(o.total)}</b></div><div class=mu>${esc(o.customer_name)} · ${fdate(o.created_at)}</div></div>`).join('')}
   const avail=S.orders.filter(o=>o.status=='Waiting for Courier');
-  return scanBtn()+
-  (shareDenied?`<div class=box><div class=cx>Location permission is blocked</div><button class="btn o" style="margin-top:6px" onclick="shareDenied=false;autoShare()">Retry Location</button></div>`:'')+
-  (avail.length?`<div class=box><b>Available Pickups (${avail.length})</b>${avail.map(o=>`<div class=dt><div class=row><b>${oid(o)}</b><span class=pr>${php(o.total)}</span></div><div>${esc(o.customer_name)} · ${esc(o.address)}</div><button class="btn s" style="margin-top:6px" onclick="acceptOrder('${o.id}')">Accept Delivery</button></div>`).join('')}</div>`:'')+
-  (mine.length?mine.map(o=>{
-    const hold=isBank(o)&&o.status=='Ongoing';
-    return`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${shareBtn(o)}${wbBtn(o)}${msgBtn(o)}
-    ${o.status=='Courier accepted'?`<button class=btn onclick="upd('${o.id}',{status:'Shipping'})">Start Shipping</button>`:''}
-    ${o.status=='Shipping'?`<button class=btn onclick="upd('${o.id}',{status:'Ongoing'})">Out for Delivery (Ongoing)</button>`:''}
-    ${o.status=='Ongoing'&&!hold?`<button class=btn onclick="deliverUI('${o.id}')">Mark as Delivered</button>`:''}
-    ${hold?'<p class=mu style="margin-top:6px">🏦 Paid with XDRG Bank. Go to Profile → Verification Card to complete delivery.</p>':''}</div>`;
-  }).join(''):'<div class=empty>No assigned deliveries yet.</div>');
+  return scanBtn()+(shareDenied?`<div class=box><div class=cx>Location permission is blocked</div><button class="btn o" style="margin-top:6px" onclick="shareDenied=false;autoShare()">Retry Location</button></div>`:'')+(avail.length?`<div class=box><b>Available Pickups (${avail.length})</b>${avail.map(o=>`<div class=dt><div class=row><b>${oid(o)}</b><span class=pr>${php(o.total)}</span></div><div>${esc(o.customer_name)} · ${esc(o.address)}</div><button class="btn s" style="margin-top:6px" onclick="acceptOrder('${o.id}')">Accept Delivery</button></div>`).join('')}</div>`:'')+(mine.length?mine.map(o=>{const hold=isBank(o)&&o.status=='Ongoing';return`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${shareBtn(o)}${wbBtn(o)}${msgBtn(o)}${o.status=='Courier accepted'?`<button class=btn onclick="upd('${o.id}',{status:'Shipping'})">Start Shipping</button>`:''}${o.status=='Shipping'?`<button class=btn onclick="upd('${o.id}',{status:'Ongoing'})">Out for Delivery (Ongoing)</button>`:''}${o.status=='Ongoing'&&!hold?`<button class=btn onclick="deliverUI('${o.id}')">Mark as Delivered</button>`:''}${hold?'<p class=mu style="margin-top:6px">🏦 Paid with XDRG Bank. Go to Profile → Verification Card to complete delivery.</p>':''}</div>`}).join(''):'<div class=empty>No assigned deliveries yet.</div>');
 }
-async function acceptOrder(id){
-  const{error}=await sb.from('orders').update({status:'Courier accepted',courier_email:me.email,courier_name:prof.name||me.email}).eq('id',id);
-  if(error)return toast(error.message);
-  toast('Delivery accepted ✔');await reload();
-}
-function deliverUI(id){
-  rblob=null;
-  mod(`<h3>📦 Proof of Delivery</h3><p class=mu style="margin:6px 0">Attach a photo of the delivered parcel.</p><input type=file accept="image/*" capture="environment" onchange="shrink(this.files[0],b=>rblob=b,800)"><button class=btn onclick="deliverSave('${id}')">Confirm Delivered</button><button class="btn g" onclick="mod()">Cancel</button>`);
-}
-async function deliverSave(id){
-  await once(async()=>{
-    let proof_url=null;
-    if(rblob){const u=await up(rblob,'proofs');if(!u)return;proof_url=u}
-    const{error}=await sb.from('orders').update({status:'Delivered',proof_url}).eq('id',id);
-    if(error)return toast(error.message);
-    mod();toast('Order delivered ✔');await reload();
-  });
-}
+async function acceptOrder(id){const{error}=await sb.from('orders').update({status:'Courier accepted',courier_email:me.email,courier_name:prof.name||me.email}).eq('id',id);if(error)return toast(error.message);toast('Delivery accepted ✔');await reload()}
+function deliverUI(id){rblob=null;mod(`<h3>📦 Proof of Delivery</h3><p class=mu style="margin:6px 0">Attach a photo of the delivered parcel.</p><input type=file accept="image/*" capture="environment" onchange="shrink(this.files[0],b=>rblob=b,800)"><button class=btn onclick="deliverSave('${id}')">Confirm Delivered</button><button class="btn g" onclick="mod()">Cancel</button>`)}
+async function deliverSave(id){await once(async()=>{let proof_url=null;if(rblob){const u=await up(rblob,'proofs');if(!u)return;proof_url=u}const{error}=await sb.from('orders').update({status:'Delivered',proof_url}).eq('id',id);if(error)return toast(error.message);mod();toast('Order delivered ✔');await reload()})}
 
-if(document.readyState==='loading'){
-  document.addEventListener('DOMContentLoaded',boot);
-}else{
-  boot();
-}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
 </script>
 </body>
 </html>
