@@ -24,7 +24,7 @@ header{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;paddin
 header b{flex:1;font-size:18px;letter-spacing:.3px}
 header button{background:none;border:0;color:#fff;font-size:21px;position:relative;cursor:pointer;padding:2px}
 .sr{background:#fff;border-radius:10px;display:flex;align-items:center;padding:0 10px;color:var(--ac)}
-.sr input{border:0;margin:0;background:none;padding:10px 6px;color:#222;outline:0}
+.sr input{border:0;margin:0;background:none;padding:10px 6px;color:#222;outline:0;flex:1}
 .bd{position:absolute;top:-6px;right:-8px;background:#fff;color:var(--ac);font:700 10px system-ui;border-radius:9px;padding:1px 5px;font-style:normal;box-shadow:0 1px 3px #0003}
 #main{flex:1;overflow:auto;padding-bottom:14px}
 nav{display:flex;background:#fff;border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0);box-shadow:0 -2px 10px #0000000d}
@@ -194,6 +194,7 @@ let ck={},kc={},AE={},rt=5,rtO=null,rtP=null,rtMode='product',lo={amt:null,net:n
 let vc={order:'',pin:'',secret:''},tp={method:'GCash',amount:'',blob:null,prev:'',phone:null},showPin=false,scanMode='waybill';
 let selV=null,pvars=[],pgal=[],tid=null,map=null,mk=null,scanner=null,rtc=null,busyLock=false;
 let shareId=null,shareOffFor=null,shareDenied=false,watchId=null,lastSend=0,lastPos=null,wl=null;
+let stF='all',orF='all',retF='all',edProd=null,proofBlob=null;
 const S={products:[],orders:[],couriers:[],admins:[],msgs:[],people:[],ratings:[],coupons:[],paylater:[],loads:[],notifs:[],addrs:[],returns:[],shop:{},rr:[],ship:[],card:null,bank:null,btx:[],topups:[]};
 
 let toastTimer=null;
@@ -636,7 +637,10 @@ function wbPrint(id){
 window.addEventListener('afterprint',()=>{$('#wbp').innerHTML=''});
 
 /* ---------- Shop settings (owner / admin) ---------- */
-const imgBox=(u,id,col,t,dark)=>`<div style="flex:1;text-align:center;min-width:120px"><div class=mu>${t}</div><div style="background:${dark?'#061a4a':'#eef1f8'};border-radius:10px;padding:6px;height:92px;display:flex;align-items:center;justify-content:center;margin-top:4px">${u?`<img src="${esc(u)}" style="max-width:100%;max-height:80px">`:'<span class=mu>No image yet</span>'}</div><button class="btn s o" style="margin-top:6px" onclick="$('#${id}').click()">Upload</button><input id=${id} type=file accept="image/png,image/jpeg,image/webp" hidden onchange="wbLogo(this,'${col}')"></div>`;
+function imgBox(u,id,col,t,dark){
+  const eid=esc(id),ecol=esc(col);
+  return`<div style="flex:1;text-align:center;min-width:120px"><div class=mu>${esc(t)}</div><div style="background:${dark?'#061a4a':'#eef1f8'};border-radius:10px;padding:6px;height:92px;display:flex;align-items:center;justify-content:center;margin-top:4px">${u?`<img src="${esc(u)}" style="max-width:100%;max-height:80px">`:'<span class=mu>No image yet</span>'}</div><button class="btn s o" style="margin-top:6px" onclick="document.getElementById('${eid}').click()">Upload</button><input id="${eid}" type=file accept="image/png,image/jpeg,image/webp" hidden onchange="wbLogo(this,'${ecol}')"></div>`;
+}
 function wbSettings(){
   const s=S.shop||{};
   return`<div class=box><b>⚙️ Shop Settings</b><p class=mu style="margin:4px 0 8px">Printed on every waybill. Use a PNG for a clean logo.</p>
@@ -1116,4 +1120,314 @@ function aeBrgy(el){const o=el.selectedOptions[0];AE.barangay=o&&o.value?o.datas
 async function aeSave(){
   const a=AE;
   if(!a.name.trim())return toast('Enter the name');
-  if(!a.province||!a.municipality||!
+  if(!a.province||!a.municipality||!a.barangay)return toast('Select province, municipality/city, and barangay');
+  if(!a.full.trim())return toast('Enter your full address');
+  const row={
+    user_id:me.id,label:a.label||'Home',name:a.name.trim(),phone:a.phone.trim(),
+    province:a.province.trim(),municipality:a.municipality.trim(),barangay:a.barangay.trim(),
+    postal_code:a.postal.trim(),purok:a.purok?String(a.purok).trim():null,
+    landmark:a.landmark.trim()||null,address:a.full.trim(),is_default:!!a.isdef
+  };
+  await once(async()=>{
+    if(a.isdef)await sb.from('addresses').update({is_default:false}).eq('user_id',me.id);
+    const{error}=a.id?await sb.from('addresses').update(row).eq('id',a.id):await sb.from('addresses').insert(row);
+    if(error)return toast(error.message);
+    mod();toast('Address saved ✔');await load(false);render();
+  });
+}
+async function addrDefault(id){
+  await sb.from('addresses').update({is_default:false}).eq('user_id',me.id);
+  const{error}=await sb.from('addresses').update({is_default:true}).eq('id',id);
+  if(error)return toast(error.message);
+  toast('Default address updated ✔');await load(false);render();
+}
+async function addrDel(id){
+  if(!confirm('Delete this address?'))return;
+  const{error}=await sb.from('addresses').delete().eq('id',id);
+  if(error)return toast(error.message);
+  toast('Address deleted');await load(false);render();
+}
+
+/* ---------- Checkout, Coupons, Coins, Load, PayLater ---------- */
+function startCheckout(){
+  const d=S.addrs.find(a=>a.is_default)||S.addrs[0]||null;
+  ck={name:d?d.name:prof.name||'',phone:d?(d.phone||''):prof.phone||'',address:d?d.address:prof.address||'',addrId:d?d.id:null,courier:COURIERS[0],pay:'COD',months:1,couponId:''};
+  go('checkout');
+}
+function draft(){if($('#ckn')){ck.name=$('#ckn').value;ck.phone=$('#ckp').value;ck.address=$('#cka').value}}
+function ckPick(id){draft();const a=S.addrs.find(x=>x.id==id);if(!a)return;ck.name=a.name;ck.phone=a.phone||'';ck.address=a.address;ck.addrId=id;render()}
+function checkoutPage(){
+  const c=cartCalc(),A=S.addrs.find(x=>x.id==ck.addrId)||S.addrs.find(x=>x.is_default)||null;
+  const cp=activeCp().find(x=>x.id==ck.couponId)||null,disc=cp?cpDisc(cp,c.sub):0;
+  const afterCp=Math.max(0,c.sub-disc);
+  const cardDisc=prof.card_active?Math.round(afterCp*CARD_OFF)/100:0;
+  const afterCard=Math.max(0,afterCp-cardDisc);
+  const ship=shipFee(A?A.municipality:null,A?A.barangay:null);
+  const total=afterCard+ship;
+  const useBank=ck.pay=='XDRG Bank'&&prof.card_active&&S.card;
+  const bankOk=!useBank||bankBal()>=total;
+  return phdr('Checkout')+`<div id=main>
+<div class=box><b>Delivery Details</b>
+${S.addrs.length?`<div class=cc style="margin:8px 0">${S.addrs.map(a=>`<button class="${(ck.addrId||(A&&A.id))==a.id?'on':''}" onclick="ckPick('${a.id}')">📍 ${esc(a.label)}</button>`).join('')}</div>`:`<p class=mu style="margin:6px 0">No saved addresses. <span class=pr style="cursor:pointer" onclick="draft();go('addrs')">Add address ›</span></p>`}
+<label class=mu>Recipient Name</label><input id=ckn value="${esc(ck.name)}">
+<label class=mu>Phone Number</label><input id=ckp type=tel value="${esc(ck.phone)}">
+<label class=mu>Full Address</label><textarea id=cka rows=3>${esc(ck.address)}</textarea></div>
+<div class=box><b>Courier</b><div class=cc style="margin-top:8px">${COURIERS.map(x=>`<button class="${ck.courier==x?'on':''}" onclick="draft();ck.courier='${x}';render()">${x}</button>`).join('')}</div></div>
+<div class=box><b>Coupon</b><div style="margin-top:6px"><button class="btn o" onclick="draft();go('coupons')">${cp?`🎟️ ${cpLabel(cp)} selected (−${php(disc)}) · Change`:`🎟️ Choose coupon (${activeCp().length} available)`}</button>${cp?`<button class="btn g" onclick="ck.couponId='';render()">Remove coupon</button>`:''}</div></div>
+<div class=box><b>Payment Method</b><div class=cc style="margin-top:8px">${['COD','XdrgPayLater',...(prof.card_active&&S.card?['XDRG Bank']:[])].map(m=>`<button class="${ck.pay==m?'on':''}" onclick="draft();ck.pay='${m}';render()">${m}</button>`).join('')}</div>
+${ck.pay=='XdrgPayLater'?`<div class=mu style="margin-top:8px">Installment months:</div><div class=cc style="margin-top:4px">${PLANS.map(m=>`<button class="${ck.months==m?'on':''}" onclick="draft();ck.months=${m};render()">${m} mo</button>`).join('')}</div>`:''}
+${useBank?`<div class=dt style="margin-top:8px">XDRG Bank Balance: <b>${peso(bankBal())}</b> ${bankOk?'✅':'<span class=cx>Insufficient balance</span>'}</div>`:''}</div>
+<div class=box>${c.rows.map(r=>`<div class=it>${r.p.image_url?`<img src="${esc(r.p.image_url)}">`:''}<div style="flex:1">${esc(r.p.name)}${r.v?` · ${esc(r.v)}`:''}<div class=mu>${php(r.u)} × ${r.q}</div></div><b>${php(r.u*r.q)}</b></div>`).join('')}
+<div class=tt style="margin-top:8px">Subtotal: ${php(c.sub)}${disc?`<br>Coupon: −${php(disc)}`:''}${cardDisc?`<br>XDRG Card (${CARD_OFF}%): −${php(cardDisc)}`:''}<br>Shipping: ${ship?php(ship):'<b>FREE</b>'}<br><b class=pr style="font-size:16px">Total: ${php(total)}</b></div>
+<button class=btn ${!bankOk?'disabled':''} onclick="placeOrder()">Place Order</button></div></div>`;
+}
+async function placeOrder(){
+  draft();
+  if(!ck.name.trim()||!ck.address.trim())return toast('Enter recipient name and address');
+  if(!cart.length)return toast('Your cart is empty');
+  const A=S.addrs.find(x=>x.id==ck.addrId)||S.addrs.find(x=>x.is_default)||null;
+  const c=cartCalc();
+  const cp=activeCp().find(x=>x.id==ck.couponId)||null;
+  const disc=cp?cpDisc(cp,c.sub):0;
+  const afterCp=Math.max(0,c.sub-disc);
+  const cardDisc=prof.card_active?Math.round(afterCp*CARD_OFF)/100:0;
+  const afterCard=Math.max(0,afterCp-cardDisc);
+  const ship=shipFee(A?A.municipality:null,A?A.barangay:null);
+  const total=afterCard+ship;
+  if(ck.pay=='XDRG Bank'&&bankBal()<total)return toast('Insufficient XDRG Bank balance');
+  await once(async()=>{
+    const items=c.rows.map(r=>({id:r.p.id,n:r.p.name,v:r.v,p:r.u,q:r.q,img:r.p.image_url||'',flash:!!fl(r.p)}));
+    const{data,error}=await sb.from('orders').insert({
+      customer_id:me.id,customer_email:me.email,customer_name:ck.name.trim(),phone:ck.phone.trim(),
+      address:ck.address.trim(),courier_name:ck.courier,items,subtotal:c.sub,
+      coupon_id:cp?cp.id:null,coupon_amount:disc,card_discount:cardDisc,shipping_fee:ship,
+      total,pay_method:ck.pay,pay_months:ck.pay=='XdrgPayLater'?ck.months:null,
+      paid_bank:ck.pay=='XDRG Bank'?total:0,status:'Preparing',kind:'order'
+    }).select().single();
+    if(error)return toast(error.message);
+    if(cp)await sb.from('coupons').update({used:true,used_at:new Date().toISOString()}).eq('id',cp.id);
+    if(ck.pay=='XDRG Bank'&&data){
+      await sb.rpc('bank_debit_order',{p_order:data.id,p_amount:total}).catch(()=>{});
+    }
+    cart=[];sv();view=null;tab='me';pur='all';
+    toast('Order placed ✔');await reload();
+  });
+}
+function couponsPage(){
+  const list=activeCp();
+  return phdr('My Coupons')+`<div id=main>`+(list.length?list.map(c=>{
+    const sub=cartCalc().sub,ok=sub>=Number(c.min_spend||0);
+    return`<div class="tx ${ok?'':'dis'}" onclick="${ok?`ck.couponId='${c.id}';back()`:''}"><div class=ta>${cpLabel(c)}</div><div style="flex:1"><b>Min. spend ${php(c.min_spend||0)}</b><div class=mu>Expires ${fdate(c.expires_at)}${ok?'':' · Not eligible for current subtotal'}</div></div></div>`;
+  }).join(''):'<div class=empty>No active coupons yet.</div>')+'</div>';
+}
+function coinsPage(){
+  const coins=Number(prof.coins||0);
+  return phdr('XDRG Coins')+`<div id=main><div class=coin><div>Available Coins</div><b>${coins.toLocaleString()}</b><div style="margin-top:6px;font-size:12px">1 coin = ₱1 value · Rate: ${PER_PESO} coins per ₱1 coupon</div></div>
+<div class=box><b>Redeem for Coupon</b><p class=mu style="margin:4px 0 8px">Tap an amount to claim a coupon.</p><div class=cc>${COUPONS.map(a=>{const need=a*PER_PESO;return`<button ${coins<need?'disabled':''} onclick="redeemCp(${a},${need})">₱${a}<div class=mu>${need} coins</div></button>`}).join('')}</div></div></div>`;
+}
+async function redeemCp(amt,need){
+  if(!confirm(`Redeem ${need} coins for a ₱${amt} coupon?`))return;
+  const{error}=await sb.rpc('redeem_coupon',{p_amount:amt,p_coins:need});
+  if(error)return toast(error.message);
+  toast(`Claimed ₱${amt} coupon 🎟️`);await load(false);render();
+}
+function startLoad(){lo={amt:LOADS[0],net:NETS[0],phone:prof.phone||''};go('load')}
+function loDraft(){if($('#lop'))lo.phone=$('#lop').value}
+function loadPage(){
+  return phdr('Buy Load')+`<div id=main><div class=box><b>Mobile Number</b><input id=lop type=tel value="${esc(lo.phone)}" placeholder="09XXXXXXXXX">
+<b>Network</b><div class=cc style="margin:6px 0 10px">${NETS.map(n=>`<button class="${lo.net==n?'on':''}" onclick="loDraft();lo.net='${n}';render()">${n}</button>`).join('')}</div>
+<b>Load Amount</b><div class=cc style="margin:6px 0 10px">${LOADS.map(a=>`<button class="${lo.amt==a?'on':''}" onclick="loDraft();lo.amt=${a};render()">₱${a}</button>`).join('')}</div>
+<button class=btn onclick="buyLoad()">Buy Load (${lo.amt?php(lo.amt):'—'})</button></div>
+<div class=box><b>Recent Load History</b>${S.loads.length?S.loads.map(x=>`<div class=tr><div><b>${esc(x.network)} · ${esc(x.phone)}</b><div class=mu>${fdate(x.created_at)}</div></div><b class=pr>${php(x.amount)}</b></div>`).join(''):'<p class=mu style="margin-top:6px">No load purchases yet.</p>'}</div></div>`;
+}
+async function buyLoad(){
+  loDraft();
+  if(!lo.phone.trim()||!lo.net||!lo.amt)return toast('Enter phone number, network, and amount');
+  await once(async()=>{
+    const{error}=await sb.rpc('buy_load',{p_phone:lo.phone.trim(),p_network:lo.net,p_amount:lo.amt});
+    if(error)return toast(error.message);
+    toast('Load sent ✔');await reload();
+  });
+}
+function paylaterPage(){
+  const list=role=='customer'?S.paylater.filter(p=>p.customer_id==me.id):S.paylater;
+  return phdr('XdrgPayLater')+`<div id=main>`+(list.length?list.map(p=>{
+    const paid=Number(p.paid_amount||0),totAmt=Number(p.total_amount||0),pct=totAmt?Math.min(100,Math.round(paid/totAmt*100)):0;
+    return`<div class=box><div class=row><b>Plan #${String(p.id).slice(0,6).toUpperCase()}</b><span class=mu>${esc(p.status)}</span></div><div class=mu style="margin-top:4px">Paid ${php(paid)} of ${php(totAmt)} · ${p.months||1} mo</div><div class=bar><i style="width:${pct}%"></i></div>${role=='customer'&&p.status=='active'?`<button class="btn s" onclick="payInstallment('${p.id}')">Pay Due</button>`:''}</div>`;
+  }).join(''):'<div class=empty>No PayLater plans yet.</div>')+'</div>';
+}
+async function payInstallment(id){
+  const{error}=await sb.rpc('pay_paylater_due',{p_id:id});
+  if(error)return toast(error.message);
+  toast('Payment recorded ✔');await reload();
+}
+
+/* ---------- Returns & Ratings ---------- */
+const retBtn=o=>{
+  if(o.status!='Delivered')return'';
+  const ex=S.returns.find(r=>r.order_id==o.id);
+  if(ex)return`<div class=dt>↩️ Return: <b>${RS[ex.status]||esc(ex.status)}</b> · ${esc(ex.reason)}</div>`;
+  return`<button class="btn o" onclick="retUI('${o.id}')">↩️ Request Return / Refund</button>`;
+};
+function retUI(orderId){
+  const o=S.orders.find(x=>x.id==orderId);if(!o)return;
+  proofBlob=null;
+  mod(`<h3>↩️ Return Request ${oid(o)}</h3>
+<label class=mu>Reason</label><select id=rrs>${RRS.map(r=>`<option>${esc(r)}</option>`).join('')}</select>
+<label class=mu>Details</label><textarea id=rrd rows=3 placeholder="Describe the issue..."></textarea>
+<label class=mu>Photo proof (optional)</label><input type=file accept="image/*" onchange="shrink(this.files[0],b=>proofBlob=b,800)">
+<button class=btn onclick="retSubmit('${orderId}')">Submit Request</button><button class="btn g" onclick="mod()">Cancel</button>`);
+}
+async function retSubmit(orderId){
+  const reason=$('#rrs').value,details=$('#rrd').value.trim();
+  await once(async()=>{
+    let proof_url=null;
+    if(proofBlob)proof_url=await up(proofBlob,'returns');
+    const{error}=await sb.from('return_requests').insert({order_id:orderId,customer_id:me.id,reason,details,proof_url,status:'Pending'});
+    if(error)return toast(error.message);
+    mod();toast('Return request submitted ✔');await reload();
+  });
+}
+function rateUI(orderId,prodId){
+  rt=5;rtO=orderId;rtP=prodId;rtMode='product';
+  const p=S.products.find(x=>x.id==prodId);
+  mod(`<h3>⭐ Rate ${p?esc(p.name):'Product'}</h3><div class=sg id=stars>${[1,2,3,4,5].map(n=>`<span class="${n<=rt?'on':''}" onclick="setRt(${n})">★</span>`).join('')}</div><textarea id=rtb rows=2 placeholder="Write a review (optional)"></textarea><button class=btn onclick="sendRate()">Submit Rating</button><button class="btn g" onclick="mod()">Cancel</button>`);
+}
+function rateRiderUI(orderId){
+  const o=S.orders.find(x=>x.id==orderId);if(!o)return;
+  rt=5;rtO=orderId;rtP=o.courier_email;rtMode='rider';
+  mod(`<h3>🛵 Rate Rider</h3><div class=sg id=stars>${[1,2,3,4,5].map(n=>`<span class="${n<=rt?'on':''}" onclick="setRt(${n})">★</span>`).join('')}</div><textarea id=rtb rows=2 placeholder="Feedback for your rider (optional)"></textarea><button class=btn onclick="sendRate()">Submit Rating</button><button class="btn g" onclick="mod()">Cancel</button>`);
+}
+function setRt(n){
+  rt=n;
+  document.querySelectorAll('#stars span').forEach((s,i)=>s.classList.toggle('on',i<n));
+}
+async function sendRate(){
+  const comment=($('#rtb')&&$('#rtb').value.trim())||'';
+  if(rtMode=='rider'){
+    const{error}=await sb.from('rider_ratings').insert({order_id:rtO,rider_email:rtP,customer_id:me.id,stars:rt,comment});
+    if(error)return toast(error.message);
+    mod();toast('Rider rated ✔');await reload();return;
+  }
+  const{error}=await sb.from('ratings').insert({order_id:rtO,product_id:rtP,customer_id:me.id,stars:rt,comment});
+  if(error)return toast(error.message);
+  mod();toast('Thank you for your rating ✔');await reload();
+}
+
+/* ---------- Staff & Courier views ---------- */
+async function upd(id,patch){
+  const{error}=await sb.from('orders').update(patch).eq('id',id);
+  if(error)return toast(error.message);
+  toast('Updated ✔');await reload();
+}
+function staff(){
+  if(tab=='products'){
+    const list=S.products.filter(p=>stF=='all'||(stF=='flash'&&fl(p))||(stF=='low'&&p.stock<=5));
+    return`<div class=box><div class=row><b>Products (${S.products.length})</b><button class="btn s" onclick="prodUI()">+ Add Product</button></div><div class=chips style="padding:8px 0 0">${[['all','All'],['flash','⚡ Flash'],['low','Low Stock']].map(([k,l])=>`<button class="${stF==k?'on':''}" onclick="stF='${k}';render()">${l}</button>`).join('')}</div></div>`+
+    list.map(p=>`<div class=box><div class=it>${p.image_url?`<img src="${esc(p.image_url)}">`:''}<div style="flex:1"><b>${esc(p.name)}</b><div class=mu>${php(eff(p))} · Stock: ${p.stock}${fl(p)?` · ⚡ -${fl(p).pct}%`:''}</div></div><button class="btn s o" onclick="prodUI('${p.id}')">Edit</button> <button class="btn s g" onclick="prodDel('${p.id}')">Delete</button></div></div>`).join('');
+  }
+  if(tab=='orders'){
+    const list=S.orders.filter(o=>orF=='all'||o.status==orF);
+    return scanBtn()+`<div class=box><div class=chips style="padding:0;flex-wrap:wrap">${[['all','All'],...ST.map(s=>[s,s]),['Cancelled','Cancelled']].map(([k,l])=>`<button class="${orF==k?'on':''}" onclick="orF='${k}';render()">${l}</button>`).join('')}</div></div>`+
+    (list.length?list.map(o=>`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${wbBtn(o)}${trackBtn(o)}${msgBtn(o)}${o.status=='Preparing'?`<button class=btn onclick="upd('${o.id}',{status:'Waiting for Courier'})">Release to Couriers</button>`:''}${!FINAL.includes(o.status)?`<button class="btn g" onclick="cancelOrder('${o.id}')">Cancel Order</button>`:''}</div>`).join(''):'<div class=empty>No orders here.</div>');
+  }
+  if(tab=='returns'){
+    const list=S.returns.filter(r=>retF=='all'||r.status==retF);
+    return`<div class=box><div class=chips style="padding:0">${['all','Pending','Approved','Rejected','Refunded'].map(k=>`<button class="${retF==k?'on':''}" onclick="retF='${k}';render()">${k=='all'?'All':k}</button>`).join('')}</div></div>`+
+    (list.length?list.map(r=>{const o=S.orders.find(x=>x.id==r.order_id);return`<div class=box><div class=row><b>Return ${o?oid(o):'#'+String(r.order_id).slice(0,6)}</b><span>${RS[r.status]||esc(r.status)}</span></div><div class=mu style="margin:4px 0">Reason: ${esc(r.reason)}${r.details?' · '+esc(r.details):''}</div>${r.proof_url?`<img class=pf src="${esc(r.proof_url)}" onclick="viewImg(this.src)">`:''}${r.status=='Pending'?`<div class=row style="margin-top:8px"><button class="btn s" onclick="retDecide('${r.id}','Approved')">Approve</button><button class="btn s g" onclick="retDecide('${r.id}','Rejected')">Reject</button></div>`:''}</div>`).join(''):'<div class=empty>No return requests.</div>');
+  }
+  if(tab=='team'){
+    return`<div class=box><b>Couriers (${S.couriers.length})</b>${S.couriers.map(c=>`<div class=tr><div><b>${esc(c.name)}</b><div class=mu>${esc(c.email)} · ${rAvg(c.email)}</div></div>${role=='owner'?`<button class="btn s g" onclick="delCourier('${c.id}')">Remove</button>`:''}</div>`).join('')||'<p class=mu>No couriers yet.</p>'}${role=='owner'?`<div style="margin-top:10px"><input id=cn placeholder="Courier name"><input id=ce type=email placeholder="Courier email"><button class=btn onclick="addCourier()">+ Add Courier</button></div>`:''}</div>`+
+    (role=='owner'?`<div class=box><b>Admins (${S.admins.length})</b>${S.admins.map(a=>`<div class=tr><div><b>${esc(a.email)}</b></div><button class="btn s g" onclick="delAdmin('${a.id}')">Remove</button></div>`).join('')||'<p class=mu>No admins yet.</p>'}<div style="margin-top:10px"><input id=ae type=email placeholder="Admin email"><button class=btn onclick="addAdmin()">+ Add Admin</button></div></div>`:'');
+  }
+  if(tab=='paylater')return paylaterPage();
+  return profileTab();
+}
+function prodUI(id){
+  const p=id?S.products.find(x=>x.id==id):{};
+  edProd=id||null;pblob=null;
+  mod(`<h3>${id?'Edit':'New'} Product</h3>
+<label class=mu>Name</label><input id=pn value="${esc(p.name||'')}">
+<label class=mu>Price (₱)</label><input id=pp type=number min=0 step=0.01 value="${esc(p.price??'')}">
+<label class=mu>Stock</label><input id=ps type=number min=0 value="${esc(p.stock??10)}">
+<label class=mu>Description</label><textarea id=pd rows=3>${esc(p.description||'')}</textarea>
+<label class=mu>Flash Sale % (0 = off)</label><input id=pfp type=number min=0 max=99 value="${esc(p.flash_percent||0)}">
+<label class=mu>Flash Sale Stock</label><input id=pfs type=number min=0 value="${esc(p.flash_stock||0)}">
+<label class=mu>Flash Sale Hours Left (0 = off)</label><input id=pfh type=number min=0 value="${p.flash_ends?Math.max(1,Math.round((new Date(p.flash_ends)-Date.now())/36e5)):0}">
+<label class=mu>Photo</label><input type=file accept="image/*" onchange="shrink(this.files[0],b=>pblob=b,700)">
+<button class=btn onclick="prodSave()">Save</button><button class="btn g" onclick="mod()">Cancel</button>`);
+}
+async function prodSave(){
+  const name=$('#pn').value.trim(),price=parseFloat($('#pp').value),stock=parseInt($('#ps').value||'0'),description=$('#pd').value.trim();
+  const fp=parseInt($('#pfp').value||'0'),fs=parseInt($('#pfs').value||'0'),fh=parseInt($('#pfh').value||'0');
+  if(!name||!(price>=0))return toast('Enter product name and price');
+  await once(async()=>{
+    let image_url=edProd?(S.products.find(x=>x.id==edProd)||{}).image_url||null:null;
+    if(pblob){const u=await up(pblob,'products');if(!u)return;image_url=u}
+    const row={name,price,stock,description,image_url,flash_percent:fp>0?fp:null,flash_stock:fs>0?fs:null,flash_ends:(fp>0&&fh>0)?new Date(Date.now()+fh*36e5).toISOString():null};
+    const{error}=edProd?await sb.from('products').update(row).eq('id',edProd):await sb.from('products').insert(row);
+    if(error)return toast(error.message);
+    mod();toast('Product saved ✔');await reload();
+  });
+}
+async function prodDel(id){if(!confirm('Delete this product?'))return;const{error}=await sb.from('products').delete().eq('id',id);if(error)return toast(error.message);toast('Deleted');await reload()}
+async function retDecide(id,status){const{error}=await sb.from('return_requests').update({status}).eq('id',id);if(error)return toast(error.message);toast('Return '+status.toLowerCase());await reload()}
+async function addCourier(){
+  const name=$('#cn').value.trim(),email=$('#ce').value.trim().toLowerCase();
+  if(!name||!/^\S+@\S+\.\S+$/.test(email))return toast('Enter courier name and email');
+  const{error}=await sb.from('couriers').insert({name,email});if(error)return toast(error.message);
+  toast('Courier added ✔');await reload();
+}
+async function delCourier(id){if(!confirm('Remove courier?'))return;const{error}=await sb.from('couriers').delete().eq('id',id);if(error)return toast(error.message);toast('Removed');await reload()}
+async function addAdmin(){
+  const email=$('#ae').value.trim().toLowerCase();
+  if(!/^\S+@\S+\.\S+$/.test(email))return toast('Enter valid email');
+  const{error}=await sb.from('admins').insert({email});if(error)return toast(error.message);
+  toast('Admin added ✔');await reload();
+}
+async function delAdmin(id){if(!confirm('Remove admin?'))return;const{error}=await sb.from('admins').delete().eq('id',id);if(error)return toast(error.message);toast('Removed');await reload()}
+
+function cour(){
+  const em=(me.email||'').toLowerCase();
+  const mine=S.orders.filter(o=>(o.courier_email||'').toLowerCase()==em);
+  if(tab=='collect'){
+    const cod=mine.filter(o=>o.status=='Delivered'&&(o.pay_method||'COD')=='COD');
+    const sum=cod.reduce((a,o)=>a+Number(o.total||0),0);
+    return`<div class=box><b>💰 COD Collected</b><div class=pr style="font-size:24px;margin:6px 0">${php(sum)}</div><div class=mu>${cod.length} delivered COD order(s)</div></div>`+
+    cod.map(o=>`<div class=box><div class=row><b>${oid(o)}</b><b class=pr>${php(o.total)}</b></div><div class=mu>${esc(o.customer_name)} · ${fdate(o.created_at)}</div></div>`).join('');
+  }
+  const avail=S.orders.filter(o=>o.status=='Waiting for Courier');
+  return scanBtn()+
+  (shareDenied?`<div class=box><div class=cx>Location permission is blocked</div><button class="btn o" style="margin-top:6px" onclick="shareDenied=false;autoShare()">Retry Location</button></div>`:'')+
+  (avail.length?`<div class=box><b>Available Pickups (${avail.length})</b>${avail.map(o=>`<div class=dt><div class=row><b>${oid(o)}</b><span class=pr>${php(o.total)}</span></div><div>${esc(o.customer_name)} · ${esc(o.address)}</div><button class="btn s" style="margin-top:6px" onclick="acceptOrder('${o.id}')">Accept Delivery</button></div>`).join('')}</div>`:'')+
+  (mine.length?mine.map(o=>{
+    const hold=isBank(o)&&o.status=='Ongoing';
+    return`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${shareBtn(o)}${wbBtn(o)}${msgBtn(o)}
+    ${o.status=='Courier accepted'?`<button class=btn onclick="upd('${o.id}',{status:'Shipping'})">Start Shipping</button>`:''}
+    ${o.status=='Shipping'?`<button class=btn onclick="upd('${o.id}',{status:'Ongoing'})">Out for Delivery (Ongoing)</button>`:''}
+    ${o.status=='Ongoing'&&!hold?`<button class=btn onclick="deliverUI('${o.id}')">Mark as Delivered</button>`:''}
+    ${hold?'<p class=mu style="margin-top:6px">🏦 Paid with XDRG Bank. Go to Profile → Verification Card to complete delivery.</p>':''}</div>`;
+  }).join(''):'<div class=empty>No assigned deliveries yet.</div>');
+}
+async function acceptOrder(id){
+  const{error}=await sb.from('orders').update({status:'Courier accepted',courier_email:me.email,courier_name:prof.name||me.email}).eq('id',id);
+  if(error)return toast(error.message);
+  toast('Delivery accepted ✔');await reload();
+}
+function deliverUI(id){
+  rblob=null;
+  mod(`<h3>📦 Proof of Delivery</h3><p class=mu style="margin:6px 0">Attach a photo of the delivered parcel.</p><input type=file accept="image/*" capture="environment" onchange="shrink(this.files[0],b=>rblob=b,800)"><button class=btn onclick="deliverSave('${id}')">Confirm Delivered</button><button class="btn g" onclick="mod()">Cancel</button>`);
+}
+async function deliverSave(id){
+  await once(async()=>{
+    let proof_url=null;
+    if(rblob){const u=await up(rblob,'proofs');if(!u)return;proof_url=u}
+    const{error}=await sb.from('orders').update({status:'Delivered',proof_url}).eq('id',id);
+    if(error)return toast(error.message);
+    mod();toast('Order delivered ✔');await reload();
+  });
+}
+
+boot();
+</script>
+</body></html>
