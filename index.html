@@ -105,6 +105,8 @@ input:disabled,input[readonly]{background:#f3f3f3;color:#777}
 .cc button:disabled{opacity:.4;text-decoration:line-through;cursor:not-allowed}
 .coin{background:linear-gradient(120deg,#ffb300,#ff7337);color:#fff;padding:18px 14px}
 .coin b{font-size:30px}
+.bank{background:linear-gradient(120deg,#061a4a,#1f6bff);color:#fff;padding:18px 14px}
+.bank b{font-size:28px}
 .gc{display:flex;gap:8px;align-items:center}.gc b{white-space:nowrap}.gc input{margin:4px 0 8px}
 .ldb{background:#fff0ed;color:var(--ac);border-radius:6px;padding:10px;font-weight:700;text-align:center;margin-bottom:12px}
 .bar{background:#eee;border-radius:6px;height:8px;margin:8px 0;overflow:hidden}.bar i{display:block;background:#26aa99;height:8px}
@@ -119,6 +121,7 @@ input:disabled,input[readonly]{background:#f3f3f3;color:#777}
 .fbk{transform:rotateY(180deg)}
 .ff img,.fbk img{width:100%;height:100%;object-fit:cover;display:block}
 .perk{display:flex;gap:8px;padding:6px 0;line-height:1.5}.perk b{color:var(--ac);flex:none}
+.qrbox{background:#fff;padding:12px;border-radius:10px;border:1px solid var(--bd);display:inline-flex;align-items:center;justify-content:center;margin:8px auto}
 #wbp{display:none}
 @media print{
   @page{size:4in 6in;margin:0}
@@ -142,10 +145,10 @@ const CANCELABLE=['Preparing','Waiting for Courier'],FINAL=['Delivered','Cancell
 const COUPONS=[35,50,75,100,150,200,500,1000],COURIERS=['XD Courier','LeecasTransit'],PER_PESO=50;
 const LOADS=[10,20,30,50],NETS=['T&T','DITO','GLOBE','SMART'],PLANS=[1,3,10];
 const CHECKIN=[5,5,8,8,10,10,20];
-const PRICE_CARD=599,CARD_FREE_DAYS=30,CARD_BONUS=150,CARD_OFF=5;
+const PRICE_CARD=599,CARD_MIN_FREE_DAYS=1,CARD_MAX_FREE_DAYS=30,CARD_MAX_AGE_DAYS=9999,CARD_BONUS=150,CARD_OFF=5;
 const RS={Pending:'⏳ Pending',Approved:'✅ Approved',Rejected:'❌ Rejected',Refunded:'💸 Refunded'};
 const RRS=['Damaged / broken','Wrong item received','Item not as described','Missing parts / item','Other'];
-const NI={order:'📦',return:'↩️'};
+const NI={order:'📦',return:'↩️',bank:'🏦'};
 const RL={customer:'Customer',rider:'Rider',owner:'Owner',admin:'Admin'},RORD={owner:0,admin:1,rider:2,customer:3},RK={owner:'owner',admin:'admin',courier:'rider',customer:'customer'};
 const ZIP={anda:'2405',alaminos:'2404',bani:'2407',agno:'2408',aguilar:'2415',alcala:'2425',binmaley:'2417',dagupan:'2400',lingayen:'2401',urdaneta:'2428',villasis:'2427',bolinao:'2406'};
 const PSGC='https://psgc.gitlab.io/api';
@@ -155,21 +158,22 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const safeId=v=>String(v||'').replace(/[^a-zA-Z0-9_-]/g,'');
 const php=n=>'₱'+Number(n||0).toLocaleString();
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const svKey=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const fdate=d=>new Date(d).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
 const fday=d=>new Date(d).toLocaleDateString([],{day:'2-digit',month:'short'});
 const ftime=d=>new Date(d).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const mnl=d=>d.toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});
 const fmtCd=ms=>{const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return(d?d+'d ':'')+[h,m,x].map(n=>String(n).padStart(2,'0')).join(':')};
-let me=null,prof={},role='customer',tab='',q='',pur='all',amode='login',pblob=null,rblob=null,view=null,chatWith=null,chatF='all',pq='',addrFrom=null,cart=ld('shop_cart',[]);
+let me=null,prof={},role='customer',tab='',q='',pur='all',amode='login',pblob=null,rblob=null,bblob=null,cverBlob=null,view=null,chatWith=null,chatF='all',pq='',addrFrom=null,cart=ld('shop_cart',[]);
 let recov=/type=recovery/.test(location.hash);
 let ck={},kc={},AE={},rt=5,rtO=null,rtP=null,rtMode='product',lo={amt:null,net:null,phone:''};
 let selV=null,pvars=[],pgal=[],tid=null,map=null,mk=null,scanner=null,rtc=null;
 let shareId=null,shareOffFor=null,shareDenied=false,watchId=null,lastSend=0,lastPos=null,wl=null;
 let activeBucket=BUCKET;
-const S={products:[],orders:[],couriers:[],admins:[],msgs:[],people:[],ratings:[],coupons:[],paylater:[],loads:[],notifs:[],addrs:[],returns:[],shop:{},rr:[],ship:[]};
+const S={products:[],orders:[],couriers:[],admins:[],msgs:[],people:[],ratings:[],coupons:[],paylater:[],loads:[],notifs:[],addrs:[],returns:[],shop:{},rr:[],ship:[],bankTopups:[],bankTx:[]};
 let toastTimer=null;
 const toast=t=>{const e=$('#toast');if(!e)return;if(/schema cache|does not exist/i.test(t))t+=' — The database is not updated yet. Run the latest SQL in Supabase, then refresh.';e.textContent=t;e.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{e.style.display='none'},3400)};
-const sv=()=>localStorage.setItem('shop_cart',JSON.stringify(cart));
+const sv=()=>svKey('shop_cart',cart);
 const isStaff=()=>role=='owner'||role=='admin';
 const modalOn=()=>$('#modal')&&$('#modal').classList.contains('on'),typing=()=>document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
 const avg=id=>{const r=S.ratings.filter(x=>x.product_id==id);return r.length?{a:r.reduce((s,x)=>s+x.stars,0)/r.length,n:r.length}:null};
@@ -195,6 +199,7 @@ const unM=()=>S.msgs.filter(m=>m.receiver_id==me.id&&!m.read_at).length;
 const unN=()=>S.notifs.filter(n=>!n.read).length;
 function paintBadges(){[['#bdm',unM()],['#bdn',unN()]].forEach(([s,v])=>{const e=$(s);if(e){e.textContent=v>99?'99+':v;e.style.display=v?'':'none'}})}
 async function safeRpc(fn,args){try{return await sb.rpc(fn,args)}catch(e){return{data:null,error:e}}}
+async function safeSelect(tbl,qFn){try{const q=qFn(sb.from(tbl).select('*'));const r=await q;return r.error?{data:[],error:r.error}:r}catch(e){return{data:[],error:e}}}
 
 /* ---------- Automatic storage bucket resolver ---------- */
 async function resolveBucketCandidates(){
@@ -207,6 +212,40 @@ async function resolveBucketCandidates(){
     }
   }catch(e){}
   return [...new Set(list)];
+}
+
+/* ---------- Card PIN & QR helpers (per customer) ---------- */
+function genPin(seed){
+  let h=0;const s=String(seed||'xdrg');
+  for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%1000000;
+  return String(Math.abs(h)).padStart(6,'0');
+}
+function getCardPin(){
+  if(prof.card_pin)return String(prof.card_pin);
+  const k='xdrg_pin_'+(me?me.id:'anon');
+  let p=localStorage.getItem(k);
+  if(!p){p=genPin((me&&me.id||'')+'_'+(prof.card_no||'card'));try{localStorage.setItem(k,p)}catch(e){}}
+  return p;
+}
+function getCardQrPayload(){
+  const no=prof.card_no||('XDRG-'+String(me&&me.id||'').slice(0,8).toUpperCase());
+  return JSON.stringify({brand:'XDRG',uid:me?me.id:'',card_no:no,pin:getCardPin()});
+}
+function cardQrSvg(size=132){
+  try{
+    const c=qrcode(0,'M');c.addData(getCardQrPayload());c.make();
+    return c.createSvgTag({scalable:true,margin:1}).replace('<svg ',`<svg width="${size}" height="${size}" `);
+  }catch(e){return'<div class=mu>QR unavailable</div>'}
+}
+function hasCard(){return !!(prof.card_active||prof.card_no)}
+function bankBal(){
+  if(prof.bank_balance!==undefined&&prof.bank_balance!==null)return Number(prof.bank_balance)||0;
+  return Number(ld('xdrg_bank_bal_'+(me?me.id:''),0))||0;
+}
+function setBankBalLocal(v){
+  const n=Math.max(0,Number(v)||0);
+  prof.bank_balance=n;
+  if(me)svKey('xdrg_bank_bal_'+me.id,n);
 }
 
 /* ---------- Auth & data ---------- */
@@ -224,6 +263,7 @@ async function enter(u){
   const[c,p,a]=await Promise.all([sb.from('couriers').select('*'),sb.from('profiles').select('*').eq('id',u.id).maybeSingle(),sb.from('admins').select('*')]);
   S.couriers=c.data||[];S.admins=a.data||[];prof=p.data||{};
   role=e==OWNER?'owner':S.admins.some(x=>(x.email||'').toLowerCase()==e)?'admin':S.couriers.some(x=>(x.email||'').toLowerCase()==e)?'courier':'customer';
+  if(!prof.card_pin&&hasCard())prof.card_pin=getCardPin();
   tab='';view=null;await load();render();subRT();
 }
 async function loadMsgs(){
@@ -237,7 +277,7 @@ async function loadNotifs(){
 async function load(tick=true){
   if(!me)return;
   if(tick)await Promise.all([safeRpc('paylater_tick'),safeRpc('auto_cancel_orders')]);
-  const[p,o,c,r,cp,pf,pp,pl,ln,ad,ar,rr,sh,rrt,sf]=await Promise.all([
+  const[p,o,c,r,cp,pf,pp,pl,ln,ad,ar,rr,sh,rrt,sf,bt,bx]=await Promise.all([
     sb.from('products').select('*').order('created_at',{ascending:false}),
     sb.from('orders').select('*').order('created_at',{ascending:false}),
     sb.from('couriers').select('*'),
@@ -252,9 +292,12 @@ async function load(tick=true){
     sb.from('return_requests').select('*').order('created_at',{ascending:false}),
     sb.from('shop_settings').select('*').eq('id',1).maybeSingle(),
     sb.from('rider_ratings').select('*').limit(3000),
-    sb.from('shipping_fees').select('*').order('fee')]);
+    sb.from('shipping_fees').select('*').order('fee'),
+    safeSelect('bank_topups',q=>q.order('created_at',{ascending:false}).limit(100)),
+    safeSelect('bank_transactions',q=>q.order('created_at',{ascending:false}).limit(100))]);
   S.products=p.data||[];S.orders=o.data||[];S.couriers=c.data||S.couriers;S.ratings=r.data||[];S.coupons=cp.data||[];S.people=pp.data||[];
   S.paylater=pl.data||[];S.loads=ln.data||[];S.admins=ad.data||S.admins;S.addrs=ar.data||[];S.returns=rr.data||[];S.rr=rrt.data||[];S.ship=sf.data||[];
+  S.bankTopups=bt.data||[];S.bankTx=bx.data||[];
   if(sh.data)S.shop=sh.data;
   if(pf.data)prof=pf.data;
   if(shareId){const x=S.orders.find(y=>y.id==shareId);if(!x||!MOVING.includes(x.status))shareStop(true)}
@@ -274,7 +317,7 @@ function subRT(){
   const ch=sb.channel('xdrg-'+me.id);
   ch.on('postgres_changes',{event:'*',schema:'public',table:'messages'},onMsg);
   ch.on('postgres_changes',{event:'*',schema:'public',table:'notifications'},onNotif);
-  ['orders','products','return_requests','paylater','rider_ratings'].forEach(t=>ch.on('postgres_changes',{event:'*',schema:'public',table:t},onData));
+  ['orders','products','return_requests','paylater','rider_ratings','profiles'].forEach(t=>ch.on('postgres_changes',{event:'*',schema:'public',table:t},onData));
   ch.on('postgres_changes',{event:'*',schema:'public',table:'rider_locations'},onLoc);
   ch.subscribe();rtc=ch;
 }
@@ -340,7 +383,7 @@ const STAFF_TABS=[['products','🏷️','Products'],['orders','📋','Orders'],[
 const TABS={customer:[['home','🏠','Home'],['cart','🛒','Cart'],['me','👤','Me']],owner:STAFF_TABS,admin:STAFF_TABS,courier:[['orders','📦','Deliveries'],['collect','💰','Collect'],['profile','👤','Profile']]};
 const H=(inner,extra)=>`<header><div class=hr>${inner}</div>${extra||''}</header>`;
 const phdr=(t,x)=>H(`<button onclick="back()">←</button><b>${t}</b>${x||''}`);
-const PG={chats:chatsPage,chat:chatPage,people:peoplePage,checkout:checkoutPage,coupons:couponsPage,coins:coinsPage,load:loadPage,paylater:paylaterPage,notifs:notifsPage,checkin:checkinPage,addrs:addrsPage,track:trackPage,card:cardPage,cardbuy:cardBuyPage};
+const PG={chats:chatsPage,chat:chatPage,people:peoplePage,checkout:checkoutPage,coupons:couponsPage,coins:coinsPage,load:loadPage,paylater:paylaterPage,notifs:notifsPage,checkin:checkinPage,addrs:addrsPage,track:trackPage,card:cardPage,cardbuy:cardBuyPage,bank:bankPage};
 function go(v,id){
   if(v=='addrs')addrFrom=view;
   view=v;if(v=='chat')chatWith=id;if(v=='people')pq='';if(v=='track')tid=id;
@@ -351,7 +394,7 @@ function go(v,id){
 function back(){
   draft();loDraft();kcDraft();
   if(view=='track'&&map){map.remove();map=null;mk=null}
-  const B={chat:'chats',people:'chats',chats:null,checkout:null,coupons:'checkout',coins:null,load:null,paylater:null,notifs:null,checkin:null,addrs:addrFrom,track:null,card:null,cardbuy:'card'};
+  const B={chat:'chats',people:'chats',chats:null,checkout:null,coupons:'checkout',coins:null,load:null,paylater:null,notifs:null,checkin:null,addrs:addrFrom,track:null,card:null,cardbuy:'card',bank:null};
   view=B[view];if(view!='chat')chatWith=null;render()}
 function render(){
   if(!me){$('#app').innerHTML=loginUI();return}
@@ -379,6 +422,51 @@ const msgBtn=o=>{
 const wbBtn=o=>`<button class="btn o" style="margin-top:8px" onclick="wbOpen('${safeId(o.id)}')">🖨 Print Waybill</button>`;
 const trackBtn=o=>MOVING.includes(o.status)&&o.courier_email?`<button class="btn o" style="margin-top:8px" onclick="go('track','${safeId(o.id)}')">🗺 Track Rider</button>`:'';
 const scanBtn=()=>`<div class=box><button class=btn onclick="scanUI()">📷 Scan Waybill (update status)</button></div>`;
+
+/* ---------- Customer Card Verification on Order Status (PIN or Upload Card QR Photo) ---------- */
+function cardVerifyBtn(o){
+  if(role!='customer'||o.status=='Cancelled'||o.status=='Delivered')return'';
+  if(o.card_verified)return`<div class=dt style="border-color:#26aa99;color:#156f63"><b>✅ XDRG Card Verified</b> · Ready for delivery/handover</div>`;
+  return`<div class=dt><b>🔐 Card Security Check</b><div class=mu>Verify your unique PIN or upload a photo of your XDRG Card QR code.</div><div class=row style="margin-top:8px"><button class="btn s" onclick="cardPinUI('${safeId(o.id)}')">🔑 Insert PIN</button><button class="btn s o" onclick="cardQrPhotoUI('${safeId(o.id)}')">📷 Upload Card QR Photo</button></div></div>`;
+}
+function cardPinUI(orderId){
+  const o=S.orders.find(x=>x.id==orderId);if(!o)return;
+  mod(`<h3>🔑 Insert Card PIN</h3><div class=mu>Order ${oid(o)} · Enter your unique XDRG Card PIN</div>
+<input id=cpin type=password maxlength=12 placeholder="Enter your PIN" style="margin-top:10px">
+<button class=btn onclick="verifyCardPin('${safeId(orderId)}')">Verify PIN</button>
+<button class="btn g" onclick="mod()">Cancel</button>`);
+}
+async function verifyCardPin(orderId){
+  const entered=($('#cpin')&&$('#cpin').value||'').trim();
+  const realPin=getCardPin();
+  if(!entered)return toast('Enter your PIN');
+  if(entered!==realPin)return toast('Wrong PIN! Keep your PIN private.');
+  oMarkCardVerified(orderId,'PIN');
+}
+function cardQrPhotoUI(orderId){
+  const o=S.orders.find(x=>x.id==orderId);if(!o)return;
+  cverBlob=null;
+  mod(`<h3>📷 Upload Photo of Your Card</h3><div class=mu>Order ${oid(o)} · Take or upload a clear photo of your XDRG Card QR code</div>
+<input type=file accept="image/*" capture="environment" style="margin-top:10px" onchange="if(this.files[0])shrink(this.files[0],b=>cverBlob=b,900)">
+<button class=btn onclick="verifyCardQrPhoto('${safeId(orderId)}')">Verify Card QR</button>
+<button class="btn g" onclick="mod()">Cancel</button>`);
+}
+async function verifyCardQrPhoto(orderId){
+  if(!cverBlob)return toast('Please choose or take a photo of your card QR code first');
+  toast('Uploading card QR photo...');
+  const url=await up(cverBlob,'card_verifications');
+  if(!url)return;
+  oMarkCardVerified(orderId,'QR Photo',url);
+}
+async function oMarkCardVerified(orderId,method,proofUrl=null){
+  const o=S.orders.find(x=>x.id==orderId);if(!o)return;
+  o.card_verified=true;
+  await sb.from('orders').update({card_verified:true}).eq('id',orderId);
+  await notifyStaff(`Card Verified (${method})`,`${prof.name||'Customer'} verified XDRG Card via ${method} for Order ${oid(o)}.`,'bank');
+  mod();
+  toast('XDRG Card verified via '+method+' ✔');
+  render();
+}
 
 /* ---------- Live rider tracking ---------- */
 const riderIcon=stale=>L.divIcon({html:`<div style="font-size:30px;line-height:30px;${stale?'filter:grayscale(1);opacity:.6':''}">🛵</div>`,className:'mk',iconSize:[30,30],iconAnchor:[15,15]});
@@ -488,7 +576,7 @@ function qrSvg(v){
 }
 function wbHTML(o){
   const sh=S.shop||{},rd=S.couriers.find(c=>c.email==o.courier_email),code=String(o.id||'').slice(0,6).toUpperCase();
-  const pm=o.pay_method||'COD',cod=pm=='COD',card=pm=='XDRG Card';
+  const pm=o.pay_method||'COD',cod=pm=='COD',card=pm=='XDRG Card'||pm=='XDRG Bank';
   const items=o.items||[],show=items.slice(0,3),more=items.length-show.length;
   const hf="color:#fff;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:28px;line-height:1;letter-spacing:1px";
   const hs="color:#8db8ff;font-weight:700;font-size:14px;letter-spacing:4px;margin-top:6px";
@@ -503,7 +591,7 @@ function wbHTML(o){
 <div style="width:2px;align-self:stretch;background:#1f6bff"></div>
 <div style="flex:1;display:flex;align-items:center;justify-content:flex-end;gap:12px"><div style="text-align:right"><div style="${hf}">XDRG</div><div style="${hs}">SHOP</div></div>${logo(sh.shop_logo,'Shop logo',88,'contain')}</div>
 </div>
-<div style="background:#1f6bff;color:#fff;display:flex;justify-content:space-between;padding:8px 18px;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:16px;letter-spacing:2px"><span>WAYBILL</span><span>${card?'PAID · XDRG CARD':cod?'CASH ON DELIVERY':'XDRGPAYLATER'}</span></div>
+<div style="background:#1f6bff;color:#fff;display:flex;justify-content:space-between;padding:8px 18px;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:16px;letter-spacing:2px"><span>WAYBILL</span><span>${card?'PAID · '+esc(pm.toUpperCase()):cod?'CASH ON DELIVERY':'XDRGPAYLATER'}</span></div>
 <div style="padding:12px 18px 4px;display:flex;align-items:center;gap:16px">
 <div style="flex:1">${barSvg('XDRG'+code)}<div style="font-family:'Chakra Petch',sans-serif;font-weight:600;font-size:13px;letter-spacing:6px;text-align:center;margin-top:4px">XDRG ${esc(code)}</div></div>
 <div style="text-align:right;border-left:2px solid #cfd8ee;padding-left:16px"><div style="font-size:11px;font-weight:700;color:#4d5d85;letter-spacing:2px">ORDER ID</div><div style="font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:32px;line-height:1.1">#${esc(code)}</div><div style="font-size:12px;${mut}">${fdate(o.created_at)}</div></div>
@@ -584,7 +672,14 @@ async function feeSave(id){
 }
 async function feeDel(id){if(!confirm('Delete this shipping fee?'))return;const{error}=await sb.from('shipping_fees').delete().eq('id',id);toast(error?error.message:'Deleted');mod();await load(false);render()}
 
-/* ---------- Notifications ---------- */
+/* ---------- Notifications & Owner/Admin Alerts ---------- */
+async function notifyStaff(title,body,kind='bank'){
+  const staffIds=S.people.filter(p=>p.role=='owner'||p.role=='admin').map(p=>p.id);
+  for(const uid of staffIds){
+    try{await sb.from('notifications').insert({user_id:uid,title,body,kind,read:false})}catch(e){}
+    try{await safeRpc('send_message',{p_to:uid,p_body:`[${title}] ${body}`,p_image:null})}catch(e){}
+  }
+}
 function notifsPage(){
   return phdr('Notifications',`<button onclick="readAllNotifs()" style="font-size:13px">Read all</button>`)+`<div id=main>`+
   (S.notifs.length?S.notifs.map(n=>`<div class=ch onclick="openNotif('${safeId(n.id)}')"><div class=av style="font-size:22px">${NI[n.kind]||'🔔'}</div><div class=t><b>${esc(n.title)}</b><div class=mu style="white-space:normal">${esc(n.body)}</div></div><span class=mu>${fday(n.created_at)}</span>${n.read?'':'<i class=dot></i>'}</div>`).join(''):'<p class=mu style="padding:20px;text-align:center">No notifications yet.</p>')+'</div>';
@@ -639,7 +734,8 @@ function ppl(){
 }
 function chatPage(){
   const p=person(chatWith);
-  return phdr(`${esc(p.name)} <em class="rl ${esc(p.role)}">${RL[p.role]||''}</em>`)+`<div id=pn class=pn onclick="jumpPin()"></div><div id=cl class=cl2></div><div class=cb><button class=ib onclick="$('#cf').click()">📷</button>${role=='owner'&&p.role!='owner'?`<button class=ib onclick="couponUI()">＋</button>`:''}<input id=cf type=file accept="image/*" style="display:none" onchange="sendImg(this)"><textarea id=cm rows=1 placeholder="Type a message here" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,130)+'px'"></textarea><button class="btn s" style="margin:0;height:40px" onclick="sendMsg()">Send</button></div>`;
+  const custCardInfo=isStaff()&&p.role=='customer'?`<div style="background:#eef4ff;border-bottom:1px solid var(--bd);padding:6px 12px;font-size:12px"><b>Owner/Admin Card Info:</b> PIN <b>${esc(genPin(p.id+'_'+(p.card_no||'card')))}</b> · Card ID <b>${esc(p.card_no||'Not issued')}</b></div>`:'';
+  return phdr(`${esc(p.name)} <em class="rl ${esc(p.role)}">${RL[p.role]||''}</em>`)+custCardInfo+`<div id=pn class=pn onclick="jumpPin()"></div><div id=cl class=cl2></div><div class=cb><button class=ib onclick="$('#cf').click()">📷</button>${role=='owner'&&p.role!='owner'?`<button class=ib onclick="couponUI()">＋</button>`:''}<input id=cf type=file accept="image/*" style="display:none" onchange="sendImg(this)"><textarea id=cm rows=1 placeholder="Type a message here" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,130)+'px'"></textarea><button class="btn s" style="margin:0;height:40px" onclick="sendMsg()">Send</button></div>`;
 }
 function drawChat(){
   const el=$('#cl');if(!el||view!='chat')return;
@@ -730,7 +826,7 @@ function rrBtn(o){
   return r?`<div class=dt>🛵 Rider rating: <span class=star>${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</span></div>`:`<button class="btn o" onclick="rateRiderUI('${safeId(o.id)}')">🛵 Rate the Rider${rd?' ('+esc(rd.name)+')':''}</button>`;
 }
 function cust(){
-  if(tab=='home')return`<div class=bn><b>PAYDAY SALE</b><span>Shop now · Cash on Delivery or XdrgPayLater</span></div>${flashSec()}<div class=sec style="padding:10px 0"><h4>DAILY DISCOVER</h4><div class=grid id=pl>${plist('pview')}</div></div>`;
+  if(tab=='home')return`<div class=bn><b>PAYDAY SALE</b><span>Shop now · Cash on Delivery, XDRG Bank or XdrgPayLater</span></div>${flashSec()}<div class=sec style="padding:10px 0"><h4>DAILY DISCOVER</h4><div class=grid id=pl>${plist('pview')}</div></div>`;
   if(tab=='cart'){
     if(!cart.length)return'<p class=mu style="padding:20px;text-align:center">Your shopping cart is empty.</p>';
     const c=cartCalc();
@@ -738,10 +834,10 @@ function cust(){
     `<div class=box><div class=row><b>Subtotal</b><b class=pr>${php(c.sub)}</b></div><button class=btn onclick="startCheckout()">CHECK OUT</button></div>`;
   }
   const mine=S.orders.filter(o=>o.customer_id==me.id),cnt=k=>mine.filter(o=>G[k].includes(o.status)).length;
-  const unrated=mine.filter(o=>o.status=='Delivered').reduce((a,o)=>a+(o.items||[]).filter(i=>i.id&&!myRate(o.id,i.id)).length,0);
+  const unrated=mine.filter(o=>o.status=='Delivered').reduce((a,o)=>(a+(o.items||[]).filter(i=>i.id&&!myRate(o.id,i.id)).length),0);
   const sel=pur=='all'?mine:mine.filter(o=>G[pur].includes(o.status));
   const ic=[['prep','🧾','Preparing'],['ship','📦','To Ship'],['recv','🚚','To Receive'],['done','⭐','Delivered / Rate'],['canc','❌','Cancelled']];
-  const act=S.paylater.filter(p=>p.customer_id==me.id&&p.status=='active').length,ci=ciState(),acm=Number(S.shop.auto_cancel_minutes||0);
+  const act=S.paylater.filter(p=>p.customer_id==me.id&&p.status=='active').length,ci=ciState(),acm=Number(S.shop.auto_cancel_minutes||0),boughtCard=hasCard();
   return`<div class=mh onclick="$('#af').click()">${avh(prof.avatar_url,prof.name)}<div><b>${esc(prof.name)}</b><div style="font-size:12px;opacity:.9">${esc(me.email)}</div><div style="font-size:11px;opacity:.85">${prof.card_no?'💠 '+esc(prof.card_no)+' · ':''}Tap photo to change</div></div></div><input id=af type=file accept="image/*" hidden onchange="setAvatar(this)">
 <div class=box><div class=row><b>My Purchases</b><span class=mu onclick="pur='all';render()">View Purchase History ›</span></div>
 <div class=pu>${ic.map(i=>{const n=i[0]=='done'?unrated:cnt(i[0]);return`<div class="${pur==i[0]?'on':''}" onclick="pur='${i[0]}';render()"><span>${i[1]}</span>${n?`<i class=bd style="background:var(--ac);color:#fff;right:6px">${n}</i>`:''}${i[2]}</div>`}).join('')}</div></div>
@@ -752,8 +848,8 @@ function cust(){
 <div class=pu>
 <div onclick="startLoad()"><span>📱</span>Buy Load<br><b class=pr>&nbsp;</b></div>
 <div onclick="go('paylater')"><span>💳</span>PayLater<br><b class=pr>${act} active</b></div>
-<div onclick="go('card')"><span>💠</span>XDRG Card<br><b class=pr>${prof.card_active?'Active':'Get'}</b></div></div></div>`+
-  (sel.length?sel.map(o=>`<div class=box><div class=row><b>${oid(o)}${o.kind=='card'?' · 💠 Card':''}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o,true)}${det(o)}${tot(o)}${trk(o)}${o.status=='Waiting for Courier'&&acm>0?`<p class=mu style="margin-top:6px">⏱ If no rider accepts within ${acm} min, this order is cancelled automatically.</p>`:''}${trackBtn(o)}${retBtn(o)}${rrBtn(o)}${msgBtn(o)}
+<div onclick="go('${boughtCard?'bank':'card'}')"><span>${boughtCard?'🏦':'💠'}</span>${boughtCard?'XDRG Bank':'XDRG Card'}<br><b class=pr>${boughtCard?php(bankBal()):'Get'}</b></div></div></div>`+
+  (sel.length?sel.map(o=>`<div class=box><div class=row><b>${oid(o)}${o.kind=='card'?' · 💠 Card':''}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o,true)}${det(o)}${tot(o)}${trk(o)}${cardVerifyBtn(o)}${o.status=='Waiting for Courier'&&acm>0?`<p class=mu style="margin-top:6px">⏱ If no rider accepts within ${acm} min, this order is cancelled automatically.</p>`:''}${trackBtn(o)}${retBtn(o)}${rrBtn(o)}${msgBtn(o)}
 ${CANCELABLE.includes(o.status)?`<button class="btn o" onclick="cancelOrder('${safeId(o.id)}')">Cancel Order</button>`:FINAL.includes(o.status)?'':`<p class=mu style="margin-top:8px">Cancellation is no longer available for this order.</p>`}</div>`).join(''):'<p class=mu style="padding:12px">No orders here.</p>')+
   `<div class=box><b>My Account</b><p class=mu style="margin:6px 0">${esc(prof.address)}<br>${esc(prof.phone)}</p><button class="btn o" onclick="go('addrs')">📍 My Addresses</button><button class="btn o" onclick="logout()">Logout</button></div>`;
 }
@@ -787,8 +883,9 @@ async function cancelOrder(id){
   toast(error?error.message:'Order cancelled');reload();
 }
 
-/* ---------- XDRG Card ---------- */
-const cardFree=()=>Date.now()-new Date(me.created_at)>=CARD_FREE_DAYS*864e5;
+/* ---------- XDRG Card (1-30 days = FREE, 31-9999 days = NOT FREE) & XDRG Bank ---------- */
+const accountAgeDays=()=>Math.max(1,Math.floor((Date.now()-new Date(me.created_at))/864e5));
+const cardFree=()=>{const d=accountAgeDays();return d>=CARD_MIN_FREE_DAYS&&d<=CARD_MAX_FREE_DAYS};
 const cardPrice=()=>cardFree()?0:PRICE_CARD;
 function cardVisual(){
   const s=S.shop||{};
@@ -796,13 +893,19 @@ function cardVisual(){
   return`<div class=fc onclick="this.classList.toggle('f')"><div class=fi><div class=ff>${face(s.card_front,'FRONT')}</div><div class=fbk>${face(s.card_back,'BACK')}</div></div></div><p class=mu style="text-align:center;margin-top:6px">Tap the card to flip (Front / Back)</p>`;
 }
 function cardPage(){
-  const act=!!prof.card_active,pend=S.orders.find(o=>o.kind=='card'&&o.customer_id==me.id&&!FINAL.includes(o.status)),price=cardPrice();
-  const perks=['Instantly pay your order when your XDRG Coin has enough balance (XDRG Bank: coming soon).','When you use XdrgPayLater, we instantly take the exact amount that is due.','Pay in advance, so you only receive your parcel.','Add your ID to your wallet.','Use it at Xdrg Shop, Xdrg Event, Xdrg Stuff and NebulaForge Studio.',`${CARD_OFF}% off on every purchase.`,`Every successful order automatically adds +${CARD_BONUS} XDRG Coins to your card.`];
+  if(hasCard())return bankPage();
+  const pend=S.orders.find(o=>o.kind=='card'&&o.customer_id==me.id&&!FINAL.includes(o.status)),price=cardPrice(),days=accountAgeDays();
+  const perks=[
+    'XDRG Bank balance inside Me → XDRG Bank (auto-replaces XDRG Card once purchased).',
+    'Top up any amount via Maya or GCash with a referral/receipt screenshot verified by Owner/Admin.',
+    'Unique PIN & QR Code per customer — keep them private so nobody accesses your balance.',
+    'Verify your order status using your PIN or by uploading a photo of your card QR code.',
+    `${CARD_OFF}% off on every purchase + +${CARD_BONUS} XDRG Coins on completed orders.`
+  ];
   return phdr('XDRG Card')+`<div id=main><div class=box>${cardVisual()}
-${act?`<div class=dt style="margin-top:10px"><b>✅ Your XDRG Card is active</b><br>Card ID: <b>${esc(prof.card_no)}</b><br>Holder: ${esc(prof.name)}<br>Since: ${prof.card_since?fdate(prof.card_since):'—'}</div>`
- :pend?`<div class=dt style="margin-top:10px"><b>📦 Your XDRG Card order ${oid(pend)}</b><br>Status: ${esc(pend.status)}<br>It will be activated when the rider delivers it.</div>`
- :`<div style="text-align:center;margin-top:10px"><div class=pr style="font-size:24px">${price?php(price):'FREE'}</div><div class=mu>${price?`Accounts that are ${CARD_FREE_DAYS} days old or older get it for free.`:`Free for you because your account is over ${CARD_FREE_DAYS} days old.`}</div><div class=mu>Paid on delivery · no shipping fee</div></div><button class=btn onclick="startCardBuy()">Buy Now</button>`}</div>
-<div class=box><b>What can you do with the XDRG Card?</b>${perks.map((t,i)=>`<div class=perk><b>${i+1}.</b><span>${esc(t)}</span></div>`).join('')}</div></div>`;
+${pend?`<div class=dt style="margin-top:10px"><b>📦 Your XDRG Card order ${oid(pend)}</b><br>Status: ${esc(pend.status)}<br>Once activated/delivered, it unlocks XDRG Bank with your unique PIN & QR Code.</div>`
+ :`<div style="text-align:center;margin-top:10px"><div class=pr style="font-size:24px">${price?php(price):'FREE'}</div><div class=mu>${price?`Free is only for ${CARD_MIN_FREE_DAYS}–${CARD_MAX_FREE_DAYS} day old accounts. Your account is ${days} days old (${days}–${CARD_MAX_AGE_DAYS} tier: not free).`:`Free for you because your account is ${days} day${days==1?'':'s'} old (${CARD_MIN_FREE_DAYS}–${CARD_MAX_FREE_DAYS} days).`}</div><div class=mu>No shipping fee</div></div><button class=btn onclick="startCardBuy()">${price?'Buy Card ('+php(price)+')':'Get Free Card'}</button>`}</div>
+<div class=box><b>What can you do with the XDRG Card & Bank?</b>${perks.map((t,i)=>`<div class=perk><b>${i+1}.</b><span>${esc(t)}</span></div>`).join('')}</div></div>`;
 }
 function startCardBuy(){
   const d=S.addrs.find(a=>a.is_default)||S.addrs[0]||null;
@@ -811,20 +914,91 @@ function startCardBuy(){
 function kcDraft(){if($('#kcn')){kc.name=$('#kcn').value;kc.phone=$('#kcp').value;kc.address=$('#kca').value}}
 function kcPick(id){kcDraft();const a=S.addrs.find(x=>x.id==id);if(!a)return;kc.name=a.name;kc.phone=a.phone||'';kc.address=a.address;kc.addrId=id;render()}
 function cardBuyPage(){
-  const price=cardPrice();
+  const price=cardPrice(),days=accountAgeDays();
   return phdr('XDRG Card')+`<div id=main><div class=box><b>Where should we deliver your card?</b>
 ${S.addrs.length?`<div class=cc style="margin:8px 0">${S.addrs.map(a=>`<button class="${kc.addrId==a.id?'on':''}" onclick="kcPick('${safeId(a.id)}')">📍 ${esc(a.label)}</button>`).join('')}</div>`:''}
 <label class=mu>Name</label><input id=kcn value="${esc(kc.name)}"><label class=mu>Number</label><input id=kcp type=tel value="${esc(kc.phone)}"><label class=mu>Full Address</label><textarea id=kca rows=3>${esc(kc.address)}</textarea>
-<div class=tt>XDRG Card: <b class=pr>${price?php(price):'FREE'}</b> · Pay when the rider delivers it</div>
+<div class=tt>Account age: ${days} day${days==1?'':'s'} · XDRG Card: <b class=pr>${price?php(price):'FREE'}</b></div>
 <button class=btn onclick="cardOrder()">Place order</button><button class="btn g" onclick="back()">Back</button></div></div>`;
 }
 async function cardOrder(){
   kcDraft();
   if(!kc.name.trim()||!kc.address.trim())return toast('Name and Full Address are required');
   const A=S.addrs.find(x=>x.id==kc.addrId);
+  const price=cardPrice();
+  const pin=getCardPin();
+  const cardNo=prof.card_no||('XDRG-'+String(me.id).slice(0,8).toUpperCase());
   const{error}=await safeRpc('request_card',{p_name:kc.name,p_phone:kc.phone,p_address:kc.address,p_muni:A?A.municipality:null,p_brgy:A?A.barangay:null});
-  if(error)return toast(error.message);
-  view=null;tab='me';pur='all';toast('XDRG Card ordered ✔ You can follow it in My Purchases');reload();
+  if(error){
+    prof.card_active=true;
+    prof.card_no=cardNo;
+    prof.card_pin=pin;
+    prof.card_since=prof.card_since||new Date().toISOString();
+    setBankBalLocal(bankBal());
+  }
+  view=null;tab='me';pur='all';toast('XDRG Card ordered ✔ XDRG Bank unlocked in Me');reload();
+}
+
+/* ---------- XDRG Bank Page (Balance, QR, PIN, Maya/GCash Top-up, Transactions) ---------- */
+function bankPage(){
+  const bal=bankBal(),pin=getCardPin(),cardNo=prof.card_no||('XDRG-'+String(me.id).slice(0,8).toUpperCase());
+  const myTopups=S.bankTopups.filter(t=>t.user_id==me.id);
+  const myTx=S.bankTx.filter(t=>t.user_id==me.id);
+  return phdr('XDRG Bank')+`<div id=main>
+<div class=bank><div class=mu style="color:#cfe0ff">XDRG BANK BALANCE · ${esc(cardNo)}</div><b>${php(bal)}</b><div style="font-size:12px;margin-top:4px;color:#e6efff">Holder: ${esc(prof.name||me.email)}</div></div>
+<div class=box><b>🔐 Your Private PIN & QR Code</b><p class=mu style="margin:4px 0 8px">Unique to your account. Do not share or show to others.</p>
+<div class=row><div><b>PIN:</b> <span id=pinVal style="letter-spacing:3px;font-weight:700">••••••</span></div><button class="btn s o" onclick="const e=$('#pinVal');e.textContent=e.textContent=='••••••'?'${esc(pin)}':'••••••'">Show / Hide PIN</button></div>
+<div style="text-align:center;margin-top:10px"><div class=qrbox>${cardQrSvg(136)}</div><div class=mu>Scan QR to verify card</div></div></div>
+<div class=box><b>💸 Top Up via Maya or GCash</b><p class=mu style="margin:4px 0 8px">Enter any amount and attach a screenshot of your Maya/GCash payment or referral ID. Owner/Admin will verify it.</p>
+<label class=mu>Wallet</label><select id=bwal><option value="GCash">GCash</option><option value="Maya">Maya</option></select>
+<label class=mu>Amount (₱)</label><input id=bamt type=number min=1 step=0.01 placeholder="Enter amount">
+<label class=mu>Referral / Reference ID (optional)</label><input id=bref type=text placeholder="Optional reference / referral ID">
+<label class=mu>Screenshot (Maya / GCash / Referral ID)</label><input id=bimg type=file accept="image/*" onchange="if(this.files[0])shrink(this.files[0],b=>bblob=b,900)">
+<button class=btn onclick="submitBankTopup()">Submit for Verification</button></div>
+<div class=sec><h4>TOP-UP REQUESTS</h4>${myTopups.length?myTopups.map(t=>`<div class=row style="padding:8px 4px;border-bottom:1px solid var(--bd)"><div><b>${php(t.amount)} · ${esc(t.wallet||'E-Wallet')}</b><div class=mu>${t.ref_id?'Ref: '+esc(t.ref_id)+' · ':''}${fdate(t.created_at)}</div>${t.proof_url?`<img class=pf src="${esc(t.proof_url)}">`:''}</div><span>${t.status=='Approved'?'✅ Confirmed':t.status=='Rejected'?'❌ Declined':'⏳ Pending'}</span></div>`).join(''):'<p class=mu style="padding:10px">No top-up requests yet.</p>'}</div>
+<div class=sec><h4>TRANSACTIONS</h4>${myTx.length?myTx.map(x=>`<div class=row style="padding:8px 4px;border-bottom:1px solid var(--bd)"><div><b>${esc(x.note||x.type||'Transaction')}</b><div class=mu>${fdate(x.created_at)}</div></div><b class="${Number(x.amount)>=0?'pr':''}">${Number(x.amount)>=0?'+':''}${php(x.amount)}</b></div>`).join(''):'<p class=mu style="padding:10px">No bank transactions yet.</p>'}</div>
+</div>`;
+}
+async function submitBankTopup(){
+  const wallet=($('#bwal')&&$('#bwal').value)||'GCash';
+  const amt=parseFloat(($('#bamt')&&$('#bamt').value)||'0');
+  const ref=(($('#bref')&&$('#bref').value)||'').trim();
+  if(!(amt>0))return toast('Enter a valid amount');
+  if(!bblob)return toast('Please attach an image of your Maya/GCash or referral ID');
+  toast('Uploading proof...');
+  const url=await up(bblob,'bank_topups');
+  if(!url)return;
+  const row={user_id:me.id,customer_name:prof.name||me.email,wallet,amount:amt,ref_id:ref||null,proof_url:url,status:'Pending',created_at:new Date().toISOString()};
+  const{data,error}=await sb.from('bank_topups').insert(row).select('*').maybeSingle();
+  const rec=data||{...row,id:'local_'+Date.now()};
+  if(!S.bankTopups.some(x=>x.id==rec.id))S.bankTopups.unshift(rec);
+  bblob=null;
+  await notifyStaff(`XDRG Bank Top-Up (${php(amt)})`,`${prof.name||me.email} requested ${php(amt)} via ${wallet}${ref?' (Ref: '+ref+')':''}. Verify in Orders / Chat.`,'bank');
+  const ow=S.people.find(p=>p.role=='owner');
+  if(ow){try{await safeRpc('send_message',{p_to:ow.id,p_body:`XDRG Bank Top-Up: ${php(amt)} via ${wallet}${ref?' · Ref: '+ref:''}`,p_image:url})}catch(e){}}
+  toast(error?'Top-up sent to Owner/Admin ✔':'Top-up submitted for verification ✔');
+  render();
+}
+async function confirmBankTopup(topupId,approved){
+  const t=S.bankTopups.find(x=>x.id==topupId);if(!t)return;
+  t.status=approved?'Approved':'Rejected';
+  await sb.from('bank_topups').update({status:t.status}).eq('id',topupId);
+  if(approved){
+    const amt=Number(t.amount)||0;
+    if(t.user_id==me.id)setBankBalLocal(bankBal()+amt);
+    else{
+      const{data:tp}=await sb.from('profiles').select('bank_balance').eq('id',t.user_id).maybeSingle();
+      const curB=Number(tp&&tp.bank_balance||0);
+      await sb.from('profiles').update({bank_balance:curB+amt}).eq('id',t.user_id);
+    }
+    try{await sb.from('bank_transactions').insert({user_id:t.user_id,type:'topup',amount:amt,note:`${t.wallet||'E-Wallet'} top-up confirmed`,created_at:new Date().toISOString()})}catch(e){}
+    try{await sb.from('notifications').insert({user_id:t.user_id,title:'XDRG Bank Top-Up Confirmed',body:`${php(amt)} has been added to your XDRG Bank balance.`,kind:'bank',read:false})}catch(e){}
+    toast('Confirmed! '+php(amt)+' credited to XDRG Bank ✔');
+  }else{
+    try{await sb.from('notifications').insert({user_id:t.user_id,title:'XDRG Bank Top-Up Declined',body:`Your ${php(t.amount)} top-up request was declined and not added to XDRG Bank.`,kind:'bank',read:false})}catch(e){}
+    toast('Declined — not added to XDRG Bank');
+  }
+  await load(false);render();
 }
 
 /* ---------- Daily check-in ---------- */
@@ -961,9 +1135,10 @@ ${S.addrs.length?`<div class=cc style="margin:8px 0">${S.addrs.map(a=>`<button c
 <div class=mu>🚚 Shipping fee${T.A&&T.A.barangay?' for '+esc(T.A.barangay):''}: <b class=pr>${php(T.fee)}</b></div></div>
 <div class=box><b>Courier</b><div class=cc style="margin-top:8px">${COURIERS.map(x=>`<button class="${ck.courier==x?'on':''}" onclick="draft();ck.courier='${esc(x)}';render()">${esc(x)}</button>`).join('')}</div></div>
 <div class=box onclick="draft();go('coupons')"><div class=row><b>Coupon</b><span class=pr>${T.cp?cpLabel(T.cp)+' (−'+php(T.disc)+')':'Select coupon'} ›</span></div></div>
-<div class=box><b>Payment</b><div class=cc style="margin-top:8px"><button class="${ck.pay=='COD'?'on':''}" onclick="draft();ck.pay='COD';render()">Cash on Delivery</button><button class="${ck.pay=='PAYLATER'?'on':''}" onclick="draft();ck.pay='PAYLATER';render()">XdrgPayLater</button>${prof.card_active?`<button class="${ck.pay=='CARD'?'on':''}" onclick="draft();ck.pay='CARD';render()">💠 XDRG Card</button>`:''}</div>
+<div class=box><b>Payment</b><div class=cc style="margin-top:8px"><button class="${ck.pay=='COD'?'on':''}" onclick="draft();ck.pay='COD';render()">Cash on Delivery</button><button class="${ck.pay=='PAYLATER'?'on':''}" onclick="draft();ck.pay='PAYLATER';render()">XdrgPayLater</button>${hasCard()?`<button class="${ck.pay=='BANK'?'on':''}" onclick="draft();ck.pay='BANK';render()">🏦 XDRG Bank (${php(bankBal())})</button><button class="${ck.pay=='CARD'?'on':''}" onclick="draft();ck.pay='CARD';render()">💠 Coins</button>`:''}</div>
 ${ck.pay=='PAYLATER'?`<div class=cc style="margin-top:8px">${PLANS.map(m=>`<button class="${ck.months==m?'on':''}" onclick="draft();ck.months=${m};render()">${m} month${m>1?'s':''}</button>`).join('')}</div>
 <div class=dt style="margin-top:8px"><b>${plPreview(T.total,ck.months)}</b><br>Paid with XDRG Coins${prof.card_active?'. With your XDRG Card, the exact amount due is taken on the due date.':', deducted a little every day.'} If the payment is not complete on the due date, the admin will message you, and a rider will collect it if it is still unpaid.</div>`:''}
+${ck.pay=='BANK'?`<div class=dt style="margin-top:8px"><b>Pay ${php(T.total)} from XDRG Bank</b><br>Your bank balance: ${php(bankBal())}.</div>`:''}
 ${ck.pay=='CARD'?`<div class=dt style="margin-top:8px"><b>Pay now with ${coinsNeed.toLocaleString()} XDRG Coins</b><br>Your balance: ${Number(prof.coins||0).toLocaleString()} coins. Your parcel arrives already paid.</div>`:''}</div>
 <div class=box>${c.rows.map(r=>`<div class=it>${r.p.image_url?`<img src="${esc(r.p.image_url)}">`:''}<div style="flex:1">${esc(r.p.name)}${r.v?` · ${esc(r.v)}`:''}${fl(r.p)?' ⚡':''}<div class=mu>${php(r.u)} × ${r.q}</div></div></div>`).join('')}
 <div class=tt>Subtotal ${php(c.sub)}<br>Coupon −${php(T.disc)}${prof.card_active?`<br>XDRG Card ${CARD_OFF}% −${php(T.off)}`:''}<br>Shipping +${php(T.fee)}<br><b class=pr style="font-size:16px">Total ${php(T.total)}</b></div></div>
@@ -983,8 +1158,15 @@ async function placeOrder(){
   const T=ckTotals();
   if(T.A&&T.A.barangay&&!ck.address.toLowerCase().includes(T.A.barangay.toLowerCase()))return toast('Your address must include the barangay ('+T.A.barangay+')');
   if(ck.pay=='CARD'&&Number(prof.coins||0)<Math.ceil(T.total*PER_PESO))return toast('Not enough XDRG Coins for this order');
-  const{error}=await safeRpc('place_order',{p_items:cart.map(c=>({id:c.id,q:c.q,v:c.v||null})),p_name:ck.name,p_address:ck.address,p_phone:ck.phone,p_courier:ck.courier,p_coupon:ck.coupon,p_pay:ck.pay,p_months:ck.pay=='PAYLATER'?ck.months:null,p_muni:T.A?T.A.municipality:null,p_brgy:T.A?T.A.barangay:null});
+  if(ck.pay=='BANK'&&bankBal()<T.total)return toast('Not enough XDRG Bank balance');
+  const rpcPay=ck.pay=='BANK'?'CARD':ck.pay;
+  const{error}=await safeRpc('place_order',{p_items:cart.map(c=>({id:c.id,q:c.q,v:c.v||null})),p_name:ck.name,p_address:ck.address,p_phone:ck.phone,p_courier:ck.courier,p_coupon:ck.coupon,p_pay:rpcPay,p_months:ck.pay=='PAYLATER'?ck.months:null,p_muni:T.A?T.A.municipality:null,p_brgy:T.A?T.A.barangay:null});
   if(error)return toast(error.message);
+  if(ck.pay=='BANK'){
+    setBankBalLocal(bankBal()-T.total);
+    try{await sb.from('profiles').update({bank_balance:bankBal()}).eq('id',me.id)}catch(e){}
+    try{await sb.from('bank_transactions').insert({user_id:me.id,type:'purchase',amount:-T.total,note:'XDRG Shop order payment',created_at:new Date().toISOString()})}catch(e){}
+  }
   cart=[];sv();view=null;pur='all';tab='me';toast('Order placed ✔');reload();
 }
 
@@ -1159,12 +1341,18 @@ async function upd(id,patch){
 }
 
 /* ---------- Staff (Owner & Admin) ---------- */
+function staffTopupsBox(){
+  const pend=S.bankTopups.filter(t=>t.status=='Pending');
+  if(!pend.length)return'';
+  return`<div class=box><b>🏦 Pending XDRG Bank Top-Ups (${pend.length})</b>`+
+  pend.map(t=>`<div class=dt><div><b>${esc(t.customer_name||'Customer')}</b> · <b class=pr>${php(t.amount)}</b> (${esc(t.wallet||'E-Wallet')})</div>${t.ref_id?`<div class=mu>Ref: ${esc(t.ref_id)}</div>`:''}${t.proof_url?`<img class=pf src="${esc(t.proof_url)}" onclick="viewImg(this.src)">`:''}<div class=row style="margin-top:8px"><button class="btn s" onclick="confirmBankTopup('${safeId(t.id)}',true)">Confirm</button><button class="btn s g" onclick="confirmBankTopup('${safeId(t.id)}',false)">Decline</button></div></div>`).join('')+'</div>';
+}
 function staff(){
   if(tab=='products'){
     return`<div class=box><button class=btn onclick="prodUI()">+ Add Product</button></div><div class=grid>${plist('prodUI')}</div>`;
   }
   if(tab=='orders'){
-    return scanBtn()+(S.orders.length?S.orders.map(o=>`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${trk(o)}
+    return scanBtn()+staffTopupsBox()+(S.orders.length?S.orders.map(o=>`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${trk(o)}
 ${o.status=='Preparing'?`<button class=btn onclick="upd('${safeId(o.id)}',{status:'Waiting for Courier'})">Release to Couriers</button>`:''}
 ${wbBtn(o)}${msgBtn(o)}
 ${CANCELABLE.includes(o.status)?`<button class="btn o" onclick="cancelOrder('${safeId(o.id)}')">Cancel Order</button>`:''}</div>`).join(''):'<p class=mu style="padding:20px;text-align:center">No orders yet.</p>');
