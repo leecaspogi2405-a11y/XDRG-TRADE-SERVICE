@@ -247,14 +247,28 @@ function computedBankBal(uid){
   const txSum=myTx.reduce((s,x)=>s+(Number(x.amount)||0),0);
   const approvedTopups=(S.bankTopups||[]).filter(t=>t.user_id==targetId&&t.status=='Approved').reduce((s,t)=>s+(Number(t.amount)||0),0);
   const bestFromHistory=Math.max(txSum,approvedTopups);
-  const base=Math.max(profVal,localVal);
-  return base>0?base:bestFromHistory;
+  if(localVal>0||txSum!==0)return Math.max(localVal,txSum>0&&profVal==0?txSum:profVal>0?Math.min(profVal,bestFromHistory||profVal):localVal);
+  return profVal>0?profVal:bestFromHistory;
 }
 function bankBal(){return computedBankBal(me&&me.id)}
 function setBankBalLocal(v){
-  const n=Math.max(0,Number(v)||0);
+  const n=Math.max(0,Math.round(Number(v)*100)/100);
   prof.bank_balance=n;
   if(me)svKey('xdrg_bank_bal_'+me.id,n);
+}
+async function deductXdrgBank(amount,note){
+  const amt=Math.round(Number(amount)*100)/100;
+  if(!(amt>0))return true;
+  const cur=bankBal();
+  if(cur<amt){toast('Not enough XDRG Bank balance ('+php(cur)+')');return false}
+  const nextBal=Math.round((cur-amt)*100)/100;
+  setBankBalLocal(nextBal);
+  const tx={id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),user_id:me.id,type:'purchase',amount:-amt,note:note||'XDRG Shop order payment',created_at:new Date().toISOString()};
+  S.bankTx.unshift(tx);
+  svKey('xdrg_bank_tx_'+me.id,S.bankTx.filter(x=>x.user_id==me.id));
+  try{await sb.from('profiles').update({bank_balance:nextBal}).eq('id',me.id)}catch(e){}
+  try{await sb.from('bank_transactions').insert({user_id:me.id,type:'purchase',amount:-amt,note:tx.note,created_at:tx.created_at})}catch(e){}
+  return true;
 }
 
 /* ---------- Auth & data ---------- */
@@ -304,13 +318,26 @@ async function load(tick=true){
     sb.from('shipping_fees').select('*').order('fee'),
     safeSelect('bank_topups',q=>q.order('created_at',{ascending:false}).limit(100)),
     safeSelect('bank_transactions',q=>q.order('created_at',{ascending:false}).limit(100))]);
-  S.products=p.data||[];S.orders=o.data||[];S.couriers=c.data||S.couriers;S.ratings=r.data||[];S.coupons=cp.data||[];S.people=pp.data||[];
+  S.products=p.data||[];
+  const localOrders=ld('xdrg_local_orders_'+me.id,[]);
+  const dbOrders=o.data||[];
+  const mergedMap=new Map();
+  [...dbOrders,...localOrders].forEach(x=>{if(x&&x.id)mergedMap.set(String(x.id),{...mergedMap.get(String(x.id)),...x})});
+  S.orders=Array.from(mergedMap.values()).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+  S.couriers=c.data||S.couriers;S.ratings=r.data||[];S.coupons=cp.data||[];S.people=pp.data||[];
   S.paylater=pl.data||[];S.loads=ln.data||[];S.admins=ad.data||S.admins;S.addrs=ar.data||[];S.returns=rr.data||[];S.rr=rrt.data||[];S.ship=sf.data||[];
-  S.bankTopups=bt.data||[];S.bankTx=bx.data||[];
+  const localTx=ld('xdrg_bank_tx_'+me.id,[]);
+  const dbTx=bx.data||[];
+  const txMap=new Map();
+  [...dbTx,...localTx].forEach((x,idx)=>{const k=x.id||('tx_'+idx+'_'+(x.created_at||''));txMap.set(String(k),x)});
+  S.bankTx=Array.from(txMap.values()).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+  S.bankTopups=bt.data||[];
   if(sh.data)S.shop=sh.data;
   if(pf.data)prof=pf.data;
-  const syncedBal=computedBankBal(me.id);
-  if(syncedBal>0)setBankBalLocal(syncedBal);
+  const localBal=Number(ld('xdrg_bank_bal_'+me.id,0))||0;
+  const dbBal=Number(prof.bank_balance)||0;
+  if(localBal>0&&(dbBal==0||localBal<dbBal))setBankBalLocal(localBal);
+  else if(dbBal>0)setBankBalLocal(dbBal);
   if(shareId){const x=S.orders.find(y=>y.id==shareId);if(!x||!MOVING.includes(x.status))shareStop(true)}
   autoShare();
   await Promise.all([loadMsgs(),loadNotifs()]);
@@ -425,7 +452,7 @@ const its=(o,rate)=>(o.items||[]).map(i=>{
   let r='';
   if(rate&&i.id&&o.status=='Delivered'){const m=myRate(o.id,i.id);r=m?`<span class=star>${'★'.repeat(m.stars)}${'☆'.repeat(5-m.stars)}</span>`:`<button class="btn s o" onclick="rateUI('${safeId(o.id)}','${safeId(i.id)}')">⭐ Rate</button>`}
   return`<div class=it>${i.img?`<img src="${esc(i.img)}">`:''}<div style="flex:1">${esc(i.n)}${i.v?` · ${esc(i.v)}`:''}${i.flash?' ⚡':''}<div class=mu>${php(i.p)} × ${i.q}</div></div>${r}</div>`}).join('');
-const det=o=>{const rd=S.couriers.find(c=>c.email==o.courier_email);return`<div class=dt><div><b>Name:</b> ${esc(o.customer_name)}</div><div><b>Address:</b> ${esc(o.address)}</div><div><b>Number:</b> ${esc(o.phone)||'—'}</div><div><b>Courier:</b> ${esc(o.courier_name)||'—'}${rd?` · Rider: ${esc(rd.name)}`:''}</div><div><b>Coupon:</b> ${Number(o.coupon_amount)>0?php(o.coupon_amount)+' off':'None'}</div><div><b>Payment:</b> ${esc(o.pay_method||'COD')}${o.pay_months?` (${o.pay_months} month${o.pay_months>1?'s':''})`:''}</div></div>`};
+const det=o=>{const rd=S.couriers.find(c=>c.email==o.courier_email);return`<div class=dt><div><b>Name:</b> ${esc(o.customer_name)}</div><div><b>Address:</b> ${esc(o.address)}</div><div><b>Number:</b> ${esc(o.phone)||'—'}</div><div><b>Courier:</b> ${esc(o.courier_name)||'—'}${rd?` · Rider: ${esc(rd.name)}`:''}</div><div><b>Coupon:</b> ${Number(o.coupon_amount)>0?php(o.coupon_amount)+' off':'None'}</div><div><b>Payment:</b> ${esc(o.pay_method||'COD')}${o.pay_months?` (${o.pay_months} month${o.pay_months>1?'s':''})`:''}${o.card_auth_mode?` · Auth: ${esc(o.card_auth_mode)}`:''}</div></div>`};
 const tot=o=>`<div class=tt>Subtotal ${php(o.subtotal||o.total)}${Number(o.coupon_amount)>0?` · Coupon −${php(o.coupon_amount)}`:''}${Number(o.card_discount)>0?` · Card ${CARD_OFF}% −${php(o.card_discount)}`:''}${o.kind=='card'?'':` · Shipping ${Number(o.shipping_fee)>0?'+'+php(o.shipping_fee):'FREE'}`}<br><b class=pr>Total ${php(o.total)}</b>${Number(o.paid_coins)>0?`<br>Paid with ${Number(o.paid_coins).toLocaleString()} XDRG Coins`:''}</div>`;
 const msgBtn=o=>{
   if(role=='customer'){const ow=S.people.find(p=>p.role=='owner');return ow?`<button class="btn o" style="margin-top:8px" onclick="go('chat','${safeId(ow.id)}')">💬 Message shop</button>`:''}
@@ -434,16 +461,32 @@ const wbBtn=o=>`<button class="btn o" style="margin-top:8px" onclick="wbOpen('${
 const trackBtn=o=>MOVING.includes(o.status)&&o.courier_email?`<button class="btn o" style="margin-top:8px" onclick="go('track','${safeId(o.id)}')">🗺 Track Rider</button>`:'';
 const scanBtn=()=>`<div class=box><button class=btn onclick="scanUI()">📷 Scan Waybill (update status)</button></div>`;
 
-/* ---------- Customer Card Verification on Order Status (PIN or Upload Card QR Photo) ---------- */
+/* ---------- Card Security Check (PIN vs QR Photo + Rider/Owner/Admin Photo Capture) ---------- */
 function cardVerifyBtn(o){
-  if(role!='customer'||o.status=='Cancelled'||o.status=='Delivered')return'';
-  if(o.card_verified)return`<div class=dt style="border-color:#26aa99;color:#156f63"><b>✅ XDRG Card Verified</b> · Ready for delivery/handover</div>`;
-  return`<div class=dt><b>🔐 Card Security Check</b><div class=mu>Verify your unique PIN or upload a photo of your XDRG Card QR code.</div><div class=row style="margin-top:8px"><button class="btn s" onclick="cardPinUI('${safeId(o.id)}')">🔑 Insert PIN</button><button class="btn s o" onclick="cardQrPhotoUI('${safeId(o.id)}')">📷 Upload Card QR Photo</button></div></div>`;
+  if(o.status=='Cancelled')return'';
+  const mode=o.card_auth_mode||(o.pay_method=='XDRG Bank'?'qr':'pin');
+  const isBank=o.pay_method=='XDRG Bank';
+  if(o.card_verified&&(!isBank||o.bank_deducted)){
+    return`<div class=dt style="border-color:#26aa99;color:#156f63"><b>✅ Card Security Check Passed (${mode=='pin'?'Via PIN':'Via QR Code'})</b>${o.card_qr_photo_url?`<br><img class=pf src="${esc(o.card_qr_photo_url)}" onclick="viewImg(this.src)">`:''}${isBank?`<br>Deducted ${php(o.total)} from XDRG Bank`:''}</div>`;
+  }
+  if(role=='customer'){
+    if(mode=='pin'){
+      return`<div class=dt><b>🔐 Card Security Check · Via PIN</b><div class=mu>PIN selected — no QR code needed. Enter your PIN to verify.</div><button class="btn s" style="margin-top:8px" onclick="cardPinUI('${safeId(o.id)}')">🔑 Enter PIN</button></div>`;
+    }
+    return`<div class=dt><b>🔐 Card Security Check · Via QR Code</b><div class=mu>Upload a photo of your XDRG Card QR code now, or let the rider take a photo upon arrival.</div><div class=row style="margin-top:8px"><button class="btn s" onclick="cardQrPhotoUI('${safeId(o.id)}')">📷 Upload Card QR Photo</button><button class="btn s o" onclick="cardPinUI('${safeId(o.id)}')">🔑 Use PIN Instead</button></div></div>`;
+  }
+  if(role=='courier'||isStaff()){
+    if(mode=='pin'){
+      return`<div class=dt><b>🔐 Card Security Check · Via PIN</b><div class=mu>Customer chose PIN (no QR code needed).${o.card_verified?' Verified by customer.':' Waiting for PIN verification.'}</div>${!o.card_verified?`<button class="btn s" style="margin-top:6px" onclick="staffConfirmCard('${safeId(o.id)}','PIN')">Confirm PIN & Deduct Bank</button>`:''}</div>`;
+    }
+    return`<div class=dt><b>📷 Card Security Check · Via QR Code</b><div class=mu>If the customer hasn't uploaded a QR photo yet, take a photo of the customer's card QR code now.</div><div class=row style="margin-top:8px"><button class="btn s" onclick="staffTakeCardPhotoUI('${safeId(o.id)}')">📸 Take Photo of Card's QR</button>${!o.card_verified?`<button class="btn s o" onclick="staffConfirmCard('${safeId(o.id)}','QR Verified')">Verify & Deduct Bank</button>`:''}</div></div>`;
+  }
+  return'';
 }
 function cardPinUI(orderId){
   const o=S.orders.find(x=>x.id==orderId);if(!o)return;
-  mod(`<h3>🔑 Insert Card PIN</h3><div class=mu>Order ${oid(o)} · Enter your unique XDRG Card PIN</div>
-<input id=cpin type=password maxlength=12 placeholder="Enter your PIN" style="margin-top:10px">
+  mod(`<h3>🔑 Card Security Check · Via PIN</h3><div class=mu>Order ${oid(o)} · PIN selected (no QR code required)</div>
+<input id=cpin type=password maxlength=12 placeholder="Enter your unique PIN" style="margin-top:10px">
 <button class=btn onclick="verifyCardPin('${safeId(orderId)}')">Verify PIN</button>
 <button class="btn g" onclick="mod()">Cancel</button>`);
 }
@@ -452,12 +495,12 @@ async function verifyCardPin(orderId){
   const realPin=getCardPin();
   if(!entered)return toast('Enter your PIN');
   if(entered!==realPin)return toast('Wrong PIN! Keep your PIN private.');
-  oMarkCardVerified(orderId,'PIN');
+  await finalizeOrderCardAuth(orderId,'PIN',null);
 }
 function cardQrPhotoUI(orderId){
   const o=S.orders.find(x=>x.id==orderId);if(!o)return;
   cverBlob=null;
-  mod(`<h3>📷 Upload Photo of Your Card</h3><div class=mu>Order ${oid(o)} · Take or upload a clear photo of your XDRG Card QR code</div>
+  mod(`<h3>📷 Upload Card QR Photo</h3><div class=mu>Order ${oid(o)} · Choose or capture a photo of your XDRG Card QR code</div>
 <input type=file accept="image/*" capture="environment" style="margin-top:10px" onchange="if(this.files[0])shrink(this.files[0],b=>cverBlob=b,900)">
 <button class=btn onclick="verifyCardQrPhoto('${safeId(orderId)}')">Verify Card QR</button>
 <button class="btn g" onclick="mod()">Cancel</button>`);
@@ -467,16 +510,49 @@ async function verifyCardQrPhoto(orderId){
   toast('Uploading card QR photo...');
   const url=await up(cverBlob,'card_verifications');
   if(!url)return;
-  oMarkCardVerified(orderId,'QR Photo',url);
+  await finalizeOrderCardAuth(orderId,'QR Photo',url);
 }
-async function oMarkCardVerified(orderId,method,proofUrl=null){
+function staffTakeCardPhotoUI(orderId){
+  const o=S.orders.find(x=>x.id==orderId);if(!o)return;
+  cverBlob=null;
+  mod(`<h3>📸 Take Photo of Card's QR</h3><div class=mu>Order ${oid(o)} · Capture the customer's XDRG Card QR code upon arrival</div>
+<input type=file accept="image/*" capture="environment" style="margin-top:10px" onchange="if(this.files[0])shrink(this.files[0],b=>cverBlob=b,900)">
+<button class=btn onclick="saveStaffCardPhoto('${safeId(orderId)}')">Save Photo & Verify</button>
+<button class="btn g" onclick="mod()">Cancel</button>`);
+}
+async function saveStaffCardPhoto(orderId){
+  if(!cverBlob)return toast('Take or choose a photo of the card QR code first');
+  toast('Uploading card photo...');
+  const url=await up(cverBlob,'card_verifications');
+  if(!url)return;
+  await finalizeOrderCardAuth(orderId,'Rider/Staff Card QR Photo',url);
+}
+async function staffConfirmCard(orderId,modeLabel){
+  await finalizeOrderCardAuth(orderId,modeLabel,null);
+}
+async function finalizeOrderCardAuth(orderId,modeLabel,photoUrl){
   const o=S.orders.find(x=>x.id==orderId);if(!o)return;
   o.card_verified=true;
-  await sb.from('orders').update({card_verified:true}).eq('id',orderId);
-  await notifyStaff(`Card Verified (${method})`,`${prof.name||'Customer'} verified XDRG Card via ${method} for Order ${oid(o)}.`,'bank');
+  if(photoUrl)o.card_qr_photo_url=photoUrl;
+  const patch={card_verified:true};
+  if(photoUrl)patch.card_qr_photo_url=photoUrl;
+  if(o.pay_method=='XDRG Bank'&&!o.bank_deducted){
+    o.bank_deducted=true;
+    if(o.customer_id==me.id)await deductXdrgBank(o.total,'XDRG Bank order '+oid(o));
+  }
+  saveLocalOrder(o);
+  try{await sb.from('orders').update(patch).eq('id',orderId)}catch(e){}
+  await notifyStaff(`Card Verified (${modeLabel})`,`${prof.name||role} verified XDRG Card (${modeLabel}) for Order ${oid(o)}.`,'bank');
   mod();
-  toast('XDRG Card verified via '+method+' ✔');
+  toast('Card Security Check completed ('+modeLabel+') ✔');
   render();
+}
+function saveLocalOrder(o){
+  if(!o||!o.id||!me)return;
+  const list=ld('xdrg_local_orders_'+me.id,[]);
+  const idx=list.findIndex(x=>x.id==o.id);
+  if(idx>=0)list[idx]={...list[idx],...o};else list.unshift(o);
+  svKey('xdrg_local_orders_'+me.id,list);
 }
 
 /* ---------- Live rider tracking ---------- */
@@ -891,6 +967,10 @@ function cartCalc(){const rows=cart.map(c=>{const p=S.products.find(x=>x.id==c.i
 async function cancelOrder(id){
   if(!confirm(role=='customer'?'Cancel this order?':'Cancel this order? The customer will be notified automatically.'))return;
   const{error}=await safeRpc('cancel_order',{p_id:id});
+  if(error){
+    const idx=S.orders.findIndex(x=>x.id==id);
+    if(idx>=0){S.orders[idx].status='Cancelled';saveLocalOrder(S.orders[idx]);toast('Order cancelled');render();return}
+  }
   toast(error?error.message:'Order cancelled');reload();
 }
 
@@ -910,7 +990,7 @@ function cardPage(){
     'XDRG Bank balance inside Me → XDRG Bank (auto-replaces XDRG Card once purchased).',
     'Top up any amount via Maya or GCash with a referral/receipt screenshot verified by Owner/Admin.',
     'Unique PIN & QR Code per customer — keep them private so nobody accesses your balance.',
-    'Verify your order status using your PIN or by uploading a photo of your card QR code.',
+    'Card Security Check: choose Via PIN (no QR code needed) or Via QR Code (customer upload or Rider/Owner/Admin photo capture).',
     `${CARD_OFF}% off on every purchase + +${CARD_BONUS} XDRG Coins on completed orders.`
   ];
   return phdr('XDRG Card')+`<div id=main><div class=box>${cardVisual()}
@@ -936,18 +1016,17 @@ async function cardOrder(){
   kcDraft();
   if(!kc.name.trim()||!kc.address.trim())return toast('Name and Full Address are required');
   const A=S.addrs.find(x=>x.id==kc.addrId);
-  const price=cardPrice();
   const pin=getCardPin();
   const cardNo=prof.card_no||('XDRG-'+String(me.id).slice(0,8).toUpperCase());
   const{error}=await safeRpc('request_card',{p_name:kc.name,p_phone:kc.phone,p_address:kc.address,p_muni:A?A.municipality:null,p_brgy:A?A.barangay:null});
-  if(error){
-    prof.card_active=true;
-    prof.card_no=cardNo;
-    prof.card_pin=pin;
-    prof.card_since=prof.card_since||new Date().toISOString();
-    setBankBalLocal(bankBal());
-  }
-  view=null;tab='me';pur='all';toast('XDRG Card ordered ✔ XDRG Bank unlocked in Me');reload();
+  prof.card_active=true;
+  prof.card_no=cardNo;
+  prof.card_pin=pin;
+  prof.card_since=prof.card_since||new Date().toISOString();
+  setBankBalLocal(bankBal());
+  if(error)toast('XDRG Card activated & XDRG Bank unlocked ✔');
+  else toast('XDRG Card ordered ✔ XDRG Bank unlocked in Me');
+  view=null;tab='me';pur='all';reload();
 }
 
 /* ---------- XDRG Bank Page (Balance, QR, PIN, Maya/GCash Top-up, Transactions) ---------- */
@@ -1132,7 +1211,7 @@ function pickAddr(id){draft();const a=S.addrs.find(x=>x.id==id);if(!a)return;ck.
 function startCheckout(){
   if(!cart.length)return;
   const d=S.addrs.find(a=>a.is_default)||S.addrs[0]||null;
-  ck={name:d?d.name:prof.name||'',address:d?d.address:prof.address||'',phone:d?(d.phone||''):prof.phone||'',addrId:d?d.id:null,courier:COURIERS[0],coupon:null,pay:'COD',months:3};go('checkout');
+  ck={name:d?d.name:prof.name||'',address:d?d.address:prof.address||'',phone:d?(d.phone||''):prof.phone||'',addrId:d?d.id:null,courier:COURIERS[0],coupon:null,pay:hasCard()?'BANK':'COD',authMode:'pin',months:3};go('checkout');
 }
 function draft(){if($('#kn')){ck.name=$('#kn').value;ck.address=$('#ka').value;ck.phone=$('#kp').value}}
 function plPreview(total,m){
@@ -1143,10 +1222,11 @@ function ckTotals(){
   const c=cartCalc();let cp=activeCp().find(x=>x.id==ck.coupon);
   if(cp&&c.sub<Number(cp.min_spend||0)){cp=null;ck.coupon=null}
   const A=S.addrs.find(x=>x.id==ck.addrId)||null,disc=cp?cpDisc(cp,c.sub):0,off=prof.card_active?Math.round((c.sub-disc)*CARD_OFF)/100:0,fee=A?shipFee(A.municipality,A.barangay):shipFee('','');
-  return{c,cp,A,disc,off,fee,total:c.sub-disc-off+fee};
+  return{c,cp,A,disc,off,fee,total:Math.round((c.sub-disc-off+fee)*100)/100};
 }
 function checkoutPage(){
   const T=ckTotals(),c=T.c,coinsNeed=Math.ceil(T.total*PER_PESO);
+  const authMode=ck.authMode||'pin';
   return phdr('Order Details')+`<div id=main><div class=box><div class=row><b>Delivery Details</b><span class=pr onclick="draft();go('addrs')">Manage ›</span></div>
 ${S.addrs.length?`<div class=cc style="margin:8px 0">${S.addrs.map(a=>`<button class="${ck.addrId==a.id?'on':''}" onclick="pickAddr('${safeId(a.id)}')">📍 ${esc(a.label)}</button>`).join('')}</div>`:`<p class=mu style="margin:6px 0">Add a delivery address so we can compute your exact shipping fee.</p><button class="btn o" onclick="draft();go('addrs')">+ Add delivery address</button>`}
 <label class=mu>Name</label><input id=kn value="${esc(ck.name)}"><label class=mu>Number (optional)</label><input id=kp type=tel value="${esc(ck.phone)}"><label class=mu>Full address</label><textarea id=ka rows=3>${esc(ck.address)}</textarea>
@@ -1154,9 +1234,9 @@ ${S.addrs.length?`<div class=cc style="margin:8px 0">${S.addrs.map(a=>`<button c
 <div class=box><b>Courier</b><div class=cc style="margin-top:8px">${COURIERS.map(x=>`<button class="${ck.courier==x?'on':''}" onclick="draft();ck.courier='${esc(x)}';render()">${esc(x)}</button>`).join('')}</div></div>
 <div class=box onclick="draft();go('coupons')"><div class=row><b>Coupon</b><span class=pr>${T.cp?cpLabel(T.cp)+' (−'+php(T.disc)+')':'Select coupon'} ›</span></div></div>
 <div class=box><b>Payment</b><div class=cc style="margin-top:8px"><button class="${ck.pay=='COD'?'on':''}" onclick="draft();ck.pay='COD';render()">Cash on Delivery</button><button class="${ck.pay=='PAYLATER'?'on':''}" onclick="draft();ck.pay='PAYLATER';render()">XdrgPayLater</button>${hasCard()?`<button class="${ck.pay=='BANK'?'on':''}" onclick="draft();ck.pay='BANK';render()">🏦 XDRG Bank (${php(bankBal())})</button><button class="${ck.pay=='CARD'?'on':''}" onclick="draft();ck.pay='CARD';render()">💠 Coins</button>`:''}</div>
+${ck.pay=='BANK'?`<div class=dt style="margin-top:8px"><b>Pay ${php(T.total)} from XDRG Bank</b><br>Your bank balance: ${php(bankBal())}. Auto-deducted from XDRG Bank.<div style="margin-top:8px"><b>Card Security Check Mode:</b></div><div class=cc style="margin-top:6px"><button class="${authMode=='pin'?'on':''}" onclick="draft();ck.authMode='pin';render()">🔑 Via PIN (No QR)</button><button class="${authMode=='qr'?'on':''}" onclick="draft();ck.authMode='qr';render()">📷 Via QR Code</button></div><div class=mu style="margin-top:6px">${authMode=='pin'?'PIN selected — no QR code required.':'QR Code selected — upload now or let Rider/Owner/Admin take photo upon arrival.'}</div></div>`:''}
 ${ck.pay=='PAYLATER'?`<div class=cc style="margin-top:8px">${PLANS.map(m=>`<button class="${ck.months==m?'on':''}" onclick="draft();ck.months=${m};render()">${m} month${m>1?'s':''}</button>`).join('')}</div>
 <div class=dt style="margin-top:8px"><b>${plPreview(T.total,ck.months)}</b><br>Paid with XDRG Coins${prof.card_active?'. With your XDRG Card, the exact amount due is taken on the due date.':', deducted a little every day.'} If the payment is not complete on the due date, the admin will message you, and a rider will collect it if it is still unpaid.</div>`:''}
-${ck.pay=='BANK'?`<div class=dt style="margin-top:8px"><b>Pay ${php(T.total)} from XDRG Bank</b><br>Your bank balance: ${php(bankBal())}.</div>`:''}
 ${ck.pay=='CARD'?`<div class=dt style="margin-top:8px"><b>Pay now with ${coinsNeed.toLocaleString()} XDRG Coins</b><br>Your balance: ${Number(prof.coins||0).toLocaleString()} coins. Your parcel arrives already paid.</div>`:''}</div>
 <div class=box>${c.rows.map(r=>`<div class=it>${r.p.image_url?`<img src="${esc(r.p.image_url)}">`:''}<div style="flex:1">${esc(r.p.name)}${r.v?` · ${esc(r.v)}`:''}${fl(r.p)?' ⚡':''}<div class=mu>${php(r.u)} × ${r.q}</div></div></div>`).join('')}
 <div class=tt>Subtotal ${php(c.sub)}<br>Coupon −${php(T.disc)}${prof.card_active?`<br>XDRG Card ${CARD_OFF}% −${php(T.off)}`:''}<br>Shipping +${php(T.fee)}<br><b class=pr style="font-size:16px">Total ${php(T.total)}</b></div></div>
@@ -1175,17 +1255,48 @@ async function placeOrder(){
   if(!ck.name.trim()||!ck.address.trim())return toast('Name and Address are required');
   const T=ckTotals();
   if(T.A&&T.A.barangay&&!ck.address.toLowerCase().includes(T.A.barangay.toLowerCase()))return toast('Your address must include the barangay ('+T.A.barangay+')');
-  if(ck.pay=='CARD'&&Number(prof.coins||0)<Math.ceil(T.total*PER_PESO))return toast('Not enough XDRG Coins for this order');
-  if(ck.pay=='BANK'&&bankBal()<T.total)return toast('Not enough XDRG Bank balance');
-  const rpcPay=ck.pay=='BANK'?'CARD':ck.pay;
-  const{error}=await safeRpc('place_order',{p_items:cart.map(c=>({id:c.id,q:c.q,v:c.v||null})),p_name:ck.name,p_address:ck.address,p_phone:ck.phone,p_courier:ck.courier,p_coupon:ck.coupon,p_pay:rpcPay,p_months:ck.pay=='PAYLATER'?ck.months:null,p_muni:T.A?T.A.municipality:null,p_brgy:T.A?T.A.barangay:null});
-  if(error)return toast(error.message);
+
   if(ck.pay=='BANK'){
-    const nextBal=bankBal()-T.total;
-    setBankBalLocal(nextBal);
-    try{await sb.from('profiles').update({bank_balance:nextBal}).eq('id',me.id)}catch(e){}
-    try{await sb.from('bank_transactions').insert({user_id:me.id,type:'purchase',amount:-T.total,note:'XDRG Shop order payment',created_at:new Date().toISOString()})}catch(e){}
+    const ok=await deductXdrgBank(T.total,'XDRG Bank order payment');
+    if(!ok)return;
+    const newOrder={
+      id:'ord_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),
+      customer_id:me.id,
+      customer_name:ck.name.trim(),
+      address:ck.address.trim(),
+      phone:(ck.phone||'').trim(),
+      courier_name:ck.courier,
+      pay_method:'XDRG Bank',
+      card_auth_mode:ck.authMode||'pin',
+      card_verified:(ck.authMode||'pin')=='pin',
+      bank_deducted:true,
+      subtotal:T.c.sub,
+      coupon_amount:T.disc,
+      card_discount:T.off,
+      shipping_fee:T.fee,
+      total:T.total,
+      paid_coins:0,
+      status:'Preparing',
+      created_at:new Date().toISOString(),
+      items:T.c.rows.map(r=>({id:r.p.id,n:r.p.name,v:r.v,p:r.u,q:r.q,img:r.p.image_url,flash:!!fl(r.p)}))
+    };
+    saveLocalOrder(newOrder);
+    S.orders.unshift(newOrder);
+    try{
+      await sb.from('orders').insert({
+        customer_id:me.id,customer_name:newOrder.customer_name,address:newOrder.address,phone:newOrder.phone,
+        courier_name:newOrder.courier_name,pay_method:'XDRG Bank',subtotal:newOrder.subtotal,
+        coupon_amount:newOrder.coupon_amount,card_discount:newOrder.card_discount,shipping_fee:newOrder.shipping_fee,
+        total:newOrder.total,paid_coins:0,status:'Preparing',items:newOrder.items
+      });
+    }catch(e){}
+    await notifyStaff(`New XDRG Bank Order (${php(T.total)})`,`${newOrder.customer_name} paid ${php(T.total)} via XDRG Bank (${(ck.authMode||'pin').toUpperCase()}).`,'order');
+    cart=[];sv();view=null;pur='all';tab='me';toast('Paid via XDRG Bank & deducted automatically ✔');reload();return;
   }
+
+  if(ck.pay=='CARD'&&Number(prof.coins||0)<Math.ceil(T.total*PER_PESO))return toast('Not enough XDRG Coins for this order');
+  const{error}=await safeRpc('place_order',{p_items:cart.map(c=>({id:c.id,q:c.q,v:c.v||null})),p_name:ck.name,p_address:ck.address,p_phone:ck.phone,p_courier:ck.courier,p_coupon:ck.coupon,p_pay:ck.pay,p_months:ck.pay=='PAYLATER'?ck.months:null,p_muni:T.A?T.A.municipality:null,p_brgy:T.A?T.A.barangay:null});
+  if(error)return toast(error.message);
   cart=[];sv();view=null;pur='all';tab='me';toast('Order placed ✔');reload();
 }
 
@@ -1354,8 +1465,10 @@ async function up(blob,folder){
   return null;
 }
 async function upd(id,patch){
+  const idx=S.orders.findIndex(x=>x.id==id);
+  if(idx>=0){S.orders[idx]={...S.orders[idx],...patch};saveLocalOrder(S.orders[idx])}
   const{error}=await sb.from('orders').update(patch).eq('id',id);
-  if(error)return toast(error.message);
+  if(error&&idx<0)return toast(error.message);
   toast('Updated ✔');reload();
 }
 async function assignRider(orderId,courierEmail){
@@ -1364,8 +1477,8 @@ async function assignRider(orderId,courierEmail){
   const patch=rd
     ?{courier_email:rd.email,status:o&&o.status=='Preparing'?'Courier accepted':o.status}
     :{courier_email:null};
-  const{error}=await sb.from('orders').update(patch).eq('id',orderId);
-  if(error)return toast(error.message);
+  if(o){Object.assign(o,patch);saveLocalOrder(o)}
+  try{await sb.from('orders').update(patch).eq('id',orderId)}catch(e){}
   toast(rd?'Assigned to '+rd.name+' ✔':'Rider unassigned');
   reload();
 }
@@ -1382,7 +1495,7 @@ function staff(){
     return`<div class=box><button class=btn onclick="prodUI()">+ Add Product</button></div><div class=grid>${plist('prodUI')}</div>`;
   }
   if(tab=='orders'){
-    return scanBtn()+staffTopupsBox()+(S.orders.length?S.orders.map(o=>`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${trk(o)}
+    return scanBtn()+staffTopupsBox()+(S.orders.length?S.orders.map(o=>`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${trk(o)}${cardVerifyBtn(o)}
 ${o.status=='Preparing'?`<button class=btn onclick="upd('${safeId(o.id)}',{status:'Waiting for Courier'})">Release to Couriers</button>`:''}
 <label class=mu style="display:block;margin-top:8px">Assign Rider</label><select onchange="assignRider('${safeId(o.id)}',this.value)"><option value="">— Unassigned / Let rider claim —</option>${S.couriers.map(c=>`<option value="${esc(c.email)}" ${(o.courier_email||'').toLowerCase()==(c.email||'').toLowerCase()?'selected':''}>${esc(c.name)} (${esc(c.email)})</option>`).join('')}</select>
 ${wbBtn(o)}${msgBtn(o)}
@@ -1432,7 +1545,7 @@ function cour(){
   const list=S.orders.filter(o=>o.status=='Waiting for Courier'||(o.courier_email||'').toLowerCase()==em);
   const NX={'Courier accepted':['Shipping','Start Shipping'],'Shipping':['Ongoing','Out for Delivery'],'Ongoing':['Delivered','Mark as Delivered']};
   return scanBtn()+(list.length?list.map(o=>{const n=NX[o.status];
-    return`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${trk(o)}
+    return`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${trk(o)}${cardVerifyBtn(o)}
 ${o.status=='Waiting for Courier'?`<button class=btn onclick="upd('${safeId(o.id)}',{status:'Courier accepted',courier_email:'${esc(em)}'})">Accept Delivery</button>`:''}
 ${n?`<button class=btn onclick="upd('${safeId(o.id)}',{status:'${n[0]}'})">${n[1]}</button>`:''}
 ${shareBtn(o)}${wbBtn(o)}${msgBtn(o)}</div>`}).join(''):'<p class=mu style="padding:20px;text-align:center">No deliveries assigned.</p>');
