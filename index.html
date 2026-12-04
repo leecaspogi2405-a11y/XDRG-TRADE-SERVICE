@@ -163,7 +163,7 @@ const mnl=d=>d.toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});
 const fmtCd=ms=>{const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return(d?d+'d ':'')+[h,m,x].map(n=>String(n).padStart(2,'0')).join(':')};
 let me=null,prof={},role='customer',tab='',q='',pur='all',amode='login',pblob=null,rblob=null,view=null,chatWith=null,chatF='all',pq='',addrFrom=null,cart=ld('shop_cart',[]);
 let recov=/type=recovery/.test(location.hash);
-let ck={},kc={},AE={},rt=5,rtO=null,rtP=null,rtMode='product',lo={amt:null,net:null,phone:''};
+let ck={},kc={},AE={},SE={},rt=5,rtO=null,rtP=null,rtMode='product',lo={amt:null,net:null,phone:''};
 let vc={order:'',pin:'',secret:''},tp={method:'GCash',amount:'',blob:null,prev:'',phone:null},showPin=false,scanMode='waybill';
 let selV=null,pvars=[],pgal=[],tid=null,map=null,mk=null,scanner=null,rtc=null;
 let shareId=null,shareOffFor=null,shareDenied=false,watchId=null,lastSend=0,lastPos=null,wl=null;
@@ -400,6 +400,7 @@ function render(){
   const search=cu&&tab=='home'?`<div class=sr>🔍<input id=sq placeholder="Search products" value="${esc(q)}" oninput="q=this.value;$('#pl').innerHTML=plist('pview')"></div>`:'';
   $('#app').innerHTML=H(`<b>XDRG Shop</b>${cu?`<button onclick="tab='cart';render()">🛒${n?`<i class=bd>${n}</i>`:''}</button>`:''}<button onclick="go('notifs')">🔔<i class=bd id=bdn style="${un?'':'display:none'}">${un}</i></button><button onclick="go('chats')">💬<i class=bd id=bdm style="${um?'':'display:none'}">${um}</i></button>${cu?'':`<button style="font-size:13px" onclick="logout()">Logout</button>`}`,search)+
    `<div id=main>${cu?cust():isStaff()?staff():cour()}</div><nav>${T.map(t=>`<button class="${t[0]==tab?'on':''}" onclick="tab='${t[0]}';render()"><span>${t[1]}</span>${t[2]}</button>`).join('')}</nav>`;
+  if(isStaff()&&tab=='profile')setTimeout(seInit,30);
 }
 const trk=o=>{
   if(o.status=='Cancelled')return'<div class=cx>✖ Order cancelled</div>';
@@ -425,7 +426,7 @@ function assignRiderBox(o){
   const cur=(o.courier_email||'').toLowerCase();
   return`<div class=dt style="margin-top:8px"><b>🛵 Assign Courier / Rider</b>
 <select id="rd_${o.id}" style="margin-top:6px">
-<option value="">Select a rider</option>
+<option value="">Select a courier / rider</option>
 ${S.couriers.map(c=>`<option value="${esc(c.email)}" ${(c.email||'').toLowerCase()==cur?'selected':''}>${esc(c.name||c.email)} (${esc(c.email)})</option>`).join('')}
 </select>
 <button class="btn s" style="width:100%" onclick="assignRider('${o.id}')">Assign Courier / Rider</button></div>`;
@@ -613,15 +614,97 @@ function wbPrint(id){
 }
 window.addEventListener('afterprint',()=>{$('#wbp').innerHTML=''});
 
-/* ---------- Shop settings ---------- */
+/* ---------- Shop settings + Region/Province/City/Barangay address ---------- */
 const imgBox=(u,id,col,t,dark)=>`<div style="flex:1;text-align:center;min-width:120px"><div class=mu>${t}</div><div style="background:${dark?'#061a4a':'#eef1f8'};border-radius:8px;padding:6px;height:92px;display:flex;align-items:center;justify-content:center;margin-top:4px">${u?`<img src="${esc(u)}" style="max-width:100%;max-height:80px">`:'<span class=mu>No image yet</span>'}</div><button class="btn s o" style="margin-top:6px" onclick="$('#${id}').click()">Upload</button><input id=${id} type=file accept="image/png,image/jpeg,image/webp" hidden onchange="wbLogo(this,'${col}')"></div>`;
+const zipKey=s=>String(s||'').toLowerCase().replace(/^(city of|municipality of)\s+/,'').replace(/\s+city$/,'').trim();
+async function pj(path){
+  const k='psgc'+path;
+  try{const c=sessionStorage.getItem(k);if(c)return JSON.parse(c)}catch(e){}
+  const r=await fetch(PSGC+path);if(!r.ok)throw new Error('PSGC '+r.status);
+  const j=(await r.json()).map(x=>({code:x.code,name:x.name})).sort((a,b)=>a.name.localeCompare(b.name));
+  try{sessionStorage.setItem(k,JSON.stringify(j))}catch(e){}
+  return j;
+}
+const optsAZ=(list,sel,ph)=>{
+  const g={};list.forEach(x=>{const l=(x.name[0]||'#').toUpperCase();(g[l]=g[l]||[]).push(x)});
+  return`<option value="">${ph}</option>`+Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0])).map(([l,a])=>`<optgroup label="${l}">${a.map(x=>`<option value="${esc(x.code)}" data-n="${esc(x.name)}" ${x.name==sel?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
+};
+function parseShopAddr(raw){
+  const parts=String(raw||'').split(',').map(x=>x.trim()).filter(Boolean);
+  let country='Philippines',postal='',province='',municipality='',barangay='',purok='',landmark='';
+  if(parts[parts.length-1]&&/^philippines$/i.test(parts[parts.length-1]))parts.pop();
+  const tail=parts.pop()||'';
+  const zMatch=tail.match(/\b(\d{4})\b/);
+  if(zMatch)postal=zMatch[1];
+  province=tail.replace(/\b\d{4}\b/,'').trim();
+  municipality=parts.pop()||'';
+  const bRaw=parts.pop()||'';
+  barangay=bRaw.replace(/^brgy\.?\s*/i,'').trim();
+  const pRaw=parts.pop()||'';
+  const pMatch=pRaw.match(/^purok\s+(.+)$/i);
+  if(pMatch){purok=pMatch[1].trim();landmark=parts.join(', ')}
+  else{landmark=[...parts,pRaw].filter(Boolean).join(', ')}
+  return{country,province,municipality,barangay,postal,purok,landmark,full:String(raw||'').trim()};
+}
+function seCompose(){
+  if(SE.manual)return;
+  const p=[SE.landmark,SE.purok?`Purok ${SE.purok}`:'',SE.barangay?`Brgy. ${SE.barangay}`:'',SE.municipality,[SE.province,SE.postal].filter(Boolean).join(' '),'Philippines'].filter(x=>String(x||'').trim());
+  SE.full=p.join(', ');const t=$('#sef');if(t)t.value=SE.full;
+}
+function seZip(){
+  const z=ZIP[zipKey(SE.municipality)];
+  if(z)SE.postal=z;else if(!SE.postal||Object.values(ZIP).includes(SE.postal))SE.postal='';
+  const e=$('#sez');if(e){e.value=SE.postal;e.readOnly=!!z}
+}
+async function seInit(){
+  const s=S.shop||{};
+  if(!SE.ready){SE={...parseShopAddr(s.shop_address),manual:!!s.shop_address,offline:false,ready:true}}
+  if(SE.offline)return;
+  try{
+    const pv=[...await pj('/provinces/'),{code:'NCR',name:'Metro Manila (NCR)'}].sort((a,b)=>a.name.localeCompare(b.name));
+    const el=$('#sep');if(!el)return;
+    el.innerHTML=optsAZ(pv,SE.province,'Select Region / Province');
+    const o=pv.find(x=>x.name==SE.province);if(o)await seLoadMunis(o.code);
+  }catch(e){SE.offline=true;if(isStaff()&&tab=='profile')render()}
+}
+async function seLoadMunis(code){
+  try{
+    const l=await pj(code=='NCR'?'/regions/130000000/cities-municipalities/':`/provinces/${code}/cities-municipalities/`);
+    const el=$('#sem');if(el)el.innerHTML=optsAZ(l,SE.municipality,'Select Municipality / City');
+    const o=l.find(x=>x.name==SE.municipality);if(o)await seLoadBrgys(o.code);
+  }catch(e){}
+}
+async function seLoadBrgys(code){
+  try{
+    const l=await pj(`/cities-municipalities/${code}/barangays/`);
+    const el=$('#seb');if(el)el.innerHTML=optsAZ(l,SE.barangay,'Select Barangay');
+  }catch(e){}
+}
+function seProv(el){const o=el.selectedOptions[0];SE.province=o&&o.value?o.dataset.n:'';SE.municipality='';SE.barangay='';seZip();$('#sem').innerHTML='<option value="">Loading...</option>';$('#seb').innerHTML='<option value="">Select province first</option>';seCompose();if(o&&o.value)seLoadMunis(o.value)}
+function seMuni(el){const o=el.selectedOptions[0];SE.municipality=o&&o.value?o.dataset.n:'';SE.barangay='';seZip();$('#seb').innerHTML='<option value="">Loading...</option>';seCompose();if(o&&o.value)seLoadBrgys(o.value)}
+function seBrgy(el){const o=el.selectedOptions[0];SE.barangay=o&&o.value?o.dataset.n:'';seCompose()}
+
 function wbSettings(){
   const s=S.shop||{};
+  if(!SE.ready)SE={...parseShopAddr(s.shop_address),manual:!!s.shop_address,offline:false,ready:true};
   return`<div class=box><b>⚙️ Shop Settings</b><p class=mu style="margin:4px 0 8px">Printed on every waybill. Use a PNG for a clean logo.</p>
 <div class=row style="align-items:flex-start;gap:12px">${imgBox(s.courier_logo,'wl1','courier_logo','Courier logo',1)}${imgBox(s.shop_logo,'wl2','shop_logo','Shop logo',1)}</div>
 <label class=mu style="display:block;margin-top:10px">Shop phone number</label><input id=wsp type=tel value="${esc(s.shop_phone)}" placeholder="09XXXXXXXXX">
-<label class=mu>Shop address</label><textarea id=wsa rows=2 placeholder="Street, Barangay, City, Province">${esc(s.shop_address)}</textarea>
-<label class=mu>Auto-cancel orders that no rider accepts after (minutes, 0 = off)</label><input id=wac type=number min=0 max=10080 value="${Number(s.auto_cancel_minutes||0)}" placeholder="60">
+<b style="display:block;margin-top:8px">📍 Shop Address (Region / Province / City / Barangay)</b>
+<label class=mu>Country</label><input value="Philippines" disabled>
+${SE.offline?`<p class=cx style="font-size:12px">Could not load PSGC address list. Type manually:</p>
+<label class=mu>Region / Province</label><input value="${esc(SE.province)}" oninput="SE.province=this.value;seCompose()" placeholder="Pangasinan">
+<label class=mu>Municipality / City</label><input value="${esc(SE.municipality)}" oninput="SE.municipality=this.value;seZip();seCompose()" placeholder="Anda">
+<label class=mu>Barangay</label><input value="${esc(SE.barangay)}" oninput="SE.barangay=this.value;seCompose()" placeholder="Poblacion">`
+:`<label class=mu>Region / Province (A–Z)</label><select id=sep onchange="seProv(this)"><option value="">Loading...</option></select>
+<label class=mu>Municipality / City (A–Z)</label><select id=sem onchange="seMuni(this)"><option value="">Select province first</option></select>
+<label class=mu>Barangay (A–Z)</label><select id=seb onchange="seBrgy(this)"><option value="">Select municipality first</option></select>`}
+<label class=mu>Postal Code (automatic)</label><input id=sez value="${esc(SE.postal)}" oninput="SE.postal=this.value;seCompose()" placeholder="Auto" ${ZIP[zipKey(SE.municipality)]?'readonly':''}>
+<label class=mu>Purok (1–9999)</label><input type=number min=1 max=9999 value="${esc(SE.purok)}" oninput="SE.purok=this.value;seCompose()" placeholder="Example: 2">
+<label class=mu>Landmark / Building / Street</label><input value="${esc(SE.landmark)}" oninput="SE.landmark=this.value;seCompose()" placeholder="Example: Town Proper / Main St.">
+<label class=mu>Full Shop Address (printed on waybill)</label><textarea id=sef rows=2 oninput="SE.full=this.value;SE.manual=true">${esc(SE.full||s.shop_address||'')}</textarea>
+<button class="btn s o" onclick="SE.manual=false;seCompose()">↻ Rebuild from Region / Province / City / Barangay</button>
+<label class=mu style="display:block;margin-top:10px">Auto-cancel orders that no rider accepts after (minutes, 0 = off)</label><input id=wac type=number min=0 max=10080 value="${Number(s.auto_cancel_minutes||0)}" placeholder="60">
 <label class=mu>Default shipping fee (all places not listed below)</label><input id=wdf type=number min=0 value="${Number(s.default_shipping??179)}">
 <b style="display:block;margin-top:8px">💵 Where customers send money (Add Money)</b>
 <label class=mu>GCash name</label><input id=wgn value="${esc(s.gcash_name)}"><label class=mu>GCash number</label><input id=wgp type=tel value="${esc(s.gcash_number)}" placeholder="09XXXXXXXXX">
@@ -643,10 +726,12 @@ function wbLogo(el,col){
   },900,'image/png');
 }
 async function wbSave(){
-  const row={id:1,shop_phone:$('#wsp').value.trim(),shop_address:$('#wsa').value.trim(),auto_cancel_minutes:Math.max(0,parseInt($('#wac').value)||0),default_shipping:Math.max(0,parseFloat($('#wdf').value)||0),gcash_name:$('#wgn').value.trim(),gcash_number:$('#wgp').value.trim(),maya_name:$('#wmn').value.trim(),maya_number:$('#wmp').value.trim(),updated_at:new Date().toISOString()};
+  if(!SE.manual)seCompose();
+  const addr=($(' #sef')?$('#sef').value:SE.full||'').trim();
+  const row={id:1,shop_phone:$('#wsp').value.trim(),shop_address:addr,auto_cancel_minutes:Math.max(0,parseInt($('#wac').value)||0),default_shipping:Math.max(0,parseFloat($('#wdf').value)||0),gcash_name:$('#wgn').value.trim(),gcash_number:$('#wgp').value.trim(),maya_name:$('#wmn').value.trim(),maya_number:$('#wmp').value.trim(),updated_at:new Date().toISOString()};
   const{error}=await sb.from('shop_settings').upsert(row);
   if(error)return toast(error.message);
-  S.shop={...S.shop,...row};toast('Settings saved ✔');
+  S.shop={...S.shop,...row};SE.full=addr;toast('Settings saved ✔');
 }
 function feeUI(id){
   const f=id?S.ship.find(x=>x.id==id):{municipality:'Anda',place:'',fee:''};
@@ -1080,19 +1165,6 @@ function addrsPage(){
   return phdr('My Addresses')+`<div id=main><div class=box><button class=btn onclick="addrUI()">+ Add New Address</button></div>`+
   (S.addrs.length?S.addrs.map(a=>`<div class=box><div class=row><b>${esc(a.label)}${a.is_default?' <em class="rl owner">Default</em>':''}</b><span><button class="btn s o" onclick="addrUI('${a.id}')">Edit</button> <button class="btn s g" onclick="addrDel('${a.id}')">Delete</button></span></div><div class=mu style="margin-top:6px;line-height:1.6">${esc(a.name)} · ${esc(a.phone)||'no number'}<br>${esc(a.address)}${a.barangay?`<br>🚚 Shipping: ${php(shipFee(a.municipality,a.barangay))}`:''}</div>${a.is_default?'':`<button class="btn s o" style="margin-top:6px" onclick="addrDefault('${a.id}')">Set as default</button>`}</div>`).join(''):'<p class=mu style="padding:20px;text-align:center">No saved addresses yet.</p>')+'</div>';
 }
-const zipKey=s=>String(s||'').toLowerCase().replace(/^(city of|municipality of)\s+/,'').replace(/\s+city$/,'').trim();
-async function pj(path){
-  const k='psgc'+path;
-  try{const c=sessionStorage.getItem(k);if(c)return JSON.parse(c)}catch(e){}
-  const r=await fetch(PSGC+path);if(!r.ok)throw new Error('PSGC '+r.status);
-  const j=(await r.json()).map(x=>({code:x.code,name:x.name})).sort((a,b)=>a.name.localeCompare(b.name));
-  try{sessionStorage.setItem(k,JSON.stringify(j))}catch(e){}
-  return j;
-}
-const optsAZ=(list,sel,ph)=>{
-  const g={};list.forEach(x=>{const l=(x.name[0]||'#').toUpperCase();(g[l]=g[l]||[]).push(x)});
-  return`<option value="">${ph}</option>`+Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0])).map(([l,a])=>`<optgroup label="${l}">${a.map(x=>`<option value="${esc(x.code)}" data-n="${esc(x.name)}" ${x.name==sel?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
-};
 function addrUI(id){
   const a=id?S.addrs.find(x=>x.id==id):{};
   AE={id:id||'',label:a.label||'Home',name:a.name||prof.name||'',phone:a.phone||prof.phone||'',province:a.province||'',municipality:a.municipality||'',barangay:a.barangay||'',postal:a.postal_code||'',purok:a.purok||'',landmark:a.landmark||'',full:a.address||'',manual:!!(id&&a.address),isdef:id?!!a.is_default:!S.addrs.length,offline:false};
