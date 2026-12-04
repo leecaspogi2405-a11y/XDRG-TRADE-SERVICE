@@ -214,7 +214,7 @@ async function resolveBucketCandidates(){
   return [...new Set(list)];
 }
 
-/* ---------- Card PIN & QR helpers (per customer) ---------- */
+/* ---------- Card PIN, QR & XDRG Bank Balance helpers ---------- */
 function genPin(seed){
   let h=0;const s=String(seed||'xdrg');
   for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%1000000;
@@ -238,10 +238,19 @@ function cardQrSvg(size=132){
   }catch(e){return'<div class=mu>QR unavailable</div>'}
 }
 function hasCard(){return !!(prof.card_active||prof.card_no)}
-function bankBal(){
-  if(prof.bank_balance!==undefined&&prof.bank_balance!==null)return Number(prof.bank_balance)||0;
-  return Number(ld('xdrg_bank_bal_'+(me?me.id:''),0))||0;
+
+function computedBankBal(uid){
+  const targetId=uid||(me&&me.id);
+  const profVal=Number(prof.bank_balance)||0;
+  const localVal=Number(ld('xdrg_bank_bal_'+(targetId||''),0))||0;
+  const myTx=(S.bankTx||[]).filter(x=>x.user_id==targetId);
+  const txSum=myTx.reduce((s,x)=>s+(Number(x.amount)||0),0);
+  const approvedTopups=(S.bankTopups||[]).filter(t=>t.user_id==targetId&&t.status=='Approved').reduce((s,t)=>s+(Number(t.amount)||0),0);
+  const bestFromHistory=Math.max(txSum,approvedTopups);
+  const base=Math.max(profVal,localVal);
+  return base>0?base:bestFromHistory;
 }
+function bankBal(){return computedBankBal(me&&me.id)}
 function setBankBalLocal(v){
   const n=Math.max(0,Number(v)||0);
   prof.bank_balance=n;
@@ -300,6 +309,8 @@ async function load(tick=true){
   S.bankTopups=bt.data||[];S.bankTx=bx.data||[];
   if(sh.data)S.shop=sh.data;
   if(pf.data)prof=pf.data;
+  const syncedBal=computedBankBal(me.id);
+  if(syncedBal>0)setBankBalLocal(syncedBal);
   if(shareId){const x=S.orders.find(y=>y.id==shareId);if(!x||!MOVING.includes(x.status))shareStop(true)}
   autoShare();
   await Promise.all([loadMsgs(),loadNotifs()]);
@@ -317,7 +328,7 @@ function subRT(){
   const ch=sb.channel('xdrg-'+me.id);
   ch.on('postgres_changes',{event:'*',schema:'public',table:'messages'},onMsg);
   ch.on('postgres_changes',{event:'*',schema:'public',table:'notifications'},onNotif);
-  ['orders','products','return_requests','paylater','rider_ratings','profiles'].forEach(t=>ch.on('postgres_changes',{event:'*',schema:'public',table:t},onData));
+  ['orders','products','return_requests','paylater','rider_ratings','profiles','bank_topups','bank_transactions'].forEach(t=>ch.on('postgres_changes',{event:'*',schema:'public',table:t},onData));
   ch.on('postgres_changes',{event:'*',schema:'public',table:'rider_locations'},onLoc);
   ch.subscribe();rtc=ch;
 }
@@ -985,13 +996,20 @@ async function confirmBankTopup(topupId,approved){
   await sb.from('bank_topups').update({status:t.status}).eq('id',topupId);
   if(approved){
     const amt=Number(t.amount)||0;
-    if(t.user_id==me.id)setBankBalLocal(bankBal()+amt);
-    else{
+    const txRow={user_id:t.user_id,type:'topup',amount:amt,note:`${t.wallet||'E-Wallet'} top-up confirmed`,created_at:new Date().toISOString()};
+    if(!S.bankTx.some(x=>x.id==txRow.id))S.bankTx.unshift(txRow);
+    if(t.user_id==me.id){
+      const nextBal=bankBal()+amt;
+      setBankBalLocal(nextBal);
+      try{await sb.from('profiles').update({bank_balance:nextBal}).eq('id',me.id)}catch(e){}
+    }else{
       const{data:tp}=await sb.from('profiles').select('bank_balance').eq('id',t.user_id).maybeSingle();
-      const curB=Number(tp&&tp.bank_balance||0);
-      await sb.from('profiles').update({bank_balance:curB+amt}).eq('id',t.user_id);
+      const curB=Math.max(Number(tp&&tp.bank_balance||0),computedBankBal(t.user_id));
+      const nextB=curB+amt;
+      await sb.from('profiles').update({bank_balance:nextB}).eq('id',t.user_id);
+      svKey('xdrg_bank_bal_'+t.user_id,nextB);
     }
-    try{await sb.from('bank_transactions').insert({user_id:t.user_id,type:'topup',amount:amt,note:`${t.wallet||'E-Wallet'} top-up confirmed`,created_at:new Date().toISOString()})}catch(e){}
+    try{await sb.from('bank_transactions').insert(txRow)}catch(e){}
     try{await sb.from('notifications').insert({user_id:t.user_id,title:'XDRG Bank Top-Up Confirmed',body:`${php(amt)} has been added to your XDRG Bank balance.`,kind:'bank',read:false})}catch(e){}
     toast('Confirmed! '+php(amt)+' credited to XDRG Bank ✔');
   }else{
@@ -1095,7 +1113,7 @@ async function aeLoadBrgys(code){
 }
 function aeProv(el){const o=el.selectedOptions[0];AE.province=o&&o.value?o.dataset.n:'';AE.municipality='';AE.barangay='';aeZip();$('#aem').innerHTML='<option value="">Loading...</option>';$('#aeb').innerHTML='<option value="">Select the municipality first</option>';aeCompose();if(o&&o.value)aeLoadMunis(o.value)}
 function aeMuni(el){const o=el.selectedOptions[0];AE.municipality=o&&o.value?o.dataset.n:'';AE.barangay='';aeZip();$('#aeb').innerHTML='<option value="">Loading...</option>';aeCompose();if(o&&o.value)aeLoadBrgys(o.value)}
-function aeBrgy(el){const o=el.selectedOptions[0];AE.barangay=o&&o.value?o.dataset.n:'';aeCompose()}
+function aeBrgy(el){const o=el.selectedOptions[0];AE.barangay=o&&o.value?o.dataset.n:''}
 async function aeSave(){
   const a=AE;
   if(!a.name.trim())return toast('Enter the name');
@@ -1163,8 +1181,9 @@ async function placeOrder(){
   const{error}=await safeRpc('place_order',{p_items:cart.map(c=>({id:c.id,q:c.q,v:c.v||null})),p_name:ck.name,p_address:ck.address,p_phone:ck.phone,p_courier:ck.courier,p_coupon:ck.coupon,p_pay:rpcPay,p_months:ck.pay=='PAYLATER'?ck.months:null,p_muni:T.A?T.A.municipality:null,p_brgy:T.A?T.A.barangay:null});
   if(error)return toast(error.message);
   if(ck.pay=='BANK'){
-    setBankBalLocal(bankBal()-T.total);
-    try{await sb.from('profiles').update({bank_balance:bankBal()}).eq('id',me.id)}catch(e){}
+    const nextBal=bankBal()-T.total;
+    setBankBalLocal(nextBal);
+    try{await sb.from('profiles').update({bank_balance:nextBal}).eq('id',me.id)}catch(e){}
     try{await sb.from('bank_transactions').insert({user_id:me.id,type:'purchase',amount:-T.total,note:'XDRG Shop order payment',created_at:new Date().toISOString()})}catch(e){}
   }
   cart=[];sv();view=null;pur='all';tab='me';toast('Order placed ✔');reload();
