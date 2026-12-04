@@ -133,6 +133,7 @@ input:disabled,input[readonly]{background:#f3f3f3;color:#777}
 <script>
 const SUPABASE_URL='https://oywknmahcvgxxlotlobx.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im95d2tubWFoY3ZneHhsb3Rsb2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDQwMTcsImV4cCI6MjExMTUyMDAxN30.br6RPgLjbSWJU3OpXvBgeVi54mYstieA5KzIu6Qwyvc';
+const BUCKET='shop';
 const OWNER='xdrgxdragon@gmail.com';
 const ST=['Preparing','Waiting for Courier','Courier accepted','Shipping','Ongoing','Delivered'];
 const G={prep:['Preparing'],ship:['Waiting for Courier','Courier accepted'],recv:['Shipping','Ongoing'],done:['Delivered'],canc:['Cancelled']};
@@ -162,7 +163,7 @@ let me=null,prof={},role='customer',tab='',q='',pur='all',amode='login',pblob=nu
 let recov=/type=recovery/.test(location.hash);
 let ck={},kc={},AE={},rt=5,rtO=null,rtP=null,rtMode='product',lo={amt:null,net:null,phone:''};
 let selV=null,pvars=[],pgal=[],tid=null,map=null,mk=null,scanner=null,rtc=null;
-let shareId=null,shareOffFor=null,shareDenied=false,watchId=null,lastSend=0,lastPos=null,wl=null;
+let shareId=null,shareOffFor=null,shareDenied=false,watchId=null,lastSend=0,lastPos=null,wl=null,bucketReady=false;
 const S={products:[],orders:[],couriers:[],admins:[],msgs:[],people:[],ratings:[],coupons:[],paylater:[],loads:[],notifs:[],addrs:[],returns:[],shop:{},rr:[],ship:[]};
 let toastTimer=null;
 const toast=t=>{const e=$('#toast');if(!e)return;if(/schema cache|does not exist/i.test(t))t+=' — The database is not updated yet. Run the latest SQL in Supabase, then refresh.';e.textContent=t;e.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{e.style.display='none'},3400)};
@@ -193,6 +194,18 @@ const unN=()=>S.notifs.filter(n=>!n.read).length;
 function paintBadges(){[['#bdm',unM()],['#bdn',unN()]].forEach(([s,v])=>{const e=$(s);if(e){e.textContent=v>99?'99+':v;e.style.display=v?'':'none'}})}
 async function safeRpc(fn,args){try{return await sb.rpc(fn,args)}catch(e){return{data:null,error:e}}}
 
+/* ---------- Automatic storage bucket check/create ---------- */
+async function ensureBucket(){
+  if(bucketReady)return true;
+  try{
+    const{data:buckets}=await sb.storage.listBuckets();
+    if(Array.isArray(buckets)&&buckets.some(b=>b.name===BUCKET)){bucketReady=true;return true}
+    const{error}=await sb.storage.createBucket(BUCKET,{public:true});
+    if(!error||/already exists/i.test(error.message||'')){bucketReady=true;return true}
+  }catch(e){}
+  return false;
+}
+
 /* ---------- Auth & data ---------- */
 sb.auth.onAuthStateChange(ev=>{if(ev=='PASSWORD_RECOVERY'){recov=true;amode='reset';me=null;render()}});
 async function boot(){
@@ -208,7 +221,7 @@ async function enter(u){
   const[c,p,a]=await Promise.all([sb.from('couriers').select('*'),sb.from('profiles').select('*').eq('id',u.id).maybeSingle(),sb.from('admins').select('*')]);
   S.couriers=c.data||[];S.admins=a.data||[];prof=p.data||{};
   role=e==OWNER?'owner':S.admins.some(x=>(x.email||'').toLowerCase()==e)?'admin':S.couriers.some(x=>(x.email||'').toLowerCase()==e)?'courier':'customer';
-  tab='';view=null;await load();render();subRT();
+  tab='';view=null;await load();render();subRT();ensureBucket();
 }
 async function loadMsgs(){
   const{data,error}=await sb.from('messages').select('*').order('created_at',{ascending:false}).limit(1000);
@@ -1098,7 +1111,7 @@ async function submitRet(id){
   mod();toast('Return request submitted ✔');reload();
 }
 
-/* ---------- Modal, Image Upload & Order Update Helpers ---------- */
+/* ---------- Modal, Automatic Storage Upload & Order Update Helpers ---------- */
 function mod(h){
   const m=$('#modal');if(!m)return;
   if(!h){m.classList.remove('on');m.innerHTML='';return}
@@ -1120,10 +1133,17 @@ function shrink(file,cb,max=900,fmt='jpeg'){
   r.readAsDataURL(file);
 }
 async function up(blob,folder){
+  await ensureBucket();
   const ext=blob&&blob.type=='image/png'?'png':'jpg',path=`${folder}/${me.id}_${Date.now()}.${ext}`;
-  const{error}=await sb.storage.from('shop').upload(path,blob,{upsert:true});
+  let{error}=await sb.storage.from(BUCKET).upload(path,blob,{upsert:true});
+  if(error&&/bucket not found/i.test(error.message||'')){
+    bucketReady=false;
+    await ensureBucket();
+    ({error}=await sb.storage.from(BUCKET).upload(path,blob,{upsert:true}));
+  }
   if(error){toast(error.message);return null}
-  return sb.storage.from('shop').getPublicUrl(path).data.publicUrl;
+  bucketReady=true;
+  return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 async function upd(id,patch){
   const{error}=await sb.from('orders').update(patch).eq('id',id);
