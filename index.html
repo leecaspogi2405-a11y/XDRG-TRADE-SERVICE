@@ -1339,6 +1339,17 @@ async function upd(id,patch){
   if(error)return toast(error.message);
   toast('Updated ✔');reload();
 }
+async function assignRider(orderId,courierEmail){
+  const o=S.orders.find(x=>x.id==orderId);
+  const rd=S.couriers.find(c=>(c.email||'').toLowerCase()==String(courierEmail||'').toLowerCase());
+  const patch=rd
+    ?{courier_email:rd.email,status:o&&o.status=='Preparing'?'Courier accepted':o.status}
+    :{courier_email:null};
+  const{error}=await sb.from('orders').update(patch).eq('id',orderId);
+  if(error)return toast(error.message);
+  toast(rd?'Assigned to '+rd.name+' ✔':'Rider unassigned');
+  reload();
+}
 
 /* ---------- Staff (Owner & Admin) ---------- */
 function staffTopupsBox(){
@@ -1354,6 +1365,7 @@ function staff(){
   if(tab=='orders'){
     return scanBtn()+staffTopupsBox()+(S.orders.length?S.orders.map(o=>`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${trk(o)}
 ${o.status=='Preparing'?`<button class=btn onclick="upd('${safeId(o.id)}',{status:'Waiting for Courier'})">Release to Couriers</button>`:''}
+<label class=mu style="display:block;margin-top:8px">Assign Rider</label><select onchange="assignRider('${safeId(o.id)}',this.value)"><option value="">— Unassigned / Let rider claim —</option>${S.couriers.map(c=>`<option value="${esc(c.email)}" ${(o.courier_email||'').toLowerCase()==(c.email||'').toLowerCase()?'selected':''}>${esc(c.name)} (${esc(c.email)})</option>`).join('')}</select>
 ${wbBtn(o)}${msgBtn(o)}
 ${CANCELABLE.includes(o.status)?`<button class="btn o" onclick="cancelOrder('${safeId(o.id)}')">Cancel Order</button>`:''}</div>`).join(''):'<p class=mu style="padding:20px;text-align:center">No orders yet.</p>');
   }
