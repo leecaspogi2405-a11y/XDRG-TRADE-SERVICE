@@ -526,6 +526,8 @@ function go(v, id) {
   render();
   if (v == 'chat') loadMsgs().then(() => { markRead(id); drawChat(); });
   if (v == 'track') setTimeout(initMap, 60);
+  if (v == 'cardbuy') setTimeout(() => initGeo('kc'), 50);
+  if (v == 'checkout') setTimeout(() => initGeo('ck'), 50);
 }
 function back() {
   draft(); loDraft(); kcDraft(); tpDraft();
@@ -534,6 +536,7 @@ function back() {
   view = B[view] ?? null;
   if (view != 'chat') chatWith = null;
   render();
+  if (view == 'checkout') setTimeout(() => initGeo('ck'), 50);
 }
 function render() {
   const app = $('#app');
@@ -569,7 +572,8 @@ const its = (o, rate) => (o.items || []).map(i => {
 }).join('');
 const det = o => {
   const rd = S.couriers.find(c => c.email == o.courier_email);
-  return `<div class="dt"><div><b>Name:</b> ${esc(o.customer_name)}</div><div><b>Address:</b> ${esc(o.address)}</div><div><b>Number:</b> ${esc(o.phone) || '—'}</div><div><b>Courier:</b> ${esc(o.courier_name) || '—'}${rd ? ` · Rider: ${esc(rd.name)}` : ''}</div><div><b>Coupon:</b> ${Number(o.coupon_amount) > 0 ? php(o.coupon_amount) + ' off' : 'None'}</div><div><b>Payment:</b> ${esc(o.pay_method || 'COD')}${o.pay_months ? ` (${o.pay_months} month${o.pay_months > 1 ? 's' : ''})` : ''}</div></div>`;
+  const addrExtra = [o.landmark, o.purok ? 'Purok ' + o.purok : '', o.barangay ? 'Brgy. ' + o.barangay : '', o.municipality, [o.province, o.postal_code].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  return `<div class="dt"><div><b>Name:</b> ${esc(o.customer_name)}</div><div><b>Address:</b> ${esc(o.address)}</div>${addrExtra ? `<div class="mu"><b>Breakdown:</b> ${esc(addrExtra)}</div>` : ''}<div><b>Number:</b> ${esc(o.phone) || '—'}</div><div><b>Courier:</b> ${esc(o.courier_name) || '—'}${rd ? ` · Rider: ${esc(rd.name)} (${esc(rd.email)})` : ''}</div><div><b>Coupon:</b> ${Number(o.coupon_amount) > 0 ? php(o.coupon_amount) + ' off' : 'None'}</div><div><b>Payment:</b> ${esc(o.pay_method || 'COD')}${o.pay_months ? ` (${o.pay_months} month${o.pay_months > 1 ? 's' : ''})` : ''}</div></div>`;
 };
 const tot = o => `<div class="tt">Subtotal ${php(o.subtotal || o.total)}${Number(o.coupon_amount) > 0 ? ` · Coupon −${php(o.coupon_amount)}` : ''}${Number(o.card_discount) > 0 ? ` · Card ${CARD_OFF}% −${php(o.card_discount)}` : ''}${o.kind == 'card' ? '' : ` · Shipping ${Number(o.shipping_fee) > 0 ? '+' + php(o.shipping_fee) : 'FREE'}`}<br><b class="pr">Total ${php(o.total)}</b>${Number(o.paid_bank) > 0 ? `<br>Paid with XDRG Bank (${peso(o.paid_bank)})` : ''}</div>`;
 const msgBtn = o => {
@@ -580,6 +584,40 @@ const wbBtn = o => `<button type="button" class="btn o" onclick="window.wbOpen('
 const trackBtn = o => MOVING.includes(o.status) && o.courier_email ? `<button type="button" class="btn o" onclick="window.go('track','${o.id}')">🗺 Track Rider</button>` : '';
 const scanBtn = () => `<div class="box"><button type="button" class="btn" style="margin:0" onclick="window.scanUI()">📷 Scan Waybill (update status)</button></div>`;
 const isBank = o => o.pay_method == 'XDRG Bank';
+
+function assignRiderUI(o) {
+  if (!isStaff() || FINAL.includes(o.status)) return '';
+  if (!S.couriers.length) return `<div class="mu" style="margin-top:6px">No riders registered in Team yet.</div>`;
+  const cur = (o.courier_email || '').toLowerCase();
+  return `<div class="dt" style="margin-top:8px"><b>🛵 Assign Rider</b><div style="display:flex;gap:6px;align-items:center;margin-top:6px"><select id="ar_${esc(o.id)}" style="margin:0;flex:1"><option value="">-- Choose rider --</option>${S.couriers.map(c => `<option value="${esc(c.email)}" ${cur == (c.email || '').toLowerCase() ? 'selected' : ''}>${esc(c.name)} (${esc(c.email)})</option>`).join('')}</select><button type="button" class="btn s" onclick="window.assignRider('${o.id}')">Assign</button></div></div>`;
+}
+async function assignRider(orderId) {
+  const sel = document.getElementById('ar_' + orderId);
+  const email = sel ? sel.value.trim().toLowerCase() : '';
+  if (!email) return toast('Please choose a rider first');
+  const rd = S.couriers.find(c => (c.email || '').toLowerCase() == email);
+  const o = S.orders.find(x => x.id == orderId);
+  const nextStatus = o && o.status == 'Preparing' ? 'Courier accepted' : (o ? o.status : 'Courier accepted');
+  await once(async () => {
+    const { error } = await sb.from('orders').update({
+      courier_email: rd ? rd.email : email,
+      courier_name: rd ? (rd.name || rd.email) : email,
+      status: nextStatus
+    }).eq('id', orderId);
+    if (error) return toast(error.message);
+    if (o && o.customer_id) {
+      await sb.from('notifications').insert({
+        user_id: o.customer_id,
+        kind: 'order',
+        ref: orderId,
+        title: `Rider Assigned (${oid(o)})`,
+        body: `${rd ? rd.name : email} is assigned to deliver your order.`
+      }).catch(() => {});
+    }
+    toast(`Assigned to ${rd ? rd.name : email} ✔`);
+    await reload();
+  });
+}
 
 const riderIcon = stale => window.L ? L.divIcon({ html: `<div style="font-size:30px;line-height:30px;${stale ? 'filter:grayscale(1);opacity:.6' : ''}">🛵</div>`, className: 'mk', iconSize: [30, 30], iconAnchor: [15, 15] }) : null;
 function trackPage() {
@@ -859,13 +897,238 @@ function cardVisual() { const s = S.shop || {}; const face = (u, t) => u ? `<img
 const PERKS = ['Instantly pay your order with your XDRG Bank balance.', 'Automatic due deduction for XdrgPayLater.', 'Pay in advance, so you only receive your parcel.', 'Add your ID to your wallet.', 'Use across Xdrg Shop, Xdrg Event, Xdrg Stuff and NebulaForge Studio.', `${CARD_OFF}% off on every purchase.`, `Every successful order adds +${CARD_BONUS} XDRG Coins.`, 'Free shipping on all purchases.', `₱0 – ₱${TOPUP_MAX.toLocaleString()} balance limit in XDRG Bank.`];
 const perksBox = () => `<div class="box"><b>XDRG Card / Bank Perks</b>${PERKS.map((t, i) => `<div class="perk"><b>${i + 1}.</b><span>${esc(t)}</span></div>`).join('')}</div>`;
 const txRow = t => `<div class="tr"><div><b>${esc(t.note || t.kind)}</b><div class="mu">${fdate(t.created_at)} ${ftime(t.created_at)} · Balance ${peso(t.balance_after)}</div></div><b style="color:${Number(t.amount) >= 0 ? '#26aa99' : '#d0011b'};white-space:nowrap">${Number(t.amount) >= 0 ? '+' : '−'}${peso(Math.abs(t.amount))}</b></div>`;
-function cardPage() { if (prof.card_active && S.card) return bankPage(); const pend = S.orders.find(o => o.kind == 'card' && o.customer_id == me.id && !FINAL.includes(o.status)), price = cardPrice(); return phdr('XDRG Card') + `<div id="main"><div class="box">${cardVisual()}${pend ? `<div class="dt" style="margin-top:10px"><b>📦 Your XDRG Card order ${oid(pend)}</b><br>Status: ${esc(pend.status)}</div>` : `<div style="text-align:center;margin-top:10px"><div class="pr" style="font-size:26px">${price ? php(price) : 'FREE'}</div><div class="mu">Paid on delivery · no shipping fee</div></div><button type="button" class="btn" onclick="window.startCardBuy()">Buy Now</button>`}</div>${perksBox()}</div>`; }
+function cardPage() { if (prof.card_active && S.card) return bankPage(); const pend = S.orders.find(o => o.kind == 'card' && o.customer_id == me.id && !FINAL.includes(o.status)), price = cardPrice(); return phdr('XDRG Card') + `<div id="main"><div class="box">${cardVisual()}${pend ? `<div class="dt" style="margin-top:10px"><b>📦 Your XDRG Card order ${oid(pend)}</b><br>Status: ${esc(pend.status)}<br>Address: ${esc(pend.address)}</div>` : `<div style="text-align:center;margin-top:10px"><div class="pr" style="font-size:26px">${price ? php(price) : 'FREE'}</div><div class="mu">Paid on delivery · no shipping fee</div></div><button type="button" class="btn" onclick="window.startCardBuy()">Buy Now</button>`}</div>${perksBox()}</div>`; }
 function bankPage() { const c = S.card, mine = S.topups.filter(t => t.user_id == me.id).slice(0, 8); return phdr('XDRG Bank') + `<div id="main"><div class="box">${cardVisual()}</div><div class="bank"><div>Balance</div><b>${peso(bankBal())}</b><button type="button" class="btn" style="background:#fff;color:#1f6bff;margin-top:10px" onclick="window.startTopup()">➕ Request Add Money</button></div><div class="box"><b>ID Holder</b><div class="dt">Name: <b>${esc(c.holder || prof.name)}</b><br>Card ID: <b>${esc(c.card_no)}</b><br>PIN: <b>${showPin ? esc(c.pin) : '••••••'}</b> <button type="button" class="btn s o" onclick="window.showPin=!window.showPin;window.render()">${showPin ? 'Hide' : 'Show'}</button></div><div style="text-align:center;margin-top:8px">${qrSvg('XDRGCARD:' + c.qr_token, 170)}</div></div><div class="box"><b>Transactions</b>${S.btx.length ? S.btx.map(txRow).join('') : '<p class="mu" style="margin-top:6px">No transactions yet.</p>'}</div>${mine.length ? `<div class="box"><b>My add money requests</b>${mine.map(t => `<div class="tr"><div><b>${t.method}</b><div class="mu">${fdate(t.created_at)} ${ftime(t.created_at)}</div></div><div style="text-align:right"><b>${peso(t.amount)}</b><div class="mu">${t.status}</div></div></div>`).join('')}</div>` : ''}${perksBox()}</div>`; }
-function startCardBuy() { const d = S.addrs.find(a => a.is_default) || S.addrs[0] || null; kc = { name: d ? d.name : prof.name || '', phone: d ? (d.phone || '') : prof.phone || '', address: d ? d.address : prof.address || '', addrId: d ? d.id : null }; go('cardbuy'); }
-function kcDraft() { if ($('#kcn')) { kc.name = $('#kcn').value; kc.phone = $('#kcp').value; kc.address = $('#kca').value; } }
-function kcPick(id) { kcDraft(); const a = S.addrs.find(x => x.id == id); if (!a) return; kc.name = a.name; kc.phone = a.phone || ''; kc.address = a.address; kc.addrId = id; render(); }
-function cardBuyPage() { const price = cardPrice(); return phdr('XDRG Card') + `<div id="main"><div class="box"><b>Delivery Address</b>${S.addrs.length ? `<div class="cc" style="margin:8px 0">${S.addrs.map(a => `<button type="button" class="${kc.addrId == a.id ? 'on' : ''}" onclick="window.kcPick('${a.id}')">📍 ${esc(a.label)}</button>`).join('')}</div>` : ''}<label class="mu">Name</label><input id="kcn" value="${esc(kc.name)}"><label class="mu">Number</label><input id="kcp" type="tel" value="${esc(kc.phone)}"><label class="mu">Full Address</label><textarea id="kca" rows="3">${esc(kc.address)}</textarea><div class="tt">XDRG Card: <b class="pr">${price ? php(price) : 'FREE'}</b></div><button type="button" class="btn" onclick="window.cardOrder()">Place order</button><button type="button" class="btn g" onclick="window.back()">Back</button></div></div>`; }
-async function cardOrder() { kcDraft(); if (!kc.name.trim() || !kc.address.trim()) return toast('Name and Full Address are required'); const A = S.addrs.find(x => x.id == kc.addrId); await once(async () => { const { error } = await sb.rpc('request_card', { p_name: kc.name, p_phone: kc.phone, p_address: kc.address, p_muni: A ? A.municipality : null, p_brgy: A ? A.barangay : null }); if (error) return toast(error.message); view = null; tab = 'me'; pur = 'all'; toast('XDRG Card ordered ✔'); await reload(); }); }
+
+function fullAddrComposerHTML(st, pfx) {
+  const off = !!st.offline;
+  return `
+    <label class="mu">Country</label><input value="Philippines" disabled>
+    ${off ? `
+      <label class="mu">Province *</label><input id="${pfx}_prov" value="${esc(st.province || '')}" oninput="window.geoManualInput('${pfx}')" placeholder="Pangasinan">
+      <label class="mu">Municipality / City *</label><input id="${pfx}_muni" value="${esc(st.municipality || '')}" oninput="window.geoManualInput('${pfx}')" placeholder="Anda">
+      <label class="mu">Barangay *</label><input id="${pfx}_brgy" value="${esc(st.barangay || '')}" oninput="window.geoManualInput('${pfx}')" placeholder="Poblacion">
+    ` : `
+      <label class="mu">Province (A–Z) *</label><select id="${pfx}_p" onchange="window.geoProv('${pfx}',this)"><option value="">Loading provinces...</option></select>
+      <label class="mu">Municipality / City (A–Z) *</label><select id="${pfx}_m" onchange="window.geoMuni('${pfx}',this)"><option value="">Select province first</option></select>
+      <label class="mu">Barangay (A–Z) *</label><select id="${pfx}_b" onchange="window.geoBrgy('${pfx}',this)"><option value="">Select municipality first</option></select>
+    `}
+    <label class="mu">Postal Code</label><input id="${pfx}_z" value="${esc(st.postal || '')}" oninput="window.geoField('${pfx}','postal',this.value,true)" placeholder="Auto" ${ZIP[zipKey(st.municipality)] ? 'readonly' : ''}>
+    <label class="mu">Purok / Sitio / Street</label><input id="${pfx}_k" value="${esc(st.purok || '')}" oninput="window.geoField('${pfx}','purok',this.value,true)" placeholder="Purok 2 / Street">
+    <label class="mu">Landmark</label><input id="${pfx}_l" list="${pfx}_land" value="${esc(st.landmark || '')}" oninput="window.geoField('${pfx}','landmark',this.value,true)" placeholder="Elementary School / Hall">
+    <datalist id="${pfx}_land"><option>Elementary School</option><option>High School</option><option>Home</option><option>Barangay Hall</option><option>Company</option></datalist>
+    <label class="mu">Full Delivery Address *</label><textarea id="${pfx}_f" rows="3" oninput="window.geoFullEdit('${pfx}',this.value)">${esc(st.full || '')}</textarea>
+    <button type="button" class="btn s o" onclick="window.geoRebuild('${pfx}')">↻ Auto-build Full Address</button>
+  `;
+}
+function getGeoState(pfx) { return pfx == 'kc' ? kc : pfx == 'ck' ? ck : AE; }
+function syncGeoDraft(pfx) {
+  const st = getGeoState(pfx);
+  if (!st) return;
+  const g = id => document.getElementById(pfx + '_' + id);
+  if (g('prov')) st.province = g('prov').value;
+  if (g('muni')) st.municipality = g('muni').value;
+  if (g('brgy')) st.barangay = g('brgy').value;
+  if (g('z')) st.postal = g('z').value;
+  if (g('k')) st.purok = g('k').value;
+  if (g('l')) st.landmark = g('l').value;
+  if (g('f')) st.full = g('f').value;
+}
+function geoCompose(pfx) {
+  const st = getGeoState(pfx);
+  if (!st || st.manual) return;
+  const parts = [
+    st.landmark,
+    st.purok ? (/^purok\b/i.test(st.purok.trim()) ? st.purok.trim() : `Purok ${st.purok.trim()}`) : '',
+    st.barangay ? `Brgy. ${st.barangay}` : '',
+    st.municipality,
+    [st.province, st.postal].filter(Boolean).join(' '),
+    'Philippines'
+  ].filter(x => String(x || '').trim());
+  st.full = parts.join(', ');
+  const f = document.getElementById(pfx + '_f');
+  if (f) f.value = st.full;
+}
+function geoApplyZip(pfx) {
+  const st = getGeoState(pfx);
+  if (!st) return;
+  const z = ZIP[zipKey(st.municipality)];
+  if (z) st.postal = z;
+  else if (!st.postal || Object.values(ZIP).includes(st.postal)) st.postal = '';
+  const e = document.getElementById(pfx + '_z');
+  if (e) { e.value = st.postal || ''; e.readOnly = !!z; }
+}
+function geoField(pfx, prop, val, compose) {
+  const st = getGeoState(pfx);
+  if (!st) return;
+  st[prop] = val;
+  if (compose) geoCompose(pfx);
+}
+function geoManualInput(pfx) {
+  const st = getGeoState(pfx);
+  if (!st) return;
+  st.province = (document.getElementById(pfx + '_prov') || {}).value || '';
+  st.municipality = (document.getElementById(pfx + '_muni') || {}).value || '';
+  st.barangay = (document.getElementById(pfx + '_brgy') || {}).value || '';
+  geoApplyZip(pfx);
+  geoCompose(pfx);
+}
+function geoFullEdit(pfx, val) {
+  const st = getGeoState(pfx);
+  if (!st) return;
+  st.full = val;
+  st.manual = true;
+}
+function geoRebuild(pfx) {
+  const st = getGeoState(pfx);
+  if (!st) return;
+  st.manual = false;
+  geoCompose(pfx);
+  if (pfx == 'ck') render();
+}
+async function initGeo(pfx) {
+  const st = getGeoState(pfx);
+  if (!st || st.offline) return;
+  try {
+    const pv = [...await pj('/provinces/'), { code: 'NCR', name: 'Metro Manila (NCR)' }].sort((a, b) => a.name.localeCompare(b.name));
+    const s = document.getElementById(pfx + '_p');
+    if (!s) return;
+    s.innerHTML = optsAZ(pv, st.province, 'Select province');
+    const o = pv.find(x => x.name == st.province);
+    if (o) await geoLoadMunis(pfx, o.code);
+  } catch (e) {
+    st.offline = true;
+    render();
+  }
+}
+async function geoLoadMunis(pfx, code) {
+  const st = getGeoState(pfx);
+  try {
+    const l = await pj(code == 'NCR' ? '/regions/130000000/cities-municipalities/' : `/provinces/${code}/cities-municipalities/`);
+    const s = document.getElementById(pfx + '_m');
+    if (s) s.innerHTML = optsAZ(l, st.municipality, 'Select municipality / city');
+    const o = l.find(x => x.name == st.municipality);
+    if (o) await geoLoadBrgys(pfx, o.code);
+  } catch (e) { toast('Could not load municipalities'); }
+}
+async function geoLoadBrgys(pfx, code) {
+  const st = getGeoState(pfx);
+  try {
+    const l = await pj(`/cities-municipalities/${code}/barangays/`);
+    const s = document.getElementById(pfx + '_b');
+    if (s) s.innerHTML = optsAZ(l, st.barangay, 'Select barangay');
+  } catch (e) { toast('Could not load barangays'); }
+}
+function geoProv(pfx, el) {
+  const st = getGeoState(pfx);
+  const o = el.selectedOptions[0];
+  st.province = o && o.value ? o.dataset.n : '';
+  st.municipality = '';
+  st.barangay = '';
+  geoApplyZip(pfx);
+  const m = document.getElementById(pfx + '_m'), b = document.getElementById(pfx + '_b');
+  if (m) m.innerHTML = '<option value="">Loading...</option>';
+  if (b) b.innerHTML = '<option value="">Select municipality first</option>';
+  geoCompose(pfx);
+  if (o && o.value) geoLoadMunis(pfx, o.value);
+}
+function geoMuni(pfx, el) {
+  const st = getGeoState(pfx);
+  const o = el.selectedOptions[0];
+  st.municipality = o && o.value ? o.dataset.n : '';
+  st.barangay = '';
+  geoApplyZip(pfx);
+  const b = document.getElementById(pfx + '_b');
+  if (b) b.innerHTML = '<option value="">Loading...</option>';
+  geoCompose(pfx);
+  if (o && o.value) geoLoadBrgys(pfx, o.value);
+  if (pfx == 'ck') render();
+}
+function geoBrgy(pfx, el) {
+  const st = getGeoState(pfx);
+  const o = el.selectedOptions[0];
+  st.barangay = o && o.value ? o.dataset.n : '';
+  geoCompose(pfx);
+  if (pfx == 'ck') render();
+}
+
+function startCardBuy() {
+  const d = S.addrs.find(a => a.is_default) || S.addrs[0] || null;
+  kc = {
+    name: d ? d.name : prof.name || '',
+    phone: d ? (d.phone || '') : prof.phone || '',
+    province: d ? (d.province || '') : '',
+    municipality: d ? (d.municipality || '') : '',
+    barangay: d ? (d.barangay || '') : '',
+    postal: d ? (d.postal_code || '') : '',
+    purok: d ? (d.purok || '') : '',
+    landmark: d ? (d.landmark || '') : '',
+    full: d ? d.address : prof.address || '',
+    manual: !!(d && d.address),
+    offline: false,
+    addrId: d ? d.id : null
+  };
+  go('cardbuy');
+}
+function kcDraft() {
+  if ($('#kcn')) { kc.name = $('#kcn').value; kc.phone = $('#kcp').value; }
+  syncGeoDraft('kc');
+}
+function kcPick(id) {
+  kcDraft();
+  const a = S.addrs.find(x => x.id == id);
+  if (!a) return;
+  kc = {
+    name: a.name,
+    phone: a.phone || '',
+    province: a.province || '',
+    municipality: a.municipality || '',
+    barangay: a.barangay || '',
+    postal: a.postal_code || '',
+    purok: a.purok || '',
+    landmark: a.landmark || '',
+    full: a.address || '',
+    manual: !!a.address,
+    offline: false,
+    addrId: id
+  };
+  render();
+  setTimeout(() => initGeo('kc'), 50);
+}
+function cardBuyPage() {
+  const price = cardPrice();
+  return phdr('XDRG Card') + `<div id="main"><div class="box"><b>Full Delivery Address</b>${S.addrs.length ? `<div class="cc" style="margin:8px 0">${S.addrs.map(a => `<button type="button" class="${kc.addrId == a.id ? 'on' : ''}" onclick="window.kcPick('${a.id}')">📍 ${esc(a.label)}</button>`).join('')}</div>` : ''}<label class="mu">Recipient Name *</label><input id="kcn" value="${esc(kc.name)}"><label class="mu">Phone Number</label><input id="kcp" type="tel" value="${esc(kc.phone)}">${fullAddrComposerHTML(kc, 'kc')}<div class="tt">XDRG Card: <b class="pr">${price ? php(price) : 'FREE'}</b></div><button type="button" class="btn" onclick="window.cardOrder()">Place order</button><button type="button" class="btn g" onclick="window.back()">Back</button></div></div>`;
+}
+async function cardOrder() {
+  kcDraft();
+  if (!kc.name.trim() || !kc.full.trim()) return toast('Recipient Name and Full Delivery Address are required');
+  await once(async () => {
+    const payloadWithGeo = {
+      p_name: kc.name.trim(),
+      p_phone: (kc.phone || '').trim(),
+      p_address: kc.full.trim(),
+      p_muni: kc.municipality || null,
+      p_brgy: kc.barangay || null,
+      p_province: kc.province || null,
+      p_postal: kc.postal || null,
+      p_purok: kc.purok || null,
+      p_landmark: kc.landmark || null
+    };
+    let { error } = await sb.rpc('request_card', payloadWithGeo);
+    if (error && /function request_card|schema cache|42883|PGRST202/i.test(error.message || '')) {
+      const r2 = await sb.rpc('request_card', {
+        p_name: kc.name.trim(),
+        p_phone: (kc.phone || '').trim(),
+        p_address: kc.full.trim(),
+        p_muni: kc.municipality || null,
+        p_brgy: kc.barangay || null
+      });
+      error = r2.error;
+    }
+    if (error) return toast(error.message);
+    view = null; tab = 'me'; pur = 'all'; toast('XDRG Card ordered ✔'); await reload();
+  });
+}
 function startTopup() { tp = { method: 'GCash', amount: '', blob: null, prev: '', phone: null }; go('topup'); }
 function tpDraft() { if ($('#tpa')) { tp.amount = $('#tpa').value; const n = $('#tpn'); if (n && !n.disabled) tp.phone = n.value; } }
 function topupPage() { const s = S.shop || {}, g = tp.method == 'GCash', num = g ? s.gcash_number : s.maya_number, nm = g ? s.gcash_name : s.maya_name, ph = prof.phone || tp.phone || ''; return phdr('Request Add Money') + `<div id="main"><div class="box"><b>1. Payment Channel</b><div class="cc" style="margin:8px 0"><button type="button" class="${g ? 'on' : ''}" onclick="window.tpDraft();window.tp.method='GCash';window.render()">GCash</button><button type="button" class="${!g ? 'on' : ''}" onclick="window.tpDraft();window.tp.method='Maya';window.render()">Maya</button></div><div class="dt">Send money to <b>${tp.method}</b>:<br>${num ? `<b>${esc(num)}</b> · ${esc(nm || '')}` : '<span class="cx">No number set yet.</span>'}</div></div><div class="box"><b>2. Receipt Details</b><label class="mu">Receipt Screenshot</label>${tp.prev ? `<img class="big" src="${tp.prev}" style="max-height:220px;margin-bottom:6px">` : ''}<input type="file" accept="image/*" onchange="window.shrink(this.files[0],b=>{window.tp.blob=b;window.tp.prev=URL.createObjectURL(b);window.tpDraft();window.render()},1000)"><label class="mu">Name</label><input value="${esc(prof.name)}" disabled><label class="mu">Number</label><input id="tpn" type="tel" value="${esc(ph)}" ${prof.phone ? 'disabled' : ''} placeholder="09XXXXXXXXX"><label class="mu">Amount (₱0 – ₱${TOPUP_MAX.toLocaleString()})</label><input id="tpa" type="number" min="1" max="${TOPUP_MAX}" step="0.01" value="${esc(tp.amount)}" placeholder="500"><button type="button" class="btn" onclick="window.tpSubmit()">Submit Request</button><button type="button" class="btn g" onclick="window.back()">Back</button></div></div>`; }
@@ -879,45 +1142,148 @@ function addrsPage() { return phdr('My Addresses') + `<div id="main"><div class=
 const zipKey = s => String(s || '').toLowerCase().replace(/^(city of|municipality of)\s+/, '').replace(/\s+city$/, '').trim();
 async function pj(path) { const k = 'psgc' + path; const cached = lsGet(k, null); if (cached) return cached; const r = await fetch(PSGC + path); if (!r.ok) throw new Error('PSGC ' + r.status); const j = (await r.json()).map(x => ({ code: x.code, name: x.name })).sort((a, b) => a.name.localeCompare(b.name)); lsSet(k, j); return j; }
 const optsAZ = (list, sel, ph) => { const g = {}; list.forEach(x => { const l = (x.name[0] || '#').toUpperCase(); (g[l] = g[l] || []).push(x); }); return `<option value="">${ph}</option>` + Object.entries(g).sort((a, b) => a[0].localeCompare(b[0])).map(([l, a]) => `<optgroup label="${l}">${a.map(x => `<option value="${esc(x.code)}" data-n="${esc(x.name)}" ${x.name == sel ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join(''); };
-function addrUI(id) { const a = id ? S.addrs.find(x => x.id == id) : {}; AE = { id: id || '', label: a.label || 'Home', name: a.name || prof.name || '', phone: a.phone || prof.phone || '', province: a.province || '', municipality: a.municipality || '', barangay: a.barangay || '', postal: a.postal_code || '', purok: a.purok || '', landmark: a.landmark || '', full: a.address || '', manual: !!(id && a.address), isdef: id ? !!a.is_default : !S.addrs.length, offline: false }; mod(addrForm()); aeInit(); }
-function addrForm() { const a = AE, off = a.offline; return `<h3>${a.id ? 'Edit' : 'New'} Address</h3><label class="mu">Label</label><select onchange="window.AE.label=this.value">${['Home', 'Work', 'Other'].map(l => `<option ${l == a.label ? 'selected' : ''}>${l}</option>`).join('')}</select><label class="mu">Name</label><input value="${esc(a.name)}" oninput="window.AE.name=this.value"><label class="mu">Number (optional)</label><input type="tel" value="${esc(a.phone)}" oninput="window.AE.phone=this.value"><label class="mu">Country</label><input value="Philippines" disabled>${off ? `<label class="mu">Province</label><input value="${esc(a.province)}" oninput="window.AE.province=this.value;window.aeCompose()" placeholder="Pangasinan"><label class="mu">Municipality / City</label><input value="${esc(a.municipality)}" oninput="window.AE.municipality=this.value;window.aeZip();window.aeCompose()" placeholder="Anda"><label class="mu">Barangay</label><input value="${esc(a.barangay)}" oninput="window.AE.barangay=this.value;window.aeCompose()" placeholder="San Jose">` : `<label class="mu">Province (A–Z)</label><select id="aep" onchange="window.aeProv(this)"><option value="">Loading...</option></select><label class="mu">Municipality / City (A–Z)</label><select id="aem" onchange="window.aeMuni(this)"><option value="">Select province first</option></select><label class="mu">Barangay (A–Z)</label><select id="aeb" onchange="window.aeBrgy(this)"><option value="">Select municipality first</option></select>`}<label class="mu">Postal Code</label><input id="aez" value="${esc(a.postal)}" oninput="window.AE.postal=this.value;window.aeCompose()" placeholder="Auto" ${ZIP[zipKey(a.municipality)] ? 'readonly' : ''}><label class="mu">Purok</label><input type="number" min="1" max="9999" value="${esc(a.purok)}" oninput="window.AE.purok=this.value;window.aeCompose()" placeholder="2"><label class="mu">Landmark</label><input list="aeland" value="${esc(a.landmark)}" oninput="window.AE.landmark=this.value;window.aeCompose()" placeholder="Elementary School"><datalist id="aeland"><option>Elementary School</option><option>High School</option><option>Home</option><option>Barangay Hall</option><option>Company</option></datalist><label class="mu">Full Address</label><textarea id="aef" rows="3" oninput="window.AE.full=this.value;window.AE.manual=true">${esc(a.full)}</textarea><button type="button" class="btn s o" onclick="window.AE.manual=false;window.aeCompose()">↻ Rebuild from choices</button><label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" style="width:auto;margin:0" ${a.isdef ? 'checked' : ''} onchange="window.AE.isdef=this.checked"> Set as default address</label><button type="button" class="btn" onclick="window.aeSave()">Save</button><button type="button" class="btn g" onclick="window.mod()">Cancel</button>`; }
-function aeCompose() { if (AE.manual) return; const p = [AE.landmark, AE.purok ? `Purok ${AE.purok}` : '', AE.barangay ? `Brgy. ${AE.barangay}` : '', AE.municipality, [AE.province, AE.postal].filter(Boolean).join(' '), 'Philippines'].filter(x => String(x || '').trim()); AE.full = p.join(', '); const t = $('#aef'); if (t) t.value = AE.full; }
-function aeZip() { const z = ZIP[zipKey(AE.municipality)]; if (z) AE.postal = z; else if (!AE.postal || Object.values(ZIP).includes(AE.postal)) AE.postal = ''; const e = $('#aez'); if (e) { e.value = AE.postal; e.readOnly = !!z; } }
-async function aeInit() { try { const pv = [...await pj('/provinces/'), { code: 'NCR', name: 'Metro Manila (NCR)' }].sort((a, b) => a.name.localeCompare(b.name)); const s = $('#aep'); if (!s) return; s.innerHTML = optsAZ(pv, AE.province, 'Select province'); const o = pv.find(x => x.name == AE.province); if (o) await aeLoadMunis(o.code); } catch (e) { AE.offline = true; if (modalOn()) mod(addrForm()); } }
-async function aeLoadMunis(code) { try { const l = await pj(code == 'NCR' ? '/regions/130000000/cities-municipalities/' : `/provinces/${code}/cities-municipalities/`); const s = $('#aem'); if (s) s.innerHTML = optsAZ(l, AE.municipality, 'Select municipality / city'); const o = l.find(x => x.name == AE.municipality); if (o) await aeLoadBrgys(o.code); } catch (e) { toast('Could not load municipalities'); } }
-async function aeLoadBrgys(code) { try { const l = await pj(`/cities-municipalities/${code}/barangays/`); const s = $('#aeb'); if (s) s.innerHTML = optsAZ(l, AE.barangay, 'Select barangay'); } catch (e) { toast('Could not load barangays'); } }
-function aeProv(el) { const o = el.selectedOptions[0]; AE.province = o && o.value ? o.dataset.n : ''; AE.municipality = ''; AE.barangay = ''; aeZip(); $('#aem').innerHTML = '<option value="">Loading...</option>'; $('#aeb').innerHTML = '<option value="">Select municipality first</option>'; aeCompose(); if (o && o.value) aeLoadMunis(o.value); }
-function aeMuni(el) { const o = el.selectedOptions[0]; AE.municipality = o && o.value ? o.dataset.n : ''; AE.barangay = ''; aeZip(); $('#aeb').innerHTML = '<option value="">Loading...</option>'; aeCompose(); if (o && o.value) aeLoadBrgys(o.value); }
-function aeBrgy(el) { const o = el.selectedOptions[0]; AE.barangay = o && o.value ? o.dataset.n : ''; }
-async function aeSave() { const a = AE; if (!a.name.trim()) return toast('Enter the name'); if (!a.province || !a.municipality || !a.barangay) return toast('Select province, municipality/city, and barangay'); if (!a.full.trim()) return toast('Enter your full address'); const row = { user_id: me.id, label: a.label || 'Home', name: a.name.trim(), phone: a.phone.trim(), province: a.province.trim(), municipality: a.municipality.trim(), barangay: a.barangay.trim(), postal_code: a.postal.trim(), purok: a.purok ? String(a.purok).trim() : null, landmark: a.landmark.trim() || null, address: a.full.trim(), is_default: !!a.isdef }; await once(async () => { if (a.isdef) await sb.from('addresses').update({ is_default: false }).eq('user_id', me.id); const { error } = a.id ? await sb.from('addresses').update(row).eq('id', a.id) : await sb.from('addresses').insert(row); if (error) return toast(error.message); mod(); toast('Address saved ✔'); await load(false); render(); }); }
+function addrUI(id) {
+  const a = id ? S.addrs.find(x => x.id == id) : {};
+  AE = { id: id || '', label: a.label || 'Home', name: a.name || prof.name || '', phone: a.phone || prof.phone || '', province: a.province || '', municipality: a.municipality || '', barangay: a.barangay || '', postal: a.postal_code || '', purok: a.purok || '', landmark: a.landmark || '', full: a.address || '', manual: !!(id && a.address), isdef: id ? !!a.is_default : !S.addrs.length, offline: false };
+  mod(`<h3>${AE.id ? 'Edit' : 'New'} Address</h3><label class="mu">Label</label><select onchange="window.AE.label=this.value">${['Home', 'Work', 'Other'].map(l => `<option ${l == AE.label ? 'selected' : ''}>${l}</option>`).join('')}</select><label class="mu">Name</label><input value="${esc(AE.name)}" oninput="window.AE.name=this.value"><label class="mu">Number (optional)</label><input type="tel" value="${esc(AE.phone)}" oninput="window.AE.phone=this.value">${fullAddrComposerHTML(AE, 'AE')}<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" style="width:auto;margin:0" ${AE.isdef ? 'checked' : ''} onchange="window.AE.isdef=this.checked"> Set as default address</label><button type="button" class="btn" onclick="window.aeSave()">Save</button><button type="button" class="btn g" onclick="window.mod()">Cancel</button>`);
+  initGeo('AE');
+}
+async function aeSave() {
+  syncGeoDraft('AE');
+  const a = AE;
+  if (!a.name.trim()) return toast('Enter the name');
+  if (!a.full.trim()) return toast('Enter your full address');
+  const row = { user_id: me.id, label: a.label || 'Home', name: a.name.trim(), phone: (a.phone || '').trim(), province: (a.province || '').trim() || null, municipality: (a.municipality || '').trim() || null, barangay: (a.barangay || '').trim() || null, postal_code: (a.postal || '').trim() || null, purok: a.purok ? String(a.purok).trim() : null, landmark: (a.landmark || '').trim() || null, address: a.full.trim(), is_default: !!a.isdef };
+  await once(async () => {
+    if (a.isdef) await sb.from('addresses').update({ is_default: false }).eq('user_id', me.id);
+    const { error } = a.id ? await sb.from('addresses').update(row).eq('id', a.id) : await sb.from('addresses').insert(row);
+    if (error) return toast(error.message);
+    mod(); toast('Address saved ✔'); await load(false); render();
+  });
+}
 async function addrDefault(id) { await sb.from('addresses').update({ is_default: false }).eq('user_id', me.id); const { error } = await sb.from('addresses').update({ is_default: true }).eq('id', id); if (error) return toast(error.message); toast('Default address updated ✔'); await load(false); render(); }
 async function addrDel(id) { if (!confirm('Delete this address?')) return; const { error } = await sb.from('addresses').delete().eq('id', id); if (error) return toast(error.message); toast('Address deleted'); await load(false); render(); }
 
-function startCheckout() { const d = S.addrs.find(a => a.is_default) || S.addrs[0] || null; ck = { name: d ? d.name : prof.name || '', phone: d ? (d.phone || '') : prof.phone || '', address: d ? d.address : prof.address || '', addrId: d ? d.id : null, courier: COURIERS[0], pay: 'COD', months: 1, couponId: '' }; go('checkout'); }
-function draft() { if ($('#ckn')) { ck.name = $('#ckn').value; ck.phone = $('#ckp').value; ck.address = $('#cka').value; } }
-function ckPick(id) { draft(); const a = S.addrs.find(x => x.id == id); if (!a) return; ck.name = a.name; ck.phone = a.phone || ''; ck.address = a.address; ck.addrId = id; render(); }
+function startCheckout() {
+  const d = S.addrs.find(a => a.is_default) || S.addrs[0] || null;
+  ck = {
+    name: d ? d.name : prof.name || '',
+    phone: d ? (d.phone || '') : prof.phone || '',
+    province: d ? (d.province || '') : '',
+    municipality: d ? (d.municipality || '') : '',
+    barangay: d ? (d.barangay || '') : '',
+    postal: d ? (d.postal_code || '') : '',
+    purok: d ? (d.purok || '') : '',
+    landmark: d ? (d.landmark || '') : '',
+    full: d ? d.address : prof.address || '',
+    manual: !!(d && d.address),
+    offline: false,
+    addrId: d ? d.id : null,
+    courier: COURIERS[0],
+    pay: 'COD',
+    months: 1,
+    couponId: ''
+  };
+  go('checkout');
+}
+function draft() {
+  if ($('#ckn')) { ck.name = $('#ckn').value; ck.phone = $('#ckp').value; }
+  syncGeoDraft('ck');
+}
+function ckPick(id) {
+  draft();
+  const a = S.addrs.find(x => x.id == id);
+  if (!a) return;
+  ck = {
+    ...ck,
+    name: a.name,
+    phone: a.phone || '',
+    province: a.province || '',
+    municipality: a.municipality || '',
+    barangay: a.barangay || '',
+    postal: a.postal_code || '',
+    purok: a.purok || '',
+    landmark: a.landmark || '',
+    full: a.address || '',
+    manual: !!a.address,
+    addrId: id
+  };
+  render();
+  setTimeout(() => initGeo('ck'), 50);
+}
+async function ckSaveAddr() {
+  draft();
+  if (!ck.name.trim() || !ck.full.trim()) return toast('Enter recipient name and full address');
+  const row = {
+    user_id: me.id,
+    label: 'Checkout',
+    name: ck.name.trim(),
+    phone: (ck.phone || '').trim(),
+    province: (ck.province || '').trim() || null,
+    municipality: (ck.municipality || '').trim() || null,
+    barangay: (ck.barangay || '').trim() || null,
+    postal_code: (ck.postal || '').trim() || null,
+    purok: ck.purok ? String(ck.purok).trim() : null,
+    landmark: (ck.landmark || '').trim() || null,
+    address: ck.full.trim(),
+    is_default: S.addrs.length === 0
+  };
+  const { data, error } = await sb.from('addresses').insert(row).select().single();
+  if (error) return toast(error.message);
+  if (data) ck.addrId = data.id;
+  toast('Saved to My Addresses ✔');
+  await load(false);
+  render();
+  setTimeout(() => initGeo('ck'), 50);
+}
 function checkoutPage() {
-  const c = cartCalc(), A = S.addrs.find(x => x.id == ck.addrId) || S.addrs.find(x => x.is_default) || null;
+  const c = cartCalc();
+  const muni = ck.municipality || ((S.addrs.find(x => x.id == ck.addrId) || S.addrs.find(x => x.is_default) || {}).municipality) || null;
+  const brgy = ck.barangay || ((S.addrs.find(x => x.id == ck.addrId) || S.addrs.find(x => x.is_default) || {}).barangay) || null;
   const cp = activeCp().find(x => x.id == ck.couponId) || null, disc = cp ? cpDisc(cp, c.sub) : 0;
   const afterCp = Math.max(0, c.sub - disc), cardDisc = prof.card_active ? Math.round(afterCp * CARD_OFF) / 100 : 0, afterCard = Math.max(0, afterCp - cardDisc);
-  const ship = shipFee(A ? A.municipality : null, A ? A.barangay : null), total = afterCard + ship;
+  const ship = shipFee(muni, brgy), total = afterCard + ship;
   const useBank = ck.pay == 'XDRG Bank' && prof.card_active && S.card, bankOk = !useBank || bankBal() >= total;
   return phdr('Checkout') + `<div id="main">
-<div class="box"><b>Delivery Details</b>${S.addrs.length ? `<div class="cc" style="margin:8px 0">${S.addrs.map(a => `<button type="button" class="${(ck.addrId || (A && A.id)) == a.id ? 'on' : ''}" onclick="window.ckPick('${a.id}')">📍 ${esc(a.label)}</button>`).join('')}</div>` : `<p class="mu" style="margin:6px 0">No saved addresses. <span class="pr" style="cursor:pointer" onclick="window.draft();window.go('addrs')">Add address ›</span></p>`}<label class="mu">Recipient Name</label><input id="ckn" value="${esc(ck.name)}"><label class="mu">Phone Number</label><input id="ckp" type="tel" value="${esc(ck.phone)}"><label class="mu">Full Address</label><textarea id="cka" rows="3">${esc(ck.address)}</textarea></div>
+<div class="box"><b>Full Delivery Address</b>${S.addrs.length ? `<div class="cc" style="margin:8px 0">${S.addrs.map(a => `<button type="button" class="${ck.addrId == a.id ? 'on' : ''}" onclick="window.ckPick('${a.id}')">📍 ${esc(a.label)}</button>`).join('')}</div>` : ''}<label class="mu">Recipient Name *</label><input id="ckn" value="${esc(ck.name)}"><label class="mu">Phone Number</label><input id="ckp" type="tel" value="${esc(ck.phone)}">${fullAddrComposerHTML(ck, 'ck')}<button type="button" class="btn s o" onclick="window.ckSaveAddr()">💾 Save address to My Addresses</button></div>
 <div class="box"><b>Courier</b><div class="cc" style="margin-top:8px">${COURIERS.map(x => `<button type="button" class="${ck.courier == x ? 'on' : ''}" onclick="window.draft();window.ck.courier='${x}';window.render()">${x}</button>`).join('')}</div></div>
 <div class="box"><b>Coupon</b><div style="margin-top:6px"><button type="button" class="btn o" onclick="window.draft();window.go('coupons')">${cp ? `🎟️ ${cpLabel(cp)} selected (−${php(disc)}) · Change` : `🎟️ Choose coupon (${activeCp().length} available)`}</button>${cp ? `<button type="button" class="btn g" onclick="window.ck.couponId='';window.render()">Remove coupon</button>` : ''}</div></div>
 <div class="box"><b>Payment Method</b><div class="cc" style="margin-top:8px">${['COD', 'XdrgPayLater', ...(prof.card_active && S.card ? ['XDRG Bank'] : [])].map(m => `<button type="button" class="${ck.pay == m ? 'on' : ''}" onclick="window.draft();window.ck.pay='${m}';window.render()">${m}</button>`).join('')}</div>${ck.pay == 'XdrgPayLater' ? `<div class="mu" style="margin-top:8px">Installment months:</div><div class="cc" style="margin-top:4px">${PLANS.map(m => `<button type="button" class="${ck.months == m ? 'on' : ''}" onclick="window.draft();window.ck.months=${m};window.render()">${m} mo</button>`).join('')}</div>` : ''}${useBank ? `<div class="dt" style="margin-top:8px">XDRG Bank Balance: <b>${peso(bankBal())}</b> ${bankOk ? '✅' : '<span class="cx">Insufficient balance</span>'}</div>` : ''}</div>
 <div class="box">${c.rows.map(r => `<div class="it">${r.p.image_url ? `<img src="${esc(r.p.image_url)}">` : ''}<div style="flex:1">${esc(r.p.name)}${r.v ? ` · ${esc(r.v)}` : ''}<div class="mu">${php(r.u)} × ${r.q}</div></div><b>${php(r.u * r.q)}</b></div>`).join('')}<div class="tt" style="margin-top:8px">Subtotal: ${php(c.sub)}${disc ? `<br>Coupon: −${php(disc)}` : ''}${cardDisc ? `<br>XDRG Card (${CARD_OFF}%): −${php(cardDisc)}` : ''}<br>Shipping: ${ship ? php(ship) : '<b>FREE</b>'}<br><b class="pr" style="font-size:16px">Total: ${php(total)}</b></div><button type="button" class="btn" ${!bankOk ? 'disabled' : ''} onclick="window.placeOrder()">Place Order</button></div></div>`;
 }
 async function placeOrder() {
-  draft(); if (!ck.name.trim() || !ck.address.trim()) return toast('Enter recipient name and address'); if (!cart.length) return toast('Your cart is empty');
-  const A = S.addrs.find(x => x.id == ck.addrId) || S.addrs.find(x => x.is_default) || null, c = cartCalc(), cp = activeCp().find(x => x.id == ck.couponId) || null;
+  draft();
+  if (!ck.name.trim() || !ck.full.trim()) return toast('Enter recipient name and full address');
+  if (!cart.length) return toast('Your cart is empty');
+  const muni = ck.municipality || null, brgy = ck.barangay || null;
+  const c = cartCalc(), cp = activeCp().find(x => x.id == ck.couponId) || null;
   const disc = cp ? cpDisc(cp, c.sub) : 0, afterCp = Math.max(0, c.sub - disc), cardDisc = prof.card_active ? Math.round(afterCp * CARD_OFF) / 100 : 0, afterCard = Math.max(0, afterCp - cardDisc);
-  const ship = shipFee(A ? A.municipality : null, A ? A.barangay : null), total = afterCard + ship;
+  const ship = shipFee(muni, brgy), total = afterCard + ship;
   if (ck.pay == 'XDRG Bank' && bankBal() < total) return toast('Insufficient XDRG Bank balance');
   await once(async () => {
     const items = c.rows.map(r => ({ id: r.p.id, n: r.p.name, v: r.v, p: r.u, q: r.q, img: r.p.image_url || '', flash: !!fl(r.p) }));
-    const { data, error } = await sb.from('orders').insert({ customer_id: me.id, customer_email: me.email, customer_name: ck.name.trim(), phone: ck.phone.trim(), address: ck.address.trim(), courier_name: ck.courier, items, subtotal: c.sub, coupon_id: cp ? cp.id : null, coupon_amount: disc, card_discount: cardDisc, shipping_fee: ship, total, pay_method: ck.pay, pay_months: ck.pay == 'XdrgPayLater' ? ck.months : null, paid_bank: ck.pay == 'XDRG Bank' ? total : 0, status: 'Preparing', kind: 'order' }).select().single();
+    const baseRow = {
+      customer_id: me.id, customer_email: me.email, customer_name: ck.name.trim(), phone: (ck.phone || '').trim(),
+      address: ck.full.trim(), courier_name: ck.courier, items, subtotal: c.sub,
+      coupon_id: cp ? cp.id : null, coupon_amount: disc, card_discount: cardDisc, shipping_fee: ship, total,
+      pay_method: ck.pay, pay_months: ck.pay == 'XdrgPayLater' ? ck.months : null, paid_bank: ck.pay == 'XDRG Bank' ? total : 0,
+      status: 'Preparing', kind: 'order'
+    };
+    const fullRow = {
+      ...baseRow,
+      province: (ck.province || '').trim() || null,
+      municipality: muni,
+      barangay: brgy,
+      postal_code: (ck.postal || '').trim() || null,
+      purok: ck.purok ? String(ck.purok).trim() : null,
+      landmark: (ck.landmark || '').trim() || null
+    };
+    let { data, error } = await sb.from('orders').insert(fullRow).select().single();
+    if (error && /column|schema cache|42703|PGRST204/i.test(error.message || '')) {
+      const r2 = await sb.from('orders').insert(baseRow).select().single();
+      data = r2.data;
+      error = r2.error;
+    }
     if (error) return toast(error.message);
     if (cp) await sb.from('coupons').update({ used: true, used_at: new Date().toISOString() }).eq('id', cp.id);
     if (ck.pay == 'XDRG Bank' && data) await sb.rpc('bank_debit_order', { p_order: data.id, p_amount: total }).catch(() => {});
@@ -945,7 +1311,7 @@ async function sendRate() { const comment = ($('#rtb') && $('#rtb').value.trim()
 async function upd(id, patch) { const { error } = await sb.from('orders').update(patch).eq('id', id); if (error) return toast(error.message); toast('Updated ✔'); await reload(); }
 function staff() {
   if (tab == 'products') { const list = S.products.filter(p => stF == 'all' || (stF == 'flash' && fl(p)) || (stF == 'low' && p.stock <= 5)); return `<div class="box"><div class="row"><b>Products (${S.products.length})</b><button type="button" class="btn s" onclick="window.prodUI()">+ Add Product</button></div><div class="chips" style="padding:8px 0 0">${[['all', 'All'], ['flash', '⚡ Flash'], ['low', 'Low Stock']].map(([k, l]) => `<button type="button" class="${stF == k ? 'on' : ''}" onclick="window.stF='${k}';window.render()">${l}</button>`).join('')}</div></div>` + list.map(p => `<div class="box"><div class="it">${p.image_url ? `<img src="${esc(p.image_url)}">` : ''}<div style="flex:1"><b>${esc(p.name)}</b><div class="mu">${php(eff(p))} · Stock: ${p.stock}${fl(p) ? ` · ⚡ -${fl(p).pct}%` : ''}</div></div><button type="button" class="btn s o" onclick="window.prodUI('${p.id}')">Edit</button> <button type="button" class="btn s g" onclick="window.prodDel('${p.id}')">Delete</button></div></div>`).join(''); }
-  if (tab == 'orders') { const list = S.orders.filter(o => orF == 'all' || o.status == orF); return scanBtn() + `<div class="box"><div class="chips" style="padding:0;flex-wrap:wrap">${[['all', 'All'], ...ST.map(s => [s, s]), ['Cancelled', 'Cancelled']].map(([k, l]) => `<button type="button" class="${orF == k ? 'on' : ''}" onclick="window.orF='${k}';window.render()">${l}</button>`).join('')}</div></div>` + (list.length ? list.map(o => `<div class="box"><div class="row"><b>${oid(o)} · ${esc(o.status)}</b><span class="mu">${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${wbBtn(o)}${trackBtn(o)}${msgBtn(o)}${o.status == 'Preparing' ? `<button type="button" class="btn" onclick="window.upd('${o.id}',{status:'Waiting for Courier'})">Release to Couriers</button>` : ''}${!FINAL.includes(o.status) ? `<button type="button" class="btn g" onclick="window.cancelOrder('${o.id}')">Cancel Order</button>` : ''}</div>`).join('') : '<div class="empty">No orders here.</div>'); }
+  if (tab == 'orders') { const list = S.orders.filter(o => orF == 'all' || o.status == orF); return scanBtn() + `<div class="box"><div class="chips" style="padding:0;flex-wrap:wrap">${[['all', 'All'], ...ST.map(s => [s, s]), ['Cancelled', 'Cancelled']].map(([k, l]) => `<button type="button" class="${orF == k ? 'on' : ''}" onclick="window.orF='${k}';window.render()">${l}</button>`).join('')}</div></div>` + (list.length ? list.map(o => `<div class="box"><div class="row"><b>${oid(o)} · ${esc(o.status)}</b><span class="mu">${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${assignRiderUI(o)}${wbBtn(o)}${trackBtn(o)}${msgBtn(o)}${o.status == 'Preparing' ? `<button type="button" class="btn" onclick="window.upd('${o.id}',{status:'Waiting for Courier'})">Release to Couriers</button>` : ''}${!FINAL.includes(o.status) ? `<button type="button" class="btn g" onclick="window.cancelOrder('${o.id}')">Cancel Order</button>` : ''}</div>`).join('') : '<div class="empty">No orders here.</div>'); }
   if (tab == 'returns') { const list = S.returns.filter(r => retF == 'all' || r.status == retF); return `<div class="box"><div class="chips" style="padding:0">${['all', 'Pending', 'Approved', 'Rejected', 'Refunded'].map(k => `<button type="button" class="${retF == k ? 'on' : ''}" onclick="window.retF='${k}';window.render()">${k == 'all' ? 'All' : k}</button>`).join('')}</div></div>` + (list.length ? list.map(r => { const o = S.orders.find(x => x.id == r.order_id); return `<div class="box"><div class="row"><b>Return ${o ? oid(o) : '#' + String(r.order_id).slice(0, 6)}</b><span>${RS[r.status] || esc(r.status)}</span></div><div class="mu" style="margin:4px 0">Reason: ${esc(r.reason)}${r.details ? ' · ' + esc(r.details) : ''}</div>${r.proof_url ? `<img class="pf" src="${esc(r.proof_url)}" onclick="window.viewImg(this.src)">` : ''}${r.status == 'Pending' ? `<div class="row" style="margin-top:8px"><button type="button" class="btn s" onclick="window.retDecide('${r.id}','Approved')">Approve</button><button type="button" class="btn s g" onclick="window.retDecide('${r.id}','Rejected')">Reject</button></div>` : ''}</div>`; }).join('') : '<div class="empty">No return requests.</div>'); }
   if (tab == 'team') { return `<div class="box"><b>Couriers (${S.couriers.length})</b>${S.couriers.map(c => `<div class="tr"><div><b>${esc(c.name)}</b><div class="mu">${esc(c.email)} · ${rAvg(c.email)}</div></div>${role == 'owner' ? `<button type="button" class="btn s g" onclick="window.delCourier('${c.id}')">Remove</button>` : ''}</div>`).join('') || '<p class="mu">No couriers yet.</p>'}${role == 'owner' ? `<div style="margin-top:10px"><input id="cn" placeholder="Courier name"><input id="ce" type="email" placeholder="Courier email"><button type="button" class="btn" onclick="window.addCourier()">+ Add Courier</button></div>` : ''}</div>` + (role == 'owner' ? `<div class="box"><b>Admins (${S.admins.length})</b>${S.admins.map(a => `<div class="tr"><div><b>${esc(a.email)}</b></div><button type="button" class="btn s g" onclick="window.delAdmin('${a.id}')">Remove</button></div>`).join('') || '<p class="mu">No admins yet.</p>'}${role == 'owner' ? `<div style="margin-top:10px"><input id="ae" type="email" placeholder="Admin email"><button type="button" class="btn" onclick="window.addAdmin()">+ Add Admin</button></div>` : ''}</div>` : ''); }
   if (tab == 'paylater') return paylaterPage();
@@ -975,12 +1341,13 @@ Object.assign(window, {
   scanUI, scanClose, scanApply, wbOpen, wbPrint, wbLogo, wbSave,
   feeUI, feeSave, feeDel, openNotif, readAllNotifs, tpDecide, setAvatar,
   vcSubmit, ppl, jumpPin, sendMsg, sendImg, copyMsg, pinMsg, editUI, saveEdit, delMsg,
-  couponUI, giveCoupon, pview, plist, pickV, add, qty, startCheckout, draft, ckPick,
+  couponUI, giveCoupon, pview, plist, pickV, add, qty, startCheckout, draft, ckPick, ckSaveAddr,
   placeOrder, redeemCp, startLoad, loDraft, buyLoad, payInstallment, retUI, retSubmit,
   rateUI, rateRiderUI, setRt, sendRate, upd, prodUI, prodSave, prodDel, retDecide,
   addCourier, delCourier, addAdmin, delAdmin, shareStart, shareStop, autoShare,
-  acceptOrder, deliverUI, deliverSave, addrUI, addrDefault, addrDel, aeCompose, aeZip,
-  aeProv, aeMuni, aeBrgy, aeSave, startCardBuy, kcPick, cardOrder, startTopup, tpDraft, tpSubmit,
+  acceptOrder, deliverUI, deliverSave, addrUI, addrDefault, addrDel,
+  geoManualInput, geoField, geoFullEdit, geoRebuild, geoProv, geoMuni, geoBrgy,
+  assignRider, startCardBuy, kcPick, cardOrder, startTopup, tpDraft, tpSubmit,
   doCheckin
 });
 Object.defineProperties(window, {
