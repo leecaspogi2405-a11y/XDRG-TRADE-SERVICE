@@ -28,6 +28,7 @@ nav{display:flex;background:#fff;border-top:1px solid var(--bd);padding-bottom:e
 nav button{flex:1;padding:8px 1px;border:0;background:none;color:var(--mu);font-size:10px;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button span{font-size:20px}nav button.on{color:var(--ac);font-weight:700}
 input,textarea,select{width:100%;padding:10px;margin:4px 0 8px;border:1px solid var(--bd);border-radius:6px;background:#fff;color:var(--tx);font:inherit}
+input:disabled,input[readonly]{background:#f3f3f3;color:#777}
 .btn{background:var(--ac);color:#fff;border:0;border-radius:4px;padding:11px 14px;font-weight:700;width:100%;margin-top:4px}
 .btn.s{width:auto;padding:6px 10px;font-size:12px}.btn.g{background:#999}.btn.o{background:#fff;color:var(--ac);border:1px solid var(--ac)}
 .btn:disabled{opacity:.4}
@@ -111,6 +112,13 @@ input,textarea,select{width:100%;padding:10px;margin:4px 0 8px;border:1px solid 
 .day.on{background:#fff0ed;border-color:var(--ac)}
 .mk{background:none;border:0}
 .thumbs{display:flex;gap:6px;overflow-x:auto;margin:6px 0}.thumbs img{width:56px;height:56px;object-fit:cover;border-radius:6px;flex:none;border:1px solid var(--bd)}
+.fc{perspective:900px;width:100%;max-width:340px;aspect-ratio:1.586;margin:8px auto 0}
+.fi{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
+.fc.f .fi{transform:rotateY(180deg)}
+.ff,.fbk{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px;overflow:hidden;background:#061a4a;box-shadow:0 6px 18px #0004}
+.fbk{transform:rotateY(180deg)}
+.ff img,.fbk img{width:100%;height:100%;object-fit:cover;display:block}
+.perk{display:flex;gap:8px;padding:6px 0;line-height:1.5}.perk b{color:var(--ac);flex:none}
 #wbp{display:none}
 @media print{
   @page{size:4in 6in;margin:0}
@@ -128,14 +136,17 @@ const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSI
 const OWNER='xdrgxdragon@gmail.com';
 const ST=['Preparing','Waiting for Courier','Courier accepted','Shipping','Ongoing','Delivered'];
 const G={prep:['Preparing'],ship:['Waiting for Courier','Courier accepted'],recv:['Shipping','Ongoing'],done:['Delivered'],canc:['Cancelled']};
-const CANCELABLE=['Preparing','Waiting for Courier'],FINAL=['Delivered','Cancelled'],MOVING=['Shipping','Ongoing'];
+const CANCELABLE=['Preparing','Waiting for Courier'],FINAL=['Delivered','Cancelled'],MOVING=['Courier accepted','Shipping','Ongoing'];
 const COUPONS=[35,50,75,100,150,200,500,1000],COURIERS=['XD Courier','LeecasTransit'],PER_PESO=50;
 const LOADS=[10,20,30,50],NETS=['T&T','DITO','GLOBE','SMART'],PLANS=[1,3,10];
 const CHECKIN=[5,5,8,8,10,10,20];
+const PRICE_CARD=599,CARD_FREE_DAYS=30,CARD_BONUS=150,CARD_OFF=5;
 const RS={Pending:'⏳ Pending',Approved:'✅ Approved',Rejected:'❌ Rejected',Refunded:'💸 Refunded'};
 const RRS=['Damaged / broken','Wrong item received','Item not as described','Missing parts / item','Other'];
 const NI={order:'📦',return:'↩️'};
 const RL={customer:'Customer',rider:'Rider',owner:'Owner',admin:'Admin'},RORD={owner:0,admin:1,rider:2,customer:3},RK={owner:'owner',admin:'admin',courier:'rider',customer:'customer'};
+const ZIP={anda:'2405',alaminos:'2404',bani:'2407',agno:'2408',aguilar:'2415',alcala:'2425',binmaley:'2417',dagupan:'2400',lingayen:'2401',urdaneta:'2428',villasis:'2427',bolinao:'2406'};
+const PSGC='https://psgc.gitlab.io/api';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -148,10 +159,11 @@ const mnl=d=>d.toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});
 const fmtCd=ms=>{const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return(d?d+'d ':'')+[h,m,x].map(n=>String(n).padStart(2,'0')).join(':')};
 let me=null,prof={},role='customer',tab='',q='',pur='all',amode='login',pblob=null,rblob=null,view=null,chatWith=null,chatF='all',pq='',addrFrom=null,cart=ld('shop_cart',[]);
 let recov=/type=recovery/.test(location.hash);
-let ck={},rt=5,rtO=null,rtP=null,rtMode='product',lo={amt:null,net:null,phone:''};
-let selV=null,pvars=[],pgal=[],tid=null,map=null,mk=null,shareId=null,watchId=null,lastSend=0,scanner=null,rtc=null;
-const S={products:[],orders:[],couriers:[],admins:[],msgs:[],people:[],ratings:[],coupons:[],paylater:[],loads:[],notifs:[],addrs:[],returns:[],shop:{},rr:[]};
-const toast=t=>{const e=$('#toast');if(/schema cache|does not exist/i.test(t))t+=' — The database is not updated yet. Run the latest SQL in Supabase, then refresh.';e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3200)};
+let ck={},kc={},AE={},rt=5,rtO=null,rtP=null,rtMode='product',lo={amt:null,net:null,phone:''};
+let selV=null,pvars=[],pgal=[],tid=null,map=null,mk=null,scanner=null,rtc=null;
+let shareId=null,shareOffFor=null,shareDenied=false,watchId=null,lastSend=0,lastPos=null,wl=null;
+const S={products:[],orders:[],couriers:[],admins:[],msgs:[],people:[],ratings:[],coupons:[],paylater:[],loads:[],notifs:[],addrs:[],returns:[],shop:{},rr:[],ship:[]};
+const toast=t=>{const e=$('#toast');if(/schema cache|does not exist/i.test(t))t+=' — The database is not updated yet. Run the latest SQL in Supabase, then refresh.';e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3400)};
 const sv=()=>localStorage.setItem('shop_cart',JSON.stringify(cart));
 const isStaff=()=>role=='owner'||role=='admin';
 const modalOn=()=>$('#modal').classList.contains('on'),typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
@@ -170,6 +182,12 @@ const stockOf=(p,v)=>hasV(p)?(vOpt(p,v)?Number(vOpt(p,v).stock):0):Number(p.stoc
 const fl=p=>{if(!p||!p.flash_percent||!p.flash_ends||new Date(p.flash_ends)<=new Date()||!(p.flash_stock>0))return null;return{pct:p.flash_percent,left:p.flash_stock,ends:p.flash_ends}};
 const eff=(p,v)=>{const f=fl(p),b=basePrice(p,v);return f?Math.round(b*(100-f.pct))/100:b};
 const maxQ=(p,v)=>{const f=fl(p);return Math.min(stockOf(p,v),f?f.left:Infinity)};
+/* shipping fee by barangay (the database re-checks this on every order) */
+const nrm=s=>String(s||'').trim().toLowerCase();
+const shipFee=(muni,brgy)=>{
+  if(nrm(brgy)){for(const f of S.ship){if(nrm(f.municipality)!=nrm(muni))continue;if(String(f.place).split('/').some(x=>nrm(x)==nrm(brgy)))return Number(f.fee)}}
+  return Number(S.shop.default_shipping??179);
+};
 /* unread helpers */
 const unM=()=>S.msgs.filter(m=>m.receiver_id==me.id&&!m.read_at).length;
 const unN=()=>S.notifs.filter(n=>!n.read).length;
@@ -197,7 +215,7 @@ async function loadNotifs(){
 }
 async function load(tick=true){
   if(tick)await Promise.all([sb.rpc('paylater_tick'),sb.rpc('auto_cancel_orders')]);
-  const[p,o,c,r,cp,pf,pp,pl,ln,ad,ar,rr,sh,rrt]=await Promise.all([
+  const[p,o,c,r,cp,pf,pp,pl,ln,ad,ar,rr,sh,rrt,sf]=await Promise.all([
     sb.from('products').select('*').order('created_at',{ascending:false}),
     sb.from('orders').select('*').order('created_at',{ascending:false}),
     sb.from('couriers').select('*'),
@@ -211,12 +229,14 @@ async function load(tick=true){
     sb.from('addresses').select('*').order('created_at'),
     sb.from('return_requests').select('*').order('created_at',{ascending:false}),
     sb.from('shop_settings').select('*').eq('id',1).maybeSingle(),
-    sb.from('rider_ratings').select('*').limit(3000)]);
+    sb.from('rider_ratings').select('*').limit(3000),
+    sb.from('shipping_fees').select('*').order('fee')]);
   S.products=p.data||[];S.orders=o.data||[];S.couriers=c.data||S.couriers;S.ratings=r.data||[];S.coupons=cp.data||[];S.people=pp.data||[];
-  S.paylater=pl.data||[];S.loads=ln.data||[];S.admins=ad.data||S.admins;S.addrs=ar.data||[];S.returns=rr.data||[];S.rr=rrt.data||[];
+  S.paylater=pl.data||[];S.loads=ln.data||[];S.admins=ad.data||S.admins;S.addrs=ar.data||[];S.returns=rr.data||[];S.rr=rrt.data||[];S.ship=sf.data||[];
   if(sh.data)S.shop=sh.data;
   if(pf.data)prof=pf.data;
   if(shareId){const x=S.orders.find(y=>y.id==shareId);if(!x||!MOVING.includes(x.status))shareStop(true)}
+  autoShare();
   await Promise.all([loadMsgs(),loadNotifs()]);
 }
 const reload=async()=>{await load();render()};
@@ -236,7 +256,6 @@ function subRT(){
   ch.on('postgres_changes',{event:'*',schema:'public',table:'rider_locations'},onLoc);
   ch.subscribe();rtc=ch;
 }
-/* slow fallback in case the realtime connection drops */
 setInterval(()=>{if(me&&!view&&!modalOn()&&!typing())reload()},30000);
 setInterval(async()=>{if(!me)return;if(view=='chat'){await loadMsgs();markRead(chatWith);drawChat()}else if(view=='track')fetchLoc()},8000);
 let lastCd=0;
@@ -244,6 +263,8 @@ setInterval(()=>{document.querySelectorAll('.cd').forEach(e=>{
   const t=new Date(e.dataset.end)-Date.now();e.textContent=t>0?fmtCd(t):'Ended';
   if(t<=0&&me&&Date.now()-lastCd>8000){lastCd=Date.now();load(false).then(()=>{if(!view&&!modalOn()&&!typing())render()})}
 })},1000);
+/* rider: keep sending the last known position even when standing still */
+setInterval(()=>{if(shareId&&lastPos&&Date.now()-lastSend>10000)sendPos(lastPos)},5000);
 
 async function auth(){
   const m=amode;
@@ -298,7 +319,7 @@ const STAFF_TABS=[['products','🏷️','Products'],['orders','📋','Orders'],[
 const TABS={customer:[['home','🏠','Home'],['cart','🛒','Cart'],['me','👤','Me']],owner:STAFF_TABS,admin:STAFF_TABS,courier:[['orders','📦','Deliveries'],['collect','💰','Collect'],['profile','👤','Profile']]};
 const H=(inner,extra)=>`<header><div class=hr>${inner}</div>${extra||''}</header>`;
 const phdr=(t,x)=>H(`<button onclick="back()">←</button><b>${t}</b>${x||''}`);
-const PG={chats:chatsPage,chat:chatPage,people:peoplePage,checkout:checkoutPage,coupons:couponsPage,coins:coinsPage,load:loadPage,paylater:paylaterPage,notifs:notifsPage,checkin:checkinPage,addrs:addrsPage,track:trackPage};
+const PG={chats:chatsPage,chat:chatPage,people:peoplePage,checkout:checkoutPage,coupons:couponsPage,coins:coinsPage,load:loadPage,paylater:paylaterPage,notifs:notifsPage,checkin:checkinPage,addrs:addrsPage,track:trackPage,card:cardPage,cardbuy:cardBuyPage};
 function go(v,id){
   if(v=='addrs')addrFrom=view;
   view=v;if(v=='chat')chatWith=id;if(v=='people')pq='';if(v=='track')tid=id;
@@ -307,9 +328,9 @@ function go(v,id){
   if(v=='track')setTimeout(initMap,60);
 }
 function back(){
-  draft();loDraft();
+  draft();loDraft();kcDraft();
   if(view=='track'&&map){map.remove();map=null;mk=null}
-  const B={chat:'chats',people:'chats',chats:null,checkout:null,coupons:'checkout',coins:null,load:null,paylater:null,notifs:null,checkin:null,addrs:addrFrom,track:null};
+  const B={chat:'chats',people:'chats',chats:null,checkout:null,coupons:'checkout',coins:null,load:null,paylater:null,notifs:null,checkin:null,addrs:addrFrom,track:null,card:null,cardbuy:'card'};
   view=B[view];if(view!='chat')chatWith=null;render()}
 function render(){
   if(!me){$('#app').innerHTML=loginUI();return}
@@ -326,10 +347,10 @@ const trk=o=>{
   return'<div class=tk>'+ST.map((s,k)=>`<div class="st ${k<=i?'on':''}"><i></i>${s}</div>`).join('')+`<div class="st ${o.proof_url?'on':''}"><i></i>Proof of delivery${o.proof_url?`<br><img class=pf src="${esc(o.proof_url)}">`:''}</div></div>`};
 const its=(o,rate)=>(o.items||[]).map(i=>{
   let r='';
-  if(rate&&o.status=='Delivered'){const m=myRate(o.id,i.id);r=m?`<span class=star>${'★'.repeat(m.stars)}${'☆'.repeat(5-m.stars)}</span>`:`<button class="btn s o" onclick="rateUI('${o.id}','${i.id}')">⭐ Rate</button>`}
+  if(rate&&i.id&&o.status=='Delivered'){const m=myRate(o.id,i.id);r=m?`<span class=star>${'★'.repeat(m.stars)}${'☆'.repeat(5-m.stars)}</span>`:`<button class="btn s o" onclick="rateUI('${o.id}','${i.id}')">⭐ Rate</button>`}
   return`<div class=it>${i.img?`<img src="${esc(i.img)}">`:''}<div style="flex:1">${esc(i.n)}${i.v?` · ${esc(i.v)}`:''}${i.flash?' ⚡':''}<div class=mu>${php(i.p)} × ${i.q}</div></div>${r}</div>`}).join('');
 const det=o=>{const rd=S.couriers.find(c=>c.email==o.courier_email);return`<div class=dt><div><b>Name:</b> ${esc(o.customer_name)}</div><div><b>Address:</b> ${esc(o.address)}</div><div><b>Number:</b> ${esc(o.phone)||'—'}</div><div><b>Courier:</b> ${esc(o.courier_name)||'—'}${rd?` · Rider: ${esc(rd.name)}`:''}</div><div><b>Coupon:</b> ${Number(o.coupon_amount)>0?php(o.coupon_amount)+' off':'None'}</div><div><b>Payment:</b> ${esc(o.pay_method||'COD')}${o.pay_months?` (${o.pay_months} month${o.pay_months>1?'s':''})`:''}</div></div>`};
-const tot=o=>`<div class=tt>Subtotal ${php(o.subtotal||o.total)}${Number(o.coupon_amount)>0?` · Coupon −${php(o.coupon_amount)}`:''}<br><b class=pr>Total ${php(o.total)}</b></div>`;
+const tot=o=>`<div class=tt>Subtotal ${php(o.subtotal||o.total)}${Number(o.coupon_amount)>0?` · Coupon −${php(o.coupon_amount)}`:''}${Number(o.card_discount)>0?` · Card ${CARD_OFF}% −${php(o.card_discount)}`:''}${o.kind=='card'?'':` · Shipping ${Number(o.shipping_fee)>0?'+'+php(o.shipping_fee):'FREE'}`}<br><b class=pr>Total ${php(o.total)}</b>${Number(o.paid_coins)>0?`<br>Paid with ${Number(o.paid_coins).toLocaleString()} XDRG Coins`:''}</div>`;
 const msgBtn=o=>{
   if(role=='customer'){const ow=S.people.find(p=>p.role=='owner');return ow?`<button class="btn o" style="margin-top:8px" onclick="go('chat','${ow.id}')">💬 Message shop</button>`:''}
   return`<button class="btn o" style="margin-top:8px" onclick="go('chat','${o.customer_id}')">💬 Message customer</button>`};
@@ -337,7 +358,8 @@ const wbBtn=o=>`<button class="btn o" style="margin-top:8px" onclick="wbOpen('${
 const trackBtn=o=>MOVING.includes(o.status)&&o.courier_email?`<button class="btn o" style="margin-top:8px" onclick="go('track','${o.id}')">🗺 Track Rider</button>`:'';
 const scanBtn=()=>`<div class=box><button class=btn onclick="scanUI()">📷 Scan Waybill (update status)</button></div>`;
 
-/* ---------- Live rider tracking (map) ---------- */
+/* ---------- Live rider tracking ---------- */
+const riderIcon=stale=>L.divIcon({html:`<div style="font-size:30px;line-height:30px;${stale?'filter:grayscale(1);opacity:.6':''}">🛵</div>`,className:'mk',iconSize:[30,30],iconAnchor:[15,15]});
 function trackPage(){
   const o=S.orders.find(x=>x.id==tid)||{},rd=S.couriers.find(c=>c.email==o.courier_email);
   return phdr('Track Rider')+`<div style="background:#fff;padding:8px 12px;border-bottom:1px solid var(--bd);font-size:12px;color:var(--mu)">Order ${o.id?oid(o):''} · Rider: ${rd?esc(rd.name):'—'} · ${esc(o.status||'')}</div><div id=map style="flex:1;min-height:240px"></div><div id=tinfo style="background:#fff;padding:12px;border-top:1px solid var(--bd)">Loading...</div>`;
@@ -359,28 +381,45 @@ async function fetchLoc(){
 function drawLoc(r){
   const info=$('#tinfo');if(!info||view!='track'||!map)return;
   const o=S.orders.find(x=>x.id==tid)||{},rd=S.couriers.find(c=>c.email==o.courier_email);
-  if(!r){info.innerHTML='<b>Waiting for the rider to share the location...</b><div class=mu>This map updates automatically once the rider starts sharing.</div>';return}
-  const ll=[r.lat,r.lng];
-  if(!mk){mk=L.marker(ll,{icon:L.divIcon({html:'<div style="font-size:30px;line-height:30px">🛵</div>',className:'mk',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map);map.setView(ll,16)}
-  else{mk.setLatLng(ll);map.panTo(ll)}
-  const ago=Math.max(0,Math.round((Date.now()-new Date(r.updated_at))/1000));
-  info.innerHTML=`<b>🛵 ${rd?esc(rd.name):'Your rider'} is on the way</b><div class=mu>Updated ${ago<60?ago+' sec':Math.round(ago/60)+' min'} ago</div><a class=pr style="display:inline-block;margin-top:6px" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${r.lat},${r.lng}">Open in Google Maps ›</a>`;
+  if(!r){info.innerHTML='<b>The rider has not shared a location yet.</b><div class=mu>Live location starts automatically when the rider opens the app with Location allowed. This map updates by itself.</div>';return}
+  const ll=[r.lat,r.lng],ago=Math.max(0,Math.round((Date.now()-new Date(r.updated_at))/1000)),stale=ago>120;
+  const t=ago<60?ago+' sec':Math.round(ago/60)+' min';
+  if(!mk){mk=L.marker(ll,{icon:riderIcon(stale)}).addTo(map);map.setView(ll,16)}else{mk.setLatLng(ll);mk.setIcon(riderIcon(stale));if(!stale)map.panTo(ll)}
+  info.innerHTML=stale?`<b>⚠ Last seen ${t} ago</b><div class=mu>The rider's app may be closed, offline, or the phone is off. This is the last known location.</div>`:`<b>🛵 ${rd?esc(rd.name):'Your rider'} is on the way</b><div class=mu>Updated ${t} ago</div>`;
+  info.innerHTML+=`<a class=pr style="display:inline-block;margin-top:6px" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${r.lat},${r.lng}">Open in Google Maps ›</a>`;
 }
-/* rider: share location while delivering */
+/* rider: share location automatically while delivering (works while this app is open) */
+async function wakeOn(){try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+function wakeOff(){try{wl&&wl.release()}catch(e){}wl=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&shareId&&!wl)wakeOn()});
 const shareBtn=o=>MOVING.includes(o.status)?(shareId==o.id?`<button class="btn g" onclick="shareStop()">⏹ Stop sharing location</button>`:`<button class="btn o" onclick="shareStart('${o.id}')">📍 Share live location</button>`):'';
-function shareStart(id){
+function autoShare(){
+  if(role!='courier'||shareId||shareDenied)return;
+  const em=(me.email||'').toLowerCase(),o=S.orders.find(x=>MOVING.includes(x.status)&&(x.courier_email||'').toLowerCase()==em&&x.id!=shareOffFor);
+  if(o)shareStart(o.id,true);
+}
+async function sendPos(p){
+  if(!shareId)return;lastSend=Date.now();
+  const{error}=await sb.rpc('update_rider_location',{p_order:shareId,p_lat:p.lat,p_lng:p.lng,p_acc:p.acc});
+  if(error&&/only for orders|Not your/.test(error.message))shareStop(true);
+}
+function shareStart(id,auto){
   if(!navigator.geolocation)return toast('Location is not supported on this device');
-  shareStop(true);shareId=id;
-  watchId=navigator.geolocation.watchPosition(async pos=>{
-    if(Date.now()-lastSend<5000)return;lastSend=Date.now();
-    const{error}=await sb.rpc('update_rider_location',{p_order:id,p_lat:pos.coords.latitude,p_lng:pos.coords.longitude,p_acc:pos.coords.accuracy});
-    if(error){toast(error.message);if(/only for orders|Not your/.test(error.message))shareStop()}
-  },e=>{toast('Location error: '+e.message);shareStop()},{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
-  toast('Sharing live location 📍 (keep this app open)');render();
+  shareStop(true);shareId=id;shareDenied=false;shareOffFor=null;
+  watchId=navigator.geolocation.watchPosition(pos=>{
+    lastPos={lat:pos.coords.latitude,lng:pos.coords.longitude,acc:pos.coords.accuracy};
+    if(Date.now()-lastSend>5000)sendPos(lastPos);
+  },e=>{
+    if(e.code==1){shareDenied=true;shareStop(true);toast('Location is blocked. Allow location for this app in your phone settings, then tap Retry.');if(!view)render()}
+    else toast('Location error: '+e.message);
+  },{enableHighAccuracy:true,maximumAge:3000,timeout:30000});
+  wakeOn();if(!auto)toast('Sharing live location 📍 Keep the app open');if(!view)render();
 }
 function shareStop(quiet){
   if(watchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);
-  watchId=null;shareId=null;if(!quiet){toast('Stopped sharing');render()}
+  if(!quiet&&shareId)shareOffFor=shareId;
+  watchId=null;shareId=null;lastPos=null;wakeOff();
+  if(!quiet){toast('Stopped sharing');render()}
 }
 
 /* ---------- Scan waybill to update status ---------- */
@@ -427,12 +466,14 @@ function qrSvg(v){
   catch(e){return'<div style="font-weight:700;color:#4d5d85">QR</div>'}
 }
 function wbHTML(o){
-  const sh=S.shop||{},rd=S.couriers.find(c=>c.email==o.courier_email),code=o.id.slice(0,6).toUpperCase(),cod=(o.pay_method||'COD')=='COD';
-  const items=o.items||[],show=items.slice(0,4),more=items.length-show.length;
+  const sh=S.shop||{},rd=S.couriers.find(c=>c.email==o.courier_email),code=o.id.slice(0,6).toUpperCase();
+  const pm=o.pay_method||'COD',cod=pm=='COD',card=pm=='XDRG Card';
+  const items=o.items||[],show=items.slice(0,3),more=items.length-show.length;
   const hf="color:#fff;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:28px;line-height:1;letter-spacing:1px";
   const hs="color:#8db8ff;font-weight:700;font-size:14px;letter-spacing:4px;margin-top:6px";
   const lab="font-size:11px;font-weight:700;letter-spacing:2px;color:#1f6bff";
   const mut="color:#4d5d85";
+  const line=(a,b)=>`<div style="display:flex;justify-content:space-between;${mut}"><span>${a}</span><span>${b}</span></div>`;
   const cell=(t,v)=>`<div style="flex:1;background:#f1f5ff;border-radius:8px;padding:8px 12px"><div style="font-size:10px;font-weight:700;letter-spacing:2px;${mut}">${t}</div><div style="font-weight:700;margin-top:2px">${v}</div></div>`;
   const logo=(u,l,sz,fit)=>u?`<img src="${esc(u)}" alt="${l}" style="width:${sz}px;height:${sz}px;border-radius:12px;object-fit:${fit}">`:`<div style="width:${sz}px;height:${sz}px;border-radius:12px;border:2px dashed #3a5aa8;display:flex;align-items:center;justify-content:center;color:#8db8ff;font-size:11px;text-align:center">${l}</div>`;
   return`<div style="width:600px;height:900px;box-sizing:border-box;background:#fff;color:#0b1b3f;font-family:'Inter',sans-serif;font-size:13px;display:flex;flex-direction:column;border:3px solid #061a4a;overflow:hidden">
@@ -441,7 +482,7 @@ function wbHTML(o){
 <div style="width:2px;align-self:stretch;background:#1f6bff"></div>
 <div style="flex:1;display:flex;align-items:center;justify-content:flex-end;gap:12px"><div style="text-align:right"><div style="${hf}">XDRG</div><div style="${hs}">SHOP</div></div>${logo(sh.shop_logo,'Shop logo',88,'contain')}</div>
 </div>
-<div style="background:#1f6bff;color:#fff;display:flex;justify-content:space-between;padding:8px 18px;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:16px;letter-spacing:2px"><span>WAYBILL</span><span>${cod?'CASH ON DELIVERY':'XDRGPAYLATER'}</span></div>
+<div style="background:#1f6bff;color:#fff;display:flex;justify-content:space-between;padding:8px 18px;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:16px;letter-spacing:2px"><span>WAYBILL</span><span>${card?'PAID · XDRG CARD':cod?'CASH ON DELIVERY':'XDRGPAYLATER'}</span></div>
 <div style="padding:12px 18px 4px;display:flex;align-items:center;gap:16px">
 <div style="flex:1">${barSvg('XDRG'+code)}<div style="font-family:'Chakra Petch',sans-serif;font-weight:600;font-size:13px;letter-spacing:6px;text-align:center;margin-top:4px">XDRG ${code}</div></div>
 <div style="text-align:right;border-left:2px solid #cfd8ee;padding-left:16px"><div style="font-size:11px;font-weight:700;color:#4d5d85;letter-spacing:2px">ORDER ID</div><div style="font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:32px;line-height:1.1">#${code}</div><div style="font-size:12px;${mut}">${fdate(o.created_at)}</div></div>
@@ -450,13 +491,12 @@ function wbHTML(o){
 <div style="flex:1;border:1.5px solid #cfd8ee;border-radius:8px;padding:10px 12px"><div style="${lab}">FROM · SHOP OWNER</div><div style="font-size:17px;font-weight:700;margin-top:4px">XDRG Shop</div><div style="${mut};margin-top:2px">Owner: XDRG Shop</div><div style="${mut}">${esc(sh.shop_phone)||'—'}</div><div style="${mut}">${esc(sh.shop_address)||'—'}</div></div>
 <div style="flex:1;border:2px solid #061a4a;border-radius:8px;padding:10px 12px"><div style="${lab}">TO · CUSTOMER</div><div style="font-size:17px;font-weight:700;margin-top:4px">${esc(o.customer_name)}</div><div style="margin-top:2px">${esc(o.phone)||'—'}</div><div>${esc(o.address)}</div></div>
 </div>
-<div style="padding:10px 18px 0;display:flex;gap:10px">${cell('COURIER',esc(o.courier_name)||'—')}${cell('RIDER',esc(rd?rd.name:'Not assigned yet'))}${cell('PAYMENT',cod?'COD':'PAYLATER')}</div>
+<div style="padding:10px 18px 0;display:flex;gap:10px">${cell('COURIER',esc(o.courier_name)||'—')}${cell('RIDER',esc(rd?rd.name:'Not assigned yet'))}${cell('PAYMENT',card?'PAID':cod?'COD':'PAYLATER')}</div>
 <div style="margin:10px 18px 0;border:1.5px solid #cfd8ee;border-radius:8px;padding:10px 12px">
 <div style="${lab}">PACKAGE</div>
 ${show.map(i=>`<div style="display:flex;justify-content:space-between;gap:10px;margin-top:5px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.n)}${i.v?' ('+esc(i.v)+')':''} × ${i.q}</span><span style="font-weight:600;white-space:nowrap">${wbm(i.p*i.q)}</span></div>`).join('')}
 ${more>0?`<div style="${mut};margin-top:5px">+ ${more} more item${more>1?'s':''}</div>`:''}
-<div style="border-top:1px dashed #b7c3e3;margin-top:8px;padding-top:6px;display:flex;justify-content:space-between;${mut}"><span>Subtotal</span><span>${wbm(o.subtotal||o.total)}</span></div>
-<div style="display:flex;justify-content:space-between;${mut}"><span>Coupon</span><span>− ${wbm(o.coupon_amount)}</span></div>
+<div style="border-top:1px dashed #b7c3e3;margin-top:8px;padding-top:6px">${line('Subtotal',wbm(o.subtotal||o.total))}${line('Coupon','− '+wbm(o.coupon_amount))}${Number(o.card_discount)>0?line('XDRG Card '+CARD_OFF+'%','− '+wbm(o.card_discount)):''}${o.kind=='card'?'':line('Shipping',wbm(o.shipping_fee))}</div>
 </div>
 <div style="margin:10px 18px 0;background:#061a4a;border-radius:8px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between"><div style="color:#8db8ff;font-weight:700;font-size:12px;letter-spacing:3px">AMOUNT TO COLLECT</div><div style="color:#fff;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:38px;line-height:1.1">${wbm(cod?o.total:0)}</div></div>
 <div style="margin:auto 18px 0;padding-bottom:12px">
@@ -478,32 +518,50 @@ function wbPrint(id){
   setTimeout(()=>window.print(),150);
 }
 window.addEventListener('afterprint',()=>{$('#wbp').innerHTML=''});
-/* shop settings (owner / admin): waybill logos, contact, auto-cancel */
+
+/* ---------- Shop settings (owner / admin) ---------- */
+const imgBox=(u,id,col,t,dark)=>`<div style="flex:1;text-align:center;min-width:120px"><div class=mu>${t}</div><div style="background:${dark?'#061a4a':'#eef1f8'};border-radius:8px;padding:6px;height:92px;display:flex;align-items:center;justify-content:center;margin-top:4px">${u?`<img src="${esc(u)}" style="max-width:100%;max-height:80px">`:'<span class=mu>No image yet</span>'}</div><button class="btn s o" style="margin-top:6px" onclick="$('#${id}').click()">Upload</button><input id=${id} type=file accept="image/png,image/jpeg,image/webp" hidden onchange="wbLogo(this,'${col}')"></div>`;
 function wbSettings(){
   const s=S.shop||{};
-  const lg=(u,id,col,t)=>`<div style="flex:1;text-align:center"><div class=mu>${t}</div><div style="background:#061a4a;border-radius:8px;padding:6px;height:92px;display:flex;align-items:center;justify-content:center;margin-top:4px">${u?`<img src="${esc(u)}" style="max-width:100%;max-height:80px">`:'<span class=mu style="color:#8db8ff">No logo yet</span>'}</div><button class="btn s o" style="margin-top:6px" onclick="$('#${id}').click()">Upload</button><input id=${id} type=file accept="image/png,image/jpeg,image/webp" hidden onchange="wbLogo(this,'${col}')"></div>`;
   return`<div class=box><b>⚙️ Shop Settings</b><p class=mu style="margin:4px 0 8px">Printed on every waybill. Use a PNG for a clean logo.</p>
-<div class=row style="align-items:flex-start;gap:12px">${lg(s.courier_logo,'wl1','courier_logo','Courier logo')}${lg(s.shop_logo,'wl2','shop_logo','Shop logo')}</div>
+<div class=row style="align-items:flex-start;gap:12px">${imgBox(s.courier_logo,'wl1','courier_logo','Courier logo',1)}${imgBox(s.shop_logo,'wl2','shop_logo','Shop logo',1)}</div>
 <label class=mu style="display:block;margin-top:10px">Shop phone number</label><input id=wsp type=tel value="${esc(s.shop_phone)}" placeholder="09XXXXXXXXX">
 <label class=mu>Shop address</label><textarea id=wsa rows=2 placeholder="Street, Barangay, City, Province">${esc(s.shop_address)}</textarea>
 <label class=mu>Auto-cancel orders that no rider accepts after (minutes, 0 = off)</label><input id=wac type=number min=0 max=10080 value="${Number(s.auto_cancel_minutes||0)}" placeholder="60">
-<button class=btn onclick="wbSave()">Save settings</button></div>`;
+<label class=mu>Default shipping fee (all places not listed below)</label><input id=wdf type=number min=0 value="${Number(s.default_shipping??179)}">
+<button class=btn onclick="wbSave()">Save settings</button></div>
+<div class=box><b>🚚 Shipping Fees</b><p class=mu style="margin:4px 0 6px">Fee by barangay. Use / for two spellings (Poblacion/Bayan). Places not listed use the default fee.</p>
+${S.ship.map(f=>`<div class=row style="padding:7px 0;border-bottom:1px solid var(--bd)"><div><b>${esc(f.place)}</b><div class=mu>${esc(f.municipality)}</div></div><span><b class=pr>${php(f.fee)}</b> <button class="btn s o" onclick="feeUI('${f.id}')">Edit</button></span></div>`).join('')||'<p class=mu>No places yet.</p>'}
+<button class="btn o" style="margin-top:8px" onclick="feeUI()">+ Add place</button></div>
+<div class=box><b>💠 XDRG Card images</b><p class=mu style="margin:4px 0 8px">Shown to customers in Me → XDRG Card.</p>
+<div class=row style="align-items:flex-start;gap:12px">${imgBox(s.card_front,'wl3','card_front','Front (Image 1)',0)}${imgBox(s.card_back,'wl4','card_back','Back (Image 2)',0)}</div></div>`;
 }
 function wbLogo(el,col){
-  const f=el.files[0];el.value='';if(!f)return;toast('Uploading logo...');
+  const f=el.files[0];el.value='';if(!f)return;toast('Uploading image...');
   shrink(f,async b=>{
     const u=await up(b,'brand');if(!u)return;
     const{error}=await sb.from('shop_settings').upsert({id:1,[col]:u,updated_at:new Date().toISOString()});
     if(error)return toast(error.message);
-    S.shop={...S.shop,[col]:u};toast('Logo saved ✔');render();
-  },700,'png');
+    S.shop={...S.shop,[col]:u};toast('Image saved ✔');render();
+  },900,'png');
 }
 async function wbSave(){
-  const row={id:1,shop_phone:$('#wsp').value.trim(),shop_address:$('#wsa').value.trim(),auto_cancel_minutes:Math.max(0,parseInt($('#wac').value)||0),updated_at:new Date().toISOString()};
+  const row={id:1,shop_phone:$('#wsp').value.trim(),shop_address:$('#wsa').value.trim(),auto_cancel_minutes:Math.max(0,parseInt($('#wac').value)||0),default_shipping:Math.max(0,parseFloat($('#wdf').value)||0),updated_at:new Date().toISOString()};
   const{error}=await sb.from('shop_settings').upsert(row);
   if(error)return toast(error.message);
   S.shop={...S.shop,...row};toast('Settings saved ✔');
 }
+function feeUI(id){
+  const f=id?S.ship.find(x=>x.id==id):{municipality:'Anda',place:'',fee:''};
+  mod(`<h3>${id?'Edit':'New'} shipping fee</h3><label class=mu>Municipality</label><input id=fm value="${esc(f.municipality)}"><label class=mu>Barangay (use / for two spellings)</label><input id=fp2 value="${esc(f.place)}" placeholder="Poblacion/Bayan"><label class=mu>Fee (₱)</label><input id=ff type=number min=0 value="${esc(f.fee)}"><button class=btn onclick="feeSave('${id||''}')">Save</button>${id?`<button class="btn g" onclick="feeDel('${id}')">Delete</button>`:''}<button class="btn o" onclick="mod()">Cancel</button>`);
+}
+async function feeSave(id){
+  const row={municipality:$('#fm').value.trim(),place:$('#fp2').value.trim(),fee:parseFloat($('#ff').value)};
+  if(!row.municipality||!row.place||!(row.fee>=0))return toast('Fill in all fields');
+  const{error}=id?await sb.from('shipping_fees').update(row).eq('id',id):await sb.from('shipping_fees').insert(row);
+  if(error)return toast(error.message);mod();toast('Saved ✔');await load(false);render();
+}
+async function feeDel(id){if(!confirm('Delete this shipping fee?'))return;const{error}=await sb.from('shipping_fees').delete().eq('id',id);toast(error?error.message:'Deleted');mod();await load(false);render()}
 
 /* ---------- Notifications ---------- */
 function notifsPage(){
@@ -659,20 +717,22 @@ function cust(){
     `<div class=box><div class=row><b>Subtotal</b><b class=pr>${php(c.sub)}</b></div><button class=btn onclick="startCheckout()">CHECK OUT</button></div>`;
   }
   const mine=S.orders.filter(o=>o.customer_id==me.id),cnt=k=>mine.filter(o=>G[k].includes(o.status)).length;
-  const unrated=mine.filter(o=>o.status=='Delivered').reduce((a,o)=>a+(o.items||[]).filter(i=>!myRate(o.id,i.id)).length,0);
+  const unrated=mine.filter(o=>o.status=='Delivered').reduce((a,o)=>a+(o.items||[]).filter(i=>i.id&&!myRate(o.id,i.id)).length,0);
   const sel=pur=='all'?mine:mine.filter(o=>G[pur].includes(o.status));
   const ic=[['prep','🧾','Preparing'],['ship','📦','To Ship'],['recv','🚚','To Receive'],['done','⭐','Delivered / Rate'],['canc','❌','Cancelled']];
   const act=S.paylater.filter(p=>p.customer_id==me.id&&p.status=='active').length,ci=ciState(),acm=Number(S.shop.auto_cancel_minutes||0);
-  return`<div class=mh onclick="$('#af').click()">${avh(prof.avatar_url,prof.name)}<div><b>${esc(prof.name)}</b><div style="font-size:12px;opacity:.9">${esc(me.email)}</div><div style="font-size:11px;opacity:.85">Tap photo to change</div></div></div><input id=af type=file accept="image/*" hidden onchange="setAvatar(this)">
+  return`<div class=mh onclick="$('#af').click()">${avh(prof.avatar_url,prof.name)}<div><b>${esc(prof.name)}</b><div style="font-size:12px;opacity:.9">${esc(me.email)}</div><div style="font-size:11px;opacity:.85">${prof.card_no?'💠 '+esc(prof.card_no)+' · ':''}Tap photo to change</div></div></div><input id=af type=file accept="image/*" hidden onchange="setAvatar(this)">
 <div class=box><div class=row><b>My Purchases</b><span class=mu onclick="pur='all';render()">View Purchase History ›</span></div>
 <div class=pu>${ic.map(i=>{const n=i[0]=='done'?unrated:cnt(i[0]);return`<div class="${pur==i[0]?'on':''}" onclick="pur='${i[0]}';render()"><span>${i[1]}</span>${n?`<i class=bd style="background:var(--ac);color:#fff;right:6px">${n}</i>`:''}${i[2]}</div>`}).join('')}</div></div>
 <div class=box><b>My Wallet</b><div class=pu>
 <div onclick="go('coins')"><span>🪙</span>XDRG Coin<br><b class=pr>${Number(prof.coins||0).toLocaleString()}</b></div>
 <div onclick="go('coins')"><span>🎟️</span>Coupons<br><b class=pr>${activeCp().length}</b></div>
-<div onclick="go('checkin')"><span>📅</span>Check-in<br><b class=pr>${ci.done?'✔ Done':'+'+ci.next}</b></div>
+<div onclick="go('checkin')"><span>📅</span>Check-in<br><b class=pr>${ci.done?'✔ Done':'+'+ci.next}</b></div></div>
+<div class=pu>
 <div onclick="startLoad()"><span>📱</span>Buy Load<br><b class=pr>&nbsp;</b></div>
-<div onclick="go('paylater')"><span>💳</span>PayLater<br><b class=pr>${act} active</b></div></div></div>`+
-  (sel.length?sel.map(o=>`<div class=box><div class=row><b>${oid(o)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o,true)}${det(o)}${tot(o)}${trk(o)}${o.status=='Waiting for Courier'&&acm>0?`<p class=mu style="margin-top:6px">⏱ If no rider accepts within ${acm} min, this order is cancelled automatically.</p>`:''}${trackBtn(o)}${retBtn(o)}${rrBtn(o)}${msgBtn(o)}
+<div onclick="go('paylater')"><span>💳</span>PayLater<br><b class=pr>${act} active</b></div>
+<div onclick="go('card')"><span>💠</span>XDRG Card<br><b class=pr>${prof.card_active?'Active':'Get'}</b></div></div></div>`+
+  (sel.length?sel.map(o=>`<div class=box><div class=row><b>${oid(o)}${o.kind=='card'?' · 💠 Card':''}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o,true)}${det(o)}${tot(o)}${trk(o)}${o.status=='Waiting for Courier'&&acm>0?`<p class=mu style="margin-top:6px">⏱ If no rider accepts within ${acm} min, this order is cancelled automatically.</p>`:''}${trackBtn(o)}${retBtn(o)}${rrBtn(o)}${msgBtn(o)}
 ${CANCELABLE.includes(o.status)?`<button class="btn o" onclick="cancelOrder('${o.id}')">Cancel Order</button>`:FINAL.includes(o.status)?'':`<p class=mu style="margin-top:8px">Cancellation is no longer available for this order.</p>`}</div>`).join(''):'<p class=mu style="padding:12px">No orders here.</p>')+
   `<div class=box><b>My Account</b><p class=mu style="margin:6px 0">${esc(prof.address)}<br>${esc(prof.phone)}</p><button class="btn o" onclick="go('addrs')">📍 My Addresses</button><button class="btn o" onclick="logout()">Logout</button></div>`;
 }
@@ -704,6 +764,46 @@ async function cancelOrder(id){
   toast(error?error.message:'Order cancelled');reload();
 }
 
+/* ---------- XDRG Card ---------- */
+const cardFree=()=>Date.now()-new Date(me.created_at)>=CARD_FREE_DAYS*864e5;
+const cardPrice=()=>cardFree()?0:PRICE_CARD;
+function cardVisual(){
+  const s=S.shop||{};
+  const face=(u,t)=>u?`<img src="${esc(u)}" alt="XDRG Card ${t}">`:`<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#cfe0ff;font:700 18px 'Chakra Petch',sans-serif;background:linear-gradient(135deg,#061a4a,#1f6bff)">XDRG CARD · ${t}</div>`;
+  return`<div class=fc onclick="this.classList.toggle('f')"><div class=fi><div class=ff>${face(s.card_front,'FRONT')}</div><div class=fbk>${face(s.card_back,'BACK')}</div></div></div><p class=mu style="text-align:center;margin-top:6px">Tap the card to flip (Front / Back)</p>`;
+}
+function cardPage(){
+  const act=!!prof.card_active,pend=S.orders.find(o=>o.kind=='card'&&o.customer_id==me.id&&!FINAL.includes(o.status)),price=cardPrice();
+  const perks=['Instantly pay your order when your XDRG Coin has enough balance (XDRG Bank: coming soon).','When you use XdrgPayLater, we instantly take the exact amount that is due.','Pay in advance, so you only receive your parcel.','Add your ID to your wallet.','Use it at Xdrg Shop, Xdrg Event, Xdrg Stuff and NebulaForge Studio.',`${CARD_OFF}% off on every purchase.`,`Every successful order automatically adds +${CARD_BONUS} XDRG Coins to your card.`];
+  return phdr('XDRG Card')+`<div id=main><div class=box>${cardVisual()}
+${act?`<div class=dt style="margin-top:10px"><b>✅ Your XDRG Card is active</b><br>Card ID: <b>${esc(prof.card_no)}</b><br>Holder: ${esc(prof.name)}<br>Since: ${prof.card_since?fdate(prof.card_since):'—'}</div>`
+ :pend?`<div class=dt style="margin-top:10px"><b>📦 Your XDRG Card order ${oid(pend)}</b><br>Status: ${esc(pend.status)}<br>It will be activated when the rider delivers it.</div>`
+ :`<div style="text-align:center;margin-top:10px"><div class=pr style="font-size:24px">${price?php(price):'FREE'}</div><div class=mu>${price?`Accounts that are ${CARD_FREE_DAYS} days old or older get it for free.`:`Free for you because your account is over ${CARD_FREE_DAYS} days old.`}</div><div class=mu>Paid on delivery · no shipping fee</div></div><button class=btn onclick="startCardBuy()">Buy Now</button>`}</div>
+<div class=box><b>What can you do with the XDRG Card?</b>${perks.map((t,i)=>`<div class=perk><b>${i+1}.</b><span>${esc(t)}</span></div>`).join('')}</div></div>`;
+}
+function startCardBuy(){
+  const d=S.addrs.find(a=>a.is_default)||S.addrs[0]||null;
+  kc={name:d?d.name:prof.name||'',phone:d?(d.phone||''):prof.phone||'',address:d?d.address:prof.address||'',addrId:d?d.id:null};go('cardbuy');
+}
+function kcDraft(){if($('#kcn')){kc.name=$('#kcn').value;kc.phone=$('#kcp').value;kc.address=$('#kca').value}}
+function kcPick(id){kcDraft();const a=S.addrs.find(x=>x.id==id);if(!a)return;kc.name=a.name;kc.phone=a.phone||'';kc.address=a.address;kc.addrId=id;render()}
+function cardBuyPage(){
+  const price=cardPrice();
+  return phdr('XDRG Card')+`<div id=main><div class=box><b>Where should we deliver your card?</b>
+${S.addrs.length?`<div class=cc style="margin:8px 0">${S.addrs.map(a=>`<button class="${kc.addrId==a.id?'on':''}" onclick="kcPick('${a.id}')">📍 ${esc(a.label)}</button>`).join('')}</div>`:''}
+<label class=mu>Name</label><input id=kcn value="${esc(kc.name)}"><label class=mu>Number</label><input id=kcp type=tel value="${esc(kc.phone)}"><label class=mu>Full Address</label><textarea id=kca rows=3>${esc(kc.address)}</textarea>
+<div class=tt>XDRG Card: <b class=pr>${price?php(price):'FREE'}</b> · Pay when the rider delivers it</div>
+<button class=btn onclick="cardOrder()">Place order</button><button class="btn g" onclick="back()">Back</button></div></div>`;
+}
+async function cardOrder(){
+  kcDraft();
+  if(!kc.name.trim()||!kc.address.trim())return toast('Name and Full Address are required');
+  const A=S.addrs.find(x=>x.id==kc.addrId);
+  const{error}=await sb.rpc('request_card',{p_name:kc.name,p_phone:kc.phone,p_address:kc.address,p_muni:A?A.municipality:null,p_brgy:A?A.barangay:null});
+  if(error)return toast(error.message);
+  view=null;tab='me';pur='all';toast('XDRG Card ordered ✔ You can follow it in My Purchases');reload();
+}
+
 /* ---------- Daily check-in ---------- */
 function ciState(){
   const t=mnl(new Date()),y=mnl(new Date(Date.now()-864e5)),l=prof.last_checkin,s=Number(prof.streak||0),done=l==t,cur=done||l==y?s:0;
@@ -723,32 +823,100 @@ async function doCheckin(){
   toast('Checked in! +'+data+' XDRG Coins 🪙');await load(false);render();
 }
 
-/* ---------- Addresses ---------- */
+/* ---------- Addresses (Philippines) ---------- */
 function addrsPage(){
   return phdr('My Addresses')+`<div id=main><div class=box><button class=btn onclick="addrUI()">+ Add New Address</button></div>`+
-  (S.addrs.length?S.addrs.map(a=>`<div class=box><div class=row><b>${esc(a.label)}${a.is_default?' <em class="rl owner">Default</em>':''}</b><span><button class="btn s o" onclick="addrUI('${a.id}')">Edit</button> <button class="btn s g" onclick="addrDel('${a.id}')">Delete</button></span></div><div class=mu style="margin-top:6px;line-height:1.6">${esc(a.name)} · ${esc(a.phone)||'no number'}<br>${esc(a.address)}</div>${a.is_default?'':`<button class="btn s o" style="margin-top:6px" onclick="addrDefault('${a.id}')">Set as default</button>`}</div>`).join(''):'<p class=mu style="padding:20px;text-align:center">No saved addresses yet.</p>')+'</div>';
+  (S.addrs.length?S.addrs.map(a=>`<div class=box><div class=row><b>${esc(a.label)}${a.is_default?' <em class="rl owner">Default</em>':''}</b><span><button class="btn s o" onclick="addrUI('${a.id}')">Edit</button> <button class="btn s g" onclick="addrDel('${a.id}')">Delete</button></span></div><div class=mu style="margin-top:6px;line-height:1.6">${esc(a.name)} · ${esc(a.phone)||'no number'}<br>${esc(a.address)}${a.barangay?`<br>🚚 Shipping: ${php(shipFee(a.municipality,a.barangay))}`:''}</div>${a.is_default?'':`<button class="btn s o" style="margin-top:6px" onclick="addrDefault('${a.id}')">Set as default</button>`}</div>`).join(''):'<p class=mu style="padding:20px;text-align:center">No saved addresses yet.</p>')+'</div>';
 }
+const zipKey=s=>String(s||'').toLowerCase().replace(/^(city of|municipality of)\s+/,'').replace(/\s+city$/,'').trim();
+async function pj(path){
+  const k='psgc'+path;
+  try{const c=sessionStorage.getItem(k);if(c)return JSON.parse(c)}catch(e){}
+  const r=await fetch(PSGC+path);if(!r.ok)throw new Error('PSGC '+r.status);
+  const j=(await r.json()).map(x=>({code:x.code,name:x.name})).sort((a,b)=>a.name.localeCompare(b.name));
+  try{sessionStorage.setItem(k,JSON.stringify(j))}catch(e){}
+  return j;
+}
+const optsAZ=(list,sel,ph)=>{
+  const g={};list.forEach(x=>{const l=(x.name[0]||'#').toUpperCase();(g[l]=g[l]||[]).push(x)});
+  return`<option value="">${ph}</option>`+Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0])).map(([l,a])=>`<optgroup label="${l}">${a.map(x=>`<option value="${esc(x.code)}" data-n="${esc(x.name)}" ${x.name==sel?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
+};
 function addrUI(id){
-  const a=id?S.addrs.find(x=>x.id==id):{label:'Home',name:prof.name||'',phone:prof.phone||'',address:'',is_default:!S.addrs.length};
-  mod(`<h3>${id?'Edit':'New'} Address</h3><label class=mu>Label</label><select id=al>${['Home','Work','Other'].map(l=>`<option ${l==a.label?'selected':''}>${l}</option>`).join('')}</select>
-<label class=mu>Name</label><input id=an2 value="${esc(a.name)}"><label class=mu>Number (optional)</label><input id=ap type=tel value="${esc(a.phone)}"><label class=mu>Address</label><textarea id=aa rows=3>${esc(a.address)}</textarea>
-<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input id=ad2 type=checkbox style="width:auto;margin:0" ${a.is_default?'checked':''}> Set as default address</label>
-<button class=btn onclick="addrSave('${id||''}')">Save</button><button class="btn g" onclick="mod()">Cancel</button>`);
+  const a=id?S.addrs.find(x=>x.id==id):{};
+  AE={id:id||'',label:a.label||'Home',name:a.name||prof.name||'',phone:a.phone||prof.phone||'',province:a.province||'',municipality:a.municipality||'',barangay:a.barangay||'',postal:a.postal_code||'',purok:a.purok||'',landmark:a.landmark||'',full:a.address||'',manual:!!(id&&a.address),isdef:id?!!a.is_default:!S.addrs.length,offline:false};
+  mod(addrForm());aeInit();
 }
-async function addrSave(id){
-  const row={label:$('#al').value,name:$('#an2').value.trim(),phone:$('#ap').value.trim(),address:$('#aa').value.trim(),is_default:$('#ad2').checked};
-  if(!row.name||!row.address)return toast('Name and Address are required');
-  const{error}=id?await sb.from('addresses').update(row).eq('id',id):await sb.from('addresses').insert({...row,user_id:me.id});
-  if(error)return toast(error.message);mod();toast('Address saved ✔');reload();
+function addrForm(){
+  const a=AE,off=a.offline;
+  return`<h3>${a.id?'Edit':'New'} Address</h3>
+<label class=mu>Label</label><select onchange="AE.label=this.value">${['Home','Work','Other'].map(l=>`<option ${l==a.label?'selected':''}>${l}</option>`).join('')}</select>
+<label class=mu>Name</label><input value="${esc(a.name)}" oninput="AE.name=this.value">
+<label class=mu>Number (optional)</label><input type=tel value="${esc(a.phone)}" oninput="AE.phone=this.value">
+<label class=mu>Country (Philippines only)</label><input value="Philippines" disabled>
+${off?`<p class=cx style="font-size:12px">The address list could not load. Please type your address.</p>
+<label class=mu>Region / Province</label><input value="${esc(a.province)}" oninput="AE.province=this.value;aeCompose()" placeholder="Example: Pangasinan">
+<label class=mu>Municipality / City</label><input value="${esc(a.municipality)}" oninput="AE.municipality=this.value;aeZip();aeCompose()" placeholder="Example: Anda">
+<label class=mu>Barangay</label><input value="${esc(a.barangay)}" oninput="AE.barangay=this.value;aeCompose()" placeholder="Example: San Jose">`
+:`<label class=mu>Region / Province (A–Z)</label><select id=aep onchange="aeProv(this)"><option value="">Loading...</option></select>
+<label class=mu>Municipality / City (A–Z)</label><select id=aem onchange="aeMuni(this)"><option value="">Select the province first</option></select>
+<label class=mu>Barangay (A–Z)</label><select id=aeb onchange="aeBrgy(this)"><option value="">Select the municipality first</option></select>`}
+<label class=mu>Postal Code (automatic)</label><input id=aez value="${esc(a.postal)}" oninput="AE.postal=this.value;aeCompose()" placeholder="Auto" ${ZIP[zipKey(a.municipality)]?'readonly':''}>
+<label class=mu>Purok (1–9999)</label><input type=number min=1 max=9999 value="${esc(a.purok)}" oninput="AE.purok=this.value;aeCompose()" placeholder="Example: 2">
+<label class=mu>School / Home / Barangay Hall / Company</label><input list=aeland value="${esc(a.landmark)}" oninput="AE.landmark=this.value;aeCompose()" placeholder="Example: Elementary School"><datalist id=aeland><option>Elementary School</option><option>High School</option><option>Home</option><option>Barangay Hall</option><option>Company</option></datalist>
+<label class=mu>Building ID / Street Name (full address — you can edit it)</label><textarea id=aef rows=3 oninput="AE.full=this.value;AE.manual=true">${esc(a.full)}</textarea>
+<button class="btn s o" onclick="AE.manual=false;aeCompose()">↻ Rebuild from my choices</button>
+<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type=checkbox style="width:auto;margin:0" ${a.isdef?'checked':''} onchange="AE.isdef=this.checked"> Set as default address</label>
+<button class=btn onclick="aeSave()">Save</button><button class="btn g" onclick="mod()">Cancel</button>`;
 }
-async function addrDefault(id){const{error}=await sb.from('addresses').update({is_default:true}).eq('id',id);toast(error?error.message:'Default address updated');reload()}
-async function addrDel(id){if(!confirm('Delete this address?'))return;const{error}=await sb.from('addresses').delete().eq('id',id);toast(error?error.message:'Deleted');reload()}
+function aeCompose(){
+  if(AE.manual)return;
+  const p=[AE.landmark,AE.purok?`Purok ${AE.purok}`:'',AE.barangay?`Brgy. ${AE.barangay}`:'',AE.municipality,[AE.province,AE.postal].filter(Boolean).join(' '),'Philippines'].filter(x=>String(x||'').trim());
+  AE.full=p.join(', ');const t=$('#aef');if(t)t.value=AE.full;
+}
+function aeZip(){
+  const z=ZIP[zipKey(AE.municipality)];
+  if(z)AE.postal=z;else if(!AE.postal||Object.values(ZIP).includes(AE.postal))AE.postal='';
+  const e=$('#aez');if(e){e.value=AE.postal;e.readOnly=!!z}
+}
+async function aeInit(){
+  try{
+    const pv=[...await pj('/provinces/'),{code:'NCR',name:'Metro Manila (NCR)'}].sort((a,b)=>a.name.localeCompare(b.name));
+    const s=$('#aep');if(!s)return;s.innerHTML=optsAZ(pv,AE.province,'Select province');
+    const o=pv.find(x=>x.name==AE.province);if(o)await aeLoadMunis(o.code);
+  }catch(e){AE.offline=true;if(modalOn())mod(addrForm())}
+}
+async function aeLoadMunis(code){
+  try{
+    const l=await pj(code=='NCR'?'/regions/130000000/cities-municipalities/':`/provinces/${code}/cities-municipalities/`);
+    const s=$('#aem');if(s)s.innerHTML=optsAZ(l,AE.municipality,'Select municipality / city');
+    const o=l.find(x=>x.name==AE.municipality);if(o)await aeLoadBrgys(o.code);
+  }catch(e){toast('Could not load the municipality list')}
+}
+async function aeLoadBrgys(code){
+  try{const l=await pj(`/cities-municipalities/${code}/barangays/`);const s=$('#aeb');if(s)s.innerHTML=optsAZ(l,AE.barangay,'Select barangay')}
+  catch(e){toast('Could not load the barangay list')}
+}
+function aeProv(el){const o=el.selectedOptions[0];AE.province=o&&o.value?o.dataset.n:'';AE.municipality='';AE.barangay='';aeZip();$('#aem').innerHTML='<option value="">Loading...</option>';$('#aeb').innerHTML='<option value="">Select the municipality first</option>';aeCompose();if(o&&o.value)aeLoadMunis(o.value)}
+function aeMuni(el){const o=el.selectedOptions[0];AE.municipality=o&&o.value?o.dataset.n:'';AE.barangay='';aeZip();$('#aeb').innerHTML='<option value="">Loading...</option>';aeCompose();if(o&&o.value)aeLoadBrgys(o.value)}
+function aeBrgy(el){const o=el.selectedOptions[0];AE.barangay=o&&o.value?o.dataset.n:'';aeCompose()}
+async function aeSave(){
+  const a=AE;
+  if(!a.name.trim())return toast('Enter the name');
+  if(!a.province||!a.municipality||!a.barangay)return toast('Choose the province, municipality and barangay');
+  if(!a.full.trim())return toast('The full address is empty');
+  const row={label:a.label,name:a.name.trim(),phone:(a.phone||'').trim(),address:a.full.trim(),country:'Philippines',province:a.province,municipality:a.municipality,barangay:a.barangay,postal_code:a.postal||null,purok:a.purok?String(a.purok):null,landmark:a.landmark||null,is_default:a.isdef};
+  const{error}=a.id?await sb.from('addresses').update(row).eq('id',a.id):await sb.from('addresses').insert({...row,user_id:me.id});
+  if(error)return toast(error.message);
+  mod();toast('Address saved ✔');await load(false);render();
+}
+async function addrDefault(id){const{error}=await sb.from('addresses').update({is_default:true}).eq('id',id);toast(error?error.message:'Default address updated');await load(false);render()}
+async function addrDel(id){if(!confirm('Delete this address?'))return;const{error}=await sb.from('addresses').delete().eq('id',id);toast(error?error.message:'Deleted');await load(false);render()}
 function pickAddr(id){draft();const a=S.addrs.find(x=>x.id==id);if(!a)return;ck.name=a.name;ck.address=a.address;ck.phone=a.phone||'';ck.addrId=id;render()}
 
-/* ---------- Checkout (details + payment + coupon) ---------- */
+/* ---------- Checkout (details + shipping + payment + coupon) ---------- */
 function startCheckout(){
   if(!cart.length)return;
-  const d=S.addrs.find(a=>a.is_default)||null;
+  const d=S.addrs.find(a=>a.is_default)||S.addrs[0]||null;
   ck={name:d?d.name:prof.name||'',address:d?d.address:prof.address||'',phone:d?(d.phone||''):prof.phone||'',addrId:d?d.id:null,courier:COURIERS[0],coupon:null,pay:'COD',months:3};go('checkout');
 }
 function draft(){if($('#kn')){ck.name=$('#kn').value;ck.address=$('#ka').value;ck.phone=$('#kp').value}}
@@ -756,20 +924,26 @@ function plPreview(total,m){
   const td=m==10?Math.round(total*105)/100:total,mo=Math.ceil(td/m*100)/100;
   return m==1?`Pay ${php(td)} after 1 month`:`${php(mo)} per month × ${m} months${m==10?` (includes 5% interest ${php((td-total).toFixed(2))})`:''}`;
 }
-function checkoutPage(){
+function ckTotals(){
   const c=cartCalc();let cp=activeCp().find(x=>x.id==ck.coupon);
   if(cp&&c.sub<Number(cp.min_spend||0)){cp=null;ck.coupon=null}
-  const disc=cp?cpDisc(cp,c.sub):0,total=c.sub-disc;
+  const A=S.addrs.find(x=>x.id==ck.addrId)||null,disc=cp?cpDisc(cp,c.sub):0,off=prof.card_active?Math.round((c.sub-disc)*CARD_OFF)/100:0,fee=A?shipFee(A.municipality,A.barangay):shipFee('','');
+  return{c,cp,A,disc,off,fee,total:c.sub-disc-off+fee};
+}
+function checkoutPage(){
+  const T=ckTotals(),c=T.c,coinsNeed=Math.ceil(T.total*PER_PESO);
   return phdr('Order Details')+`<div id=main><div class=box><div class=row><b>Delivery Details</b><span class=pr onclick="draft();go('addrs')">Manage ›</span></div>
-${S.addrs.length?`<div class=cc style="margin:8px 0">${S.addrs.map(a=>`<button class="${ck.addrId==a.id?'on':''}" onclick="pickAddr('${a.id}')">📍 ${esc(a.label)}</button>`).join('')}</div>`:'<p class=mu>Tip: save your addresses in Me → My Addresses.</p>'}
-<label class=mu>Name</label><input id=kn value="${esc(ck.name)}"><label class=mu>Address</label><textarea id=ka rows=2>${esc(ck.address)}</textarea><label class=mu>Number (optional)</label><input id=kp type=tel value="${esc(ck.phone)}"></div>
+${S.addrs.length?`<div class=cc style="margin:8px 0">${S.addrs.map(a=>`<button class="${ck.addrId==a.id?'on':''}" onclick="pickAddr('${a.id}')">📍 ${esc(a.label)}</button>`).join('')}</div>`:`<p class=mu style="margin:6px 0">Add a delivery address so we can compute your exact shipping fee.</p><button class="btn o" onclick="draft();go('addrs')">+ Add delivery address</button>`}
+<label class=mu>Name</label><input id=kn value="${esc(ck.name)}"><label class=mu>Number (optional)</label><input id=kp type=tel value="${esc(ck.phone)}"><label class=mu>Full address</label><textarea id=ka rows=3>${esc(ck.address)}</textarea>
+<div class=mu>🚚 Shipping fee${T.A&&T.A.barangay?' for '+esc(T.A.barangay):''}: <b class=pr>${php(T.fee)}</b></div></div>
 <div class=box><b>Courier</b><div class=cc style="margin-top:8px">${COURIERS.map(x=>`<button class="${ck.courier==x?'on':''}" onclick="draft();ck.courier='${x}';render()">${x}</button>`).join('')}</div></div>
-<div class=box onclick="draft();go('coupons')"><div class=row><b>Coupon</b><span class=pr>${cp?cpLabel(cp)+' (−'+php(disc)+')':'Select coupon'} ›</span></div></div>
-<div class=box><b>Payment</b><div class=cc style="margin-top:8px"><button class="${ck.pay=='COD'?'on':''}" onclick="draft();ck.pay='COD';render()">Cash on Delivery</button><button class="${ck.pay=='PAYLATER'?'on':''}" onclick="draft();ck.pay='PAYLATER';render()">XdrgPayLater</button></div>
+<div class=box onclick="draft();go('coupons')"><div class=row><b>Coupon</b><span class=pr>${T.cp?cpLabel(T.cp)+' (−'+php(T.disc)+')':'Select coupon'} ›</span></div></div>
+<div class=box><b>Payment</b><div class=cc style="margin-top:8px"><button class="${ck.pay=='COD'?'on':''}" onclick="draft();ck.pay='COD';render()">Cash on Delivery</button><button class="${ck.pay=='PAYLATER'?'on':''}" onclick="draft();ck.pay='PAYLATER';render()">XdrgPayLater</button>${prof.card_active?`<button class="${ck.pay=='CARD'?'on':''}" onclick="draft();ck.pay='CARD';render()">💠 XDRG Card</button>`:''}</div>
 ${ck.pay=='PAYLATER'?`<div class=cc style="margin-top:8px">${PLANS.map(m=>`<button class="${ck.months==m?'on':''}" onclick="draft();ck.months=${m};render()">${m} month${m>1?'s':''}</button>`).join('')}</div>
-<div class=dt style="margin-top:8px"><b>${plPreview(total,ck.months)}</b><br>Paid with XDRG Coins, deducted a little every day. If the payment is not complete on the due date, the admin will message you, and a rider will collect it if it is still unpaid.</div>`:''}</div>
+<div class=dt style="margin-top:8px"><b>${plPreview(T.total,ck.months)}</b><br>Paid with XDRG Coins${prof.card_active?'. With your XDRG Card, the exact amount due is taken on the due date.':', deducted a little every day.'} If the payment is not complete on the due date, the admin will message you, and a rider will collect it if it is still unpaid.</div>`:''}
+${ck.pay=='CARD'?`<div class=dt style="margin-top:8px"><b>Pay now with ${coinsNeed.toLocaleString()} XDRG Coins</b><br>Your balance: ${Number(prof.coins||0).toLocaleString()} coins. Your parcel arrives already paid.</div>`:''}</div>
 <div class=box>${c.rows.map(r=>`<div class=it>${r.p.image_url?`<img src="${esc(r.p.image_url)}">`:''}<div style="flex:1">${esc(r.p.name)}${r.v?` · ${esc(r.v)}`:''}${fl(r.p)?' ⚡':''}<div class=mu>${php(r.u)} × ${r.q}</div></div></div>`).join('')}
-<div class=tt>Subtotal ${php(c.sub)}<br>Coupon −${php(disc)}<br><b class=pr style="font-size:16px">Total ${php(total)}</b></div></div>
+<div class=tt>Subtotal ${php(c.sub)}<br>Coupon −${php(T.disc)}${prof.card_active?`<br>XDRG Card ${CARD_OFF}% −${php(T.off)}`:''}<br>Shipping +${php(T.fee)}<br><b class=pr style="font-size:16px">Total ${php(T.total)}</b></div></div>
 <div class=box><button class=btn onclick="placeOrder()">PLACE ORDER</button></div></div>`;
 }
 function couponsPage(){
@@ -783,7 +957,10 @@ const tix=(c,sel,sub)=>{const ok=!sel||sub>=Number(c.min_spend||0);
 async function placeOrder(){
   draft();
   if(!ck.name.trim()||!ck.address.trim())return toast('Name and Address are required');
-  const{error}=await sb.rpc('place_order',{p_items:cart.map(c=>({id:c.id,q:c.q,v:c.v||null})),p_name:ck.name,p_address:ck.address,p_phone:ck.phone,p_courier:ck.courier,p_coupon:ck.coupon,p_pay:ck.pay,p_months:ck.pay=='PAYLATER'?ck.months:null});
+  const T=ckTotals();
+  if(T.A&&T.A.barangay&&!ck.address.toLowerCase().includes(T.A.barangay.toLowerCase()))return toast('Your address must include the barangay ('+T.A.barangay+')');
+  if(ck.pay=='CARD'&&Number(prof.coins||0)<Math.ceil(T.total*PER_PESO))return toast('Not enough XDRG Coins for this order');
+  const{error}=await sb.rpc('place_order',{p_items:cart.map(c=>({id:c.id,q:c.q,v:c.v||null})),p_name:ck.name,p_address:ck.address,p_phone:ck.phone,p_courier:ck.courier,p_coupon:ck.coupon,p_pay:ck.pay,p_months:ck.pay=='PAYLATER'?ck.months:null,p_muni:T.A?T.A.municipality:null,p_brgy:T.A?T.A.barangay:null});
   if(error)return toast(error.message);
   cart=[];sv();view=null;pur='all';tab='me';toast('Order placed ✔');reload();
 }
@@ -835,7 +1012,7 @@ function plCard(p,who){
 <div class=mu>${p.months} month${p.months>1?'s':''} · ${php(p.monthly)} / month${Number(p.interest)>0?' · incl. 5% interest':''}</div>
 <div class=bar><i style="width:${Math.min(100,pd/td*100)}%"></i></div>
 <div class=row><span>Paid ${php(pd.toFixed(2))}</span><span class=mu>of ${php(td)}</span></div>
-${p.status=='active'?`<div class=mu style="margin-top:4px">${nxt?'Next due: '+fdate(nxt):'Final payment is due'}${dueNow>0.005?` · Due now: ${php(dueNow.toFixed(2))}`:''}<br>Auto-deduct: about ${Math.ceil(Number(p.monthly)/30*PER_PESO)} coins per day</div>`:''}
+${p.status=='active'?`<div class=mu style="margin-top:4px">${nxt?'Next due: '+fdate(nxt):'Final payment is due'}${dueNow>0.005?` · Due now: ${php(dueNow.toFixed(2))}`:''}<br>${prof.card_active&&who=='cust'?'XDRG Card: the exact due is taken on the due date':'Auto-deduct: about '+Math.ceil(Number(p.monthly)/30*PER_PESO)+' coins per day'}</div>`:''}
 ${who!='cust'&&p.status=='active'?`<div class=dt>Address: ${esc(o.address)}<br>Number: ${esc(o.phone)||'—'}</div><button class=btn onclick="collectUI('${p.id}')">💰 Collected cash</button><button class="btn o" onclick="go('chat','${p.customer_id}')">💬 Message customer</button>`:''}</div>`;
 }
 function paylaterPage(){
@@ -845,7 +1022,7 @@ function paylaterPage(){
 <div class=row style="padding:8px 4px"><b>1 month</b><span class=mu>Pay the full amount next month</span></div>
 <div class=row style="padding:8px 4px"><b>3 months</b><span class=mu>Equal payment every month</span></div>
 <div class=row style="padding:8px 4px"><b>10 months</b><span class=mu>Small monthly payment + 5% interest</span></div>
-<p class=mu style="padding:6px 4px">Coins are deducted every day until your plan is complete. If you are short on the due date, the admin will message you, and a rider will collect it if it is still unpaid.</p></div>
+<p class=mu style="padding:6px 4px">Coins are deducted until your plan is complete. If you are short on the due date, the admin will message you, and a rider will collect it if it is still unpaid.</p></div>
 <div class=sec style="padding:0"><h4 style="padding:10px 12px 0">MY INSTALLMENTS</h4>${mine.length?mine.map(p=>plCard(p,'cust')).join(''):'<p class=mu style="padding:12px">No XdrgPayLater plans yet.</p>'}</div></div>`;
 }
 function plStaff(){
@@ -892,7 +1069,7 @@ async function submitRate(){
 /* ---------- Return / Refund ---------- */
 const retFor=o=>S.returns.find(r=>r.order_id==o.id);
 function retBtn(o){
-  if(o.status!='Delivered')return'';
+  if(o.status!='Delivered'||o.kind=='card')return'';
   const r=retFor(o);
   if(r)return`<div class=dt><b>Return / Refund:</b> ${RS[r.status]}<br>${esc(r.reason)}${r.owner_note?`<br><b>Shop reply:</b> ${esc(r.owner_note)}`:''}</div>`;
   if(Date.now()-new Date(o.delivered_at||o.created_at)>7*864e5)return'<p class=mu style="margin-top:6px">The 7-day return window has ended.</p>';
@@ -902,144 +1079,4 @@ function retUI(id){
   const o=S.orders.find(x=>x.id==id);if(!o)return;rblob=null;
   mod(`<h3>↩ Return / Refund</h3><div class=mu>Order ${oid(o)} · ${php(o.total)}</div>${its(o)}
 <label class=mu>Reason</label><select id=rr>${RRS.map(r=>`<option>${r}</option>`).join('')}</select>
-<label class=mu>Details (optional)</label><textarea id=rn rows=3 placeholder="Tell us what happened"></textarea>
-<label class=mu>Photo proof (required)</label><img class=big id=rp style="display:none;margin-bottom:6px"><input type=file accept="image/*" onchange="shrink(this.files[0],b=>{rblob=b;$('#rp').src=URL.createObjectURL(b);$('#rp').style.display='block'},900)">
-<p class=mu>The owner will review your request and confirm it. You will receive a message and a notification.</p>
-<button class=btn onclick="retSubmit('${id}')">Submit request</button><button class="btn g" onclick="mod()">Cancel</button>`);
-}
-async function retSubmit(id){
-  if(!rblob)return toast('Please attach a photo as proof');
-  toast('Uploading...');const u=await up(rblob,'returns');if(!u)return;
-  const{error}=await sb.rpc('request_return',{p_order:id,p_reason:$('#rr').value,p_note:$('#rn').value,p_image:u});
-  if(error)return toast(error.message);mod();toast('Request sent ✔');reload();
-}
-function retTab(){
-  const l=[...S.returns].sort((a,b)=>(a.status=='Pending'?0:1)-(b.status=='Pending'?0:1)||new Date(b.created_at)-new Date(a.created_at));
-  return`<div class=box><div class=row><span>Pending requests</span><b class=pr>${l.filter(r=>r.status=='Pending').length}</b></div><div class=row><span>All requests</span><b>${l.length}</b></div></div>`+
-  (l.length?l.map(r=>{const o=S.orders.find(x=>x.id==r.order_id)||{};return`<div class=box><div class=row><b>${esc(o.customer_name)} ${o.id?oid(o):''}</b><span class=mu>${RS[r.status]}</span></div><div class=mu>${fdate(r.created_at)} · Order total ${php(o.total)}</div>${its(o)}
-<div class=dt><b>Reason:</b> ${esc(r.reason)}${r.note?`<br><b>Details:</b> ${esc(r.note)}`:''}${r.owner_note?`<br><b>Shop reply:</b> ${esc(r.owner_note)}`:''}</div>
-<img class=pf style="width:100%;max-width:220px" src="${esc(r.image_url)}" onclick="viewImg(this.src)">
-${r.status=='Pending'?`<button class=btn onclick="retDecide('${r.id}','Approved')">✅ Approve</button><button class="btn g" onclick="retDecide('${r.id}','Rejected')">❌ Reject</button>`:r.status=='Approved'?`<button class=btn onclick="retDecide('${r.id}','Refunded')">💸 Mark as Refunded</button>`:''}
-<button class="btn o" onclick="go('chat','${r.customer_id}')">💬 Message customer</button></div>`}).join(''):'<p class=mu style="padding:20px;text-align:center">No return requests yet.</p>');
-}
-function retDecide(id,status){
-  mod(`<h3>${{Approved:'✅ Approve request',Rejected:'❌ Reject request',Refunded:'💸 Mark as refunded'}[status]}</h3><label class=mu>Note for the customer (optional)</label><textarea id=dn rows=4 placeholder="Example: Please keep the item, we will pick it up tomorrow."></textarea><button class=btn onclick="doDecide('${id}','${status}')">Confirm</button><button class="btn g" onclick="mod()">Cancel</button>`);
-}
-async function doDecide(id,status){
-  const{error}=await sb.rpc('decide_return',{p_id:id,p_status:status,p_note:$('#dn').value});
-  if(error)return toast(error.message);mod();toast('Updated ✔');reload();
-}
-
-/* ---------- Owner / Admin ---------- */
-function staff(){
-  if(tab=='products')return`<div class=box><button class=btn onclick="pedit()">+ Add Product</button></div><div class=grid id=pl>${plist('pedit')}</div>`;
-  if(tab=='paylater')return plStaff();
-  if(tab=='returns')return retTab();
-  if(tab=='profile')return profileTab();
-  if(tab=='team')return`<div class=box><b>Add Rider</b><input id=cn placeholder="Rider name"><input id=ce type=email placeholder="Rider email (they sign up with this)"><button class=btn onclick="addc()">Save Rider</button></div>`+
-    S.couriers.map((c,i)=>`<div class="box row"><div><b>${esc(c.name)}</b> <em class="rl rider">Rider</em> ${rAvg(c.email)}<div class=mu>${esc(c.email)}</div></div><button class="btn s g" onclick="delc(${i})">Remove</button></div>`).join('')+
-    (role=='owner'?`<div class=box><b>Add Admin</b><p class=mu style="margin:4px 0">Admins help maintain the app: products, orders, riders, returns and PayLater. They sign up with this email.</p><input id=an placeholder="Admin name"><input id=ae type=email placeholder="Admin email"><button class=btn onclick="addAdmin()">Save Admin</button></div>`+
-    S.admins.map((a,i)=>`<div class="box row"><div><b>${esc(a.name)}</b> <em class="rl admin">Admin</em><div class=mu>${esc(a.email)}</div></div><button class="btn s g" onclick="delAdmin(${i})">Remove</button></div>`).join(''):'');
-  const os=S.orders,live=os.filter(o=>o.status!='Cancelled'),sum=live.reduce((a,o)=>a+Number(o.total),0),dl=os.filter(o=>o.status=='Delivered').reduce((a,o)=>a+Number(o.total),0);
-  return scanBtn()+`<div class=box><div class=row><span>Total purchases (${live.length})</span><b class=pr>${php(sum)}</b></div><div class=row><span>Delivered</span><b>${php(dl)}</b></div><div class=row><span>Cancelled orders</span><b>${os.length-live.length}</b></div></div>`+(os.map(o=>`<div class=box><div class=row><b>${esc(o.customer_name)} ${oid(o)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}
-${o.status=='Cancelled'?'':`<label class=mu>Status</label><select onchange="upd('${o.id}',{status:this.value})">${ST.map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select>
-<label class=mu>Delivery man (rider)</label><select onchange="ocour('${o.id}',this.value,'${o.status}')"><option value="">— choose —</option>${S.couriers.map(c=>`<option value="${esc(c.email)}" ${c.email==o.courier_email?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`}${trk(o)}${trackBtn(o)}${wbBtn(o)}${msgBtn(o)}
-${FINAL.includes(o.status)?'':`<button class="btn g" onclick="cancelOrder('${o.id}')">Cancel Order (notify customer)</button>`}</div>`).join('')||'<p class=mu style="padding:12px">No orders yet.</p>');
-}
-async function upd(id,v){const{error}=await sb.from('orders').update(v).eq('id',id);toast(error?error.message:'Saved ✔');reload()}
-const ocour=(id,c,s)=>upd(id,{courier_email:c||null,status:c&&s=='Preparing'?'Waiting for Courier':s});
-async function addc(){const n=$('#cn').value.trim(),e=$('#ce').value.trim().toLowerCase();if(!n||!/^\S+@\S+\.\S+$/.test(e))return toast('Enter name and valid email');
-  const{error}=await sb.from('couriers').upsert({email:e,name:n});toast(error?error.message:'Saved ✔');reload()}
-async function delc(i){const{error}=await sb.from('couriers').delete().eq('email',S.couriers[i].email);toast(error?error.message:'Removed');reload()}
-async function addAdmin(){const n=$('#an').value.trim(),e=$('#ae').value.trim().toLowerCase();if(!n||!/^\S+@\S+\.\S+$/.test(e))return toast('Enter name and valid email');
-  const{error}=await sb.from('admins').upsert({email:e,name:n});toast(error?error.message:'Admin saved ✔');reload()}
-async function delAdmin(i){const{error}=await sb.from('admins').delete().eq('email',S.admins[i].email);toast(error?error.message:'Removed');reload()}
-
-/* product editor: photos, options (variants), flash sale */
-function vhtml(){
-  return pvars.map((v,i)=>`<div class=gc style="gap:4px"><input placeholder="Option (e.g. Red / M)" value="${esc(v.name)}" oninput="pvars[${i}].name=this.value" style="flex:2"><input type=number min=0 placeholder="Stock" value="${esc(v.stock)}" oninput="pvars[${i}].stock=this.value;vsync()" style="flex:1"><input type=number min=0 placeholder="₱ (opt.)" value="${esc(v.price??'')}" oninput="pvars[${i}].price=this.value" style="flex:1"><button class="btn s g" style="margin:0 0 4px" onclick="vdel(${i})">✕</button></div>`).join('')+`<button class="btn s o" onclick="vadd()">+ Add option</button>`;
-}
-function vsync(){const ps=$('#ps');if(!ps)return;if(pvars.length){ps.value=pvars.reduce((a,v)=>a+(parseInt(v.stock)||0),0);ps.readOnly=true}else ps.readOnly=false}
-function vrender(){$('#vbox').innerHTML=vhtml();vsync()}
-function vadd(){pvars.push({name:'',stock:0,price:''});vrender()}
-function vdel(i){pvars.splice(i,1);vrender()}
-function ghtml(){
-  return`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">${pgal.map((u,i)=>`<div style="position:relative"><img src="${esc(u)}" style="width:64px;height:64px;object-fit:cover;border-radius:6px"><button onclick="gdel(${i})" style="position:absolute;top:-6px;right:-6px;background:#d0011b;color:#fff;border:0;border-radius:50%;width:20px;height:20px">✕</button></div>`).join('')}${pgal.length<5?`<button class="btn s o" style="height:64px" onclick="$('#gf').click()">+ Photo</button>`:''}</div>`;
-}
-function grender(){$('#gbox').innerHTML=ghtml()}
-function gadd(el){
-  const f=el.files[0];el.value='';if(!f)return;toast('Uploading photo...');
-  shrink(f,async b=>{const u=await up(b,'products');if(u){pgal.push(u);grender()}},900);
-}
-function gdel(i){pgal.splice(i,1);grender()}
-function pedit(id){
-  const p=id?S.products.find(x=>x.id==id):{};pblob=null;const f=fl(p);
-  pvars=JSON.parse(JSON.stringify(p.variants||[]));pgal=[...(p.images||[])];
-  mod(`<h3>${id?'Edit':'New'} Product</h3><img class=big id=pp src="${esc(p.image_url||'')}" style="${p.image_url?'':'display:none'}"><label class=mu>Main photo</label><input type=file accept="image/*" onchange="shrink(this.files[0],b=>{pblob=b;$('#pp').src=URL.createObjectURL(b);$('#pp').style.display='block'})">
-<label class=mu>More photos (up to 5)</label><div id=gbox>${ghtml()}</div><input id=gf type=file accept="image/*" hidden onchange="gadd(this)">
-<input id=pn placeholder="Product name" value="${esc(p.name)}"><input id=pr type=number min=0 placeholder="Price (₱)" value="${esc(p.price)}"><label class=mu>Stock (automatic when you add options)</label><input id=ps type=number min=0 step=1 placeholder="Stock (quantity available)" value="${esc(p.stock)}"><textarea id=pd rows=4 placeholder="Description">${esc(p.description)}</textarea>
-<div class=dt><b>Options (size, color...)</b><p class=mu>Each option has its own stock and an optional price. Leave empty if the product has no options.</p><div id=vbox>${vhtml()}</div></div>
-<div class=dt><label style="display:flex;gap:8px;align-items:center"><input id=fen type=checkbox style="width:auto;margin:0" ${f?'checked':''} onchange="$('#fbox').style.display=this.checked?'block':'none'"><b>⚡ Flash Sale</b></label>
-<div id=fbox style="display:${f?'block':'none'};margin-top:6px"><label class=mu>Percent off (1–90)</label><input id=fpp type=number min=1 max=90 value="${f?f.pct:''}" placeholder="50">
-<label class=mu>Limited stock (1–30)</label><input id=fst type=number min=1 max=30 value="${f?f.left:''}" placeholder="10">
-<label class=mu>Countdown (hours)${f?' — leave blank to keep the current timer':''}</label><input id=fhr type=number min=0.1 step=0.1 placeholder="2">
-${f?`<div class=mu>Ends in <span class=cd data-end="${f.ends}">${fmtCd(new Date(f.ends)-Date.now())}</span></div>`:''}</div></div>
-<button class=btn onclick="psave('${id||''}','${esc(p.image_url||'')}',${f||p.flash_percent?'true':'false'})">Save</button>${id?`<button class="btn g" onclick="pdel('${id}')">Delete</button>`:''}<button class="btn o" onclick="mod()">Cancel</button>`);
-  vsync();
-}
-async function psave(id,old,hadFlash){
-  const n=$('#pn').value.trim();if(!n)return toast('Enter a name');
-  const vs=pvars.map(v=>({name:String(v.name||'').trim(),stock:Math.max(0,parseInt(v.stock)||0),price:v.price===''||v.price==null?null:+v.price})).filter(v=>v.name);
-  if(new Set(vs.map(v=>v.name)).size!=vs.length)return toast('Option names must be different');
-  let url=old||null;if(pblob){url=await up(pblob,'products');if(!url)return}
-  const row={name:n,price:+$('#pr').value||0,stock:vs.length?vs.reduce((a,v)=>a+v.stock,0):Math.max(0,parseInt($('#ps').value)||0),description:$('#pd').value,image_url:url,images:pgal,variants:vs};
-  let pid=id,err;
-  if(id){err=(await sb.from('products').update(row).eq('id',id)).error}
-  else{const r=await sb.from('products').insert(row).select('id').single();err=r.error;pid=r.data&&r.data.id}
-  if(err)return toast(err.message);
-  const on=$('#fen').checked;
-  if(on||hadFlash){
-    const h=$('#fhr').value;
-    const{error:e2}=await sb.rpc('set_flash',{p_product:pid,p_percent:on?parseInt($('#fpp').value):null,p_stock:on?parseInt($('#fst').value):null,p_hours:on&&h!==''?parseFloat(h):null});
-    if(e2)return toast('Saved, but flash sale: '+e2.message);
-  }
-  toast('Saved ✔');mod();reload();
-}
-async function pdel(id){if(!confirm('Delete this product?'))return;const{error}=await sb.from('products').delete().eq('id',id);toast(error?error.message:'Deleted');mod();reload()}
-
-/* ---------- Rider ---------- */
-function cour(){
-  if(tab=='collect')return collectTab();
-  if(tab=='profile')return profileTab();
-  const banner=shareId?`<div class=box style="background:#e8f7f1;border:1px solid #26aa99">📍 Sharing live location · keep this app open <button class="btn s g" onclick="shareStop()">Stop</button></div>`:'';
-  return scanBtn()+banner+(S.orders.length?S.orders.map(o=>{const s=o.status;
-    const act=s=='Cancelled'?'<p class=mu>This order was cancelled.</p>'
-     :s=='Waiting for Courier'?`<button class=btn onclick="upd('${o.id}',{status:'Courier accepted'})">Accept Delivery</button>`
-     :s=='Courier accepted'?`<button class=btn onclick="upd('${o.id}',{status:'Shipping'})">Start Shipping</button>`
-     :s=='Shipping'?`<button class=btn onclick="upd('${o.id}',{status:'Ongoing'})">Out for Delivery (Ongoing)</button>`
-     :s=='Ongoing'?`<button class=btn onclick="upd('${o.id}',{status:'Delivered'})">Mark as Delivered</button>`
-     :s=='Delivered'?`<label class=mu>Proof of delivery (image)</label><input type=file accept="image/*" onchange="proof('${o.id}',this.files[0])">`
-     :'<p class=mu>Owner is still preparing this order.</p>';
-    return`<div class=box><div class=row><b>${esc(o.customer_name)} ${oid(o)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${trk(o)}${act}${shareBtn(o)}${wbBtn(o)}${msgBtn(o)}
-${FINAL.includes(o.status)?'':`<button class="btn g" onclick="cancelOrder('${o.id}')">Cancel Order (notify customer)</button>`}</div>`}).join(''):'<p class=mu style="padding:20px;text-align:center">No deliveries assigned to you yet.</p>');
-}
-function proof(id,f){if(!f)return;shrink(f,async b=>{const u=await up(b,'proof');if(u)upd(id,{proof_url:u})},800)}
-
-/* ---------- Helpers ---------- */
-async function up(blob,dir){
-  const ext=blob.type=='image/png'?'png':'jpg';
-  const path=`${dir}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`;
-  const{error}=await sb.storage.from('images').upload(path,blob,{contentType:blob.type||'image/jpeg'});
-  if(error){toast(error.message);return null}return sb.storage.from('images').getPublicUrl(path).data.publicUrl}
-function shrink(f,cb,m=600,type){
-  if(!f)return;const r=new FileReader();
-  r.onload=()=>{const i=new Image();i.onload=()=>{
-    const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');
-    c.width=Math.max(1,Math.round(i.width*k));c.height=Math.max(1,Math.round(i.height*k));
-    c.getContext('2d').drawImage(i,0,0,c.width,c.height);
-    type=='png'?c.toBlob(cb,'image/png'):c.toBlob(cb,'image/jpeg',.8)};i.src=r.result};
-  r.readAsDataURL(f)}
-function mod(h){const m=$('#modal');if(h){m.innerHTML='<div>'+h+'</div>';m.classList.add('on')}else{m.classList.remove('on');m.innerHTML=''}}
-$('#modal').addEventListener('click',e=>{if(e.target.id=='modal'){if(scanner)scanClose();else mod()}});
-boot();
-</script></body></html>
+<label class=mu>Details (optional)</label><textarea
