@@ -19,25 +19,25 @@ html,body{height:100%;background:#000;font:14px system-ui,sans-serif;color:var(-
 header{background:var(--ac);color:#fff;padding:calc(10px + env(safe-area-inset-top,0)) 12px 10px;display:flex;flex-direction:column;gap:8px}
 .hr{display:flex;gap:14px;align-items:center}
 header b{flex:1;font-size:18px}
-header button{background:none;border:0;color:#fff;font-size:20px;position:relative;cursor:pointer}
+header button{background:none;border:0;color:#fff;font-size:20px;position:relative}
 .sr{background:#fff;border-radius:4px;display:flex;align-items:center;padding:0 8px;color:var(--ac)}
-.sr input{border:0;margin:0;background:none;padding:8px 6px;color:#222;outline:0;width:100%}
+.sr input{border:0;margin:0;background:none;padding:8px 6px;color:#222;outline:0}
 .bd{position:absolute;top:-6px;right:-8px;background:#fff;color:var(--ac);font:700 10px system-ui;border-radius:9px;padding:1px 5px;font-style:normal}
 #main{flex:1;overflow:auto}
 nav{display:flex;background:#fff;border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0)}
-nav button{flex:1;padding:8px 1px;border:0;background:none;color:var(--mu);font-size:10px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+nav button{flex:1;padding:8px 1px;border:0;background:none;color:var(--mu);font-size:10px;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button span{font-size:20px}nav button.on{color:var(--ac);font-weight:700}
 input,textarea,select{width:100%;padding:10px;margin:4px 0 8px;border:1px solid var(--bd);border-radius:6px;background:#fff;color:var(--tx);font:inherit}
 input:disabled,input[readonly]{background:#f3f3f3;color:#777}
-.btn{background:var(--ac);color:#fff;border:0;border-radius:4px;padding:11px 14px;font-weight:700;width:100%;margin-top:4px;cursor:pointer}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:4px;padding:11px 14px;font-weight:700;width:100%;margin-top:4px}
 .btn.s{width:auto;padding:6px 10px;font-size:12px}.btn.g{background:#999}.btn.o{background:#fff;color:var(--ac);border:1px solid var(--ac)}
-.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn:disabled{opacity:.4}
 .bn{margin:8px;border-radius:8px;padding:18px 14px;color:#fff;background:linear-gradient(120deg,#d0011b,#ff7337 60%,#ffb300);display:flex;flex-direction:column;gap:4px}
 .bn b{font-size:24px;letter-spacing:1px}
 .sec{background:#fff;margin:8px 0;padding:10px}
 .sec h4{color:var(--ac);padding:4px 8px 8px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 6px 8px}
-.pc{background:#fff;border:1px solid var(--bd);border-radius:4px;overflow:hidden;cursor:pointer}
+.pc{background:#fff;border:1px solid var(--bd);border-radius:4px;overflow:hidden}
 .pc img,.ph{width:100%;aspect-ratio:1;object-fit:cover;background:var(--bd);display:block}
 .pc div{padding:6px 8px}.pc .n{height:36px;overflow:hidden;line-height:18px}
 .pi{display:block;position:relative}
@@ -58,13 +58,13 @@ input:disabled,input[readonly]{background:#f3f3f3;color:#777}
 .av{width:52px;height:52px;border-radius:50%;background:#fff;color:var(--ac);display:flex;align-items:center;justify-content:center;font-size:26px;flex:none;overflow:hidden;font-weight:700}
 .av img{width:100%;height:100%;object-fit:cover}
 .pu{display:flex;text-align:center;margin-top:10px}
-.pu div{flex:1;font-size:10px;position:relative;cursor:pointer}.pu span{display:block;font-size:24px}
+.pu div{flex:1;font-size:10px;position:relative}.pu span{display:block;font-size:24px}
 .pu .on{color:var(--ac);font-weight:700}
 .tk{margin:8px 0 0 4px;border-left:2px solid var(--bd);padding-left:12px}
 .st{position:relative;color:var(--mu);padding:3px 0;font-size:12px}
 .st i{position:absolute;left:-19px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--bd)}
 .st.on{color:var(--tx);font-weight:600}.st.on i{background:#26aa99}
-.pf{width:120px;border-radius:6px;margin-top:4px;display:block}
+.pf{width:120px;border-radius:6px;margin-top:4px}
 .it{display:flex;gap:8px;margin:6px 0;align-items:center}.it img{width:50px;height:50px;object-fit:cover;border-radius:4px}
 .dt{background:#fafafa;border:1px dashed var(--bd);border-radius:6px;padding:8px;margin:6px 0;font-size:12px;line-height:1.6}
 .tt{font-size:12px;text-align:right;color:var(--mu);line-height:1.6}
@@ -76,12 +76,12 @@ input:disabled,input[readonly]{background:#f3f3f3;color:#777}
 .lg{background:linear-gradient(#ee4d2d,#ff7337);height:100%;padding:40px 18px;color:#fff;overflow:auto}
 .lg h1{font-size:30px;margin-bottom:18px}.lg .box{border-radius:8px;color:var(--tx)}
 .chips{display:flex;gap:8px;padding:12px;background:#fff}
-.chips button{border:0;border-radius:18px;padding:7px 16px;background:#f3f3f3;color:#555;font-weight:600;cursor:pointer}
+.chips button{border:0;border-radius:18px;padding:7px 16px;background:#f3f3f3;color:#555;font-weight:600}
 .chips button.on{background:#fff0ed;color:var(--ac)}
-.ch{display:flex;gap:10px;padding:12px;background:#fff;border-bottom:1px solid var(--bd);align-items:center;cursor:pointer}
+.ch{display:flex;gap:10px;padding:12px;background:#fff;border-bottom:1px solid var(--bd);align-items:center}
 .ch .av{width:44px;height:44px;font-size:18px;background:#fff0ed}
 .ch .t{flex:1;min-width:0}.ch .t b,.ch .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-.pn{background:#fff8e1;border-bottom:1px solid var(--bd);padding:7px 12px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none;cursor:pointer}
+.pn{background:#fff8e1;border-bottom:1px solid var(--bd);padding:7px 12px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none}
 .cl2{flex:1;overflow:auto;background:#f0f0f0;padding:8px 10px;display:flex;flex-direction:column;gap:8px}
 .ds{text-align:center}.ds span{background:#fff;border-radius:10px;padding:3px 10px;font-size:11px;color:#555}
 .mg{max-width:84%;background:#fff;border-radius:8px;padding:7px 10px;align-self:flex-start;box-shadow:0 1px 1px #0001}
@@ -89,39 +89,39 @@ input:disabled,input[readonly]{background:#f3f3f3;color:#777}
 .mg small{display:block;color:var(--mu);font-size:11px}
 .mg .tm{text-align:right}
 .mg div.bo{white-space:pre-wrap;word-break:break-word;margin:3px 0}
-.mg img{max-width:100%;max-height:260px;border-radius:6px;display:block;margin:4px 0;cursor:pointer}
+.mg img{max-width:100%;max-height:260px;border-radius:6px;display:block;margin:4px 0}
 .mm{float:right;color:var(--mu);padding:0 2px 0 12px;font-size:18px;line-height:1;cursor:pointer}
 .rl{font-style:normal;font-size:10px;border-radius:8px;padding:1px 6px;color:#fff;margin-left:4px;font-weight:400}
 .rl.customer{background:#26aa99}.rl.rider{background:#2673dd}.rl.owner{background:var(--ac)}.rl.admin{background:#9b51e0}
 .cb{display:flex;gap:6px;align-items:flex-end;background:#fff;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0));border-top:1px solid var(--bd)}
 .cb textarea{margin:0;border-radius:18px;background:#f5f5f5;resize:none;max-height:130px;line-height:1.35;padding:10px 12px}
-.ib{background:#f3f3f3;border:0;border-radius:50%;width:40px;height:40px;font-size:20px;flex:none;cursor:pointer}
-.sg{font-size:38px;text-align:center;color:#ccc;letter-spacing:6px}.sg .on{color:#ffb300;cursor:pointer}
-.tx{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--bd);border-left:6px solid var(--ac);border-radius:6px;padding:10px;margin:8px;cursor:pointer}
-.tx.dis{opacity:.5;cursor:default}
+.ib{background:#f3f3f3;border:0;border-radius:50%;width:40px;height:40px;font-size:20px;flex:none}
+.sg{font-size:38px;text-align:center;color:#ccc;letter-spacing:6px}.sg .on{color:#ffb300}
+.tx{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--bd);border-left:6px solid var(--ac);border-radius:6px;padding:10px;margin:8px}
+.tx.dis{opacity:.5}
 .ta{font-size:20px;font-weight:800;color:var(--ac);min-width:62px}
-.cc{display:flex;gap:8px;flex-wrap:wrap}.cc button{flex:1;min-width:70px;padding:10px;border-radius:6px;border:1px solid var(--bd);background:#fff;font-weight:600;cursor:pointer}
+.cc{display:flex;gap:8px;flex-wrap:wrap}.cc button{flex:1;min-width:70px;padding:10px;border-radius:6px;border:1px solid var(--bd);background:#fff;font-weight:600}
 .cc button.on{border-color:var(--ac);color:var(--ac);background:#fff0ed}
-.cc button:disabled{opacity:.4;text-decoration:line-through;cursor:not-allowed}
+.cc button:disabled{opacity:.4;text-decoration:line-through}
 .coin{background:linear-gradient(120deg,#ffb300,#ff7337);color:#fff;padding:18px 14px}
 .coin b{font-size:30px}
 .bank{background:linear-gradient(120deg,#061a4a,#1f6bff);color:#fff;padding:18px 14px}
-.bank b{font-size:28px}
+.bank b{font-size:30px}
 .gc{display:flex;gap:8px;align-items:center}.gc b{white-space:nowrap}.gc input{margin:4px 0 8px}
 .ldb{background:#fff0ed;color:var(--ac);border-radius:6px;padding:10px;font-weight:700;text-align:center;margin-bottom:12px}
 .bar{background:#eee;border-radius:6px;height:8px;margin:8px 0;overflow:hidden}.bar i{display:block;background:#26aa99;height:8px}
 .day{flex:1;border:1px solid var(--bd);border-radius:8px;padding:6px 2px;text-align:center;font-size:10px;line-height:1.5}
 .day.on{background:#fff0ed;border-color:var(--ac)}
 .mk{background:none;border:0}
-.thumbs{display:flex;gap:6px;overflow-x:auto;margin:6px 0}.thumbs img{width:56px;height:56px;object-fit:cover;border-radius:6px;flex:none;border:1px solid var(--bd);cursor:pointer}
-.fc{perspective:900px;width:100%;max-width:340px;aspect-ratio:1.586;margin:8px auto 0;cursor:pointer}
+.thumbs{display:flex;gap:6px;overflow-x:auto;margin:6px 0}.thumbs img{width:56px;height:56px;object-fit:cover;border-radius:6px;flex:none;border:1px solid var(--bd)}
+.fc{perspective:900px;width:100%;max-width:340px;aspect-ratio:1.586;margin:8px auto 0}
 .fi{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
 .fc.f .fi{transform:rotateY(180deg)}
 .ff,.fbk{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px;overflow:hidden;background:#061a4a;box-shadow:0 6px 18px #0004}
 .fbk{transform:rotateY(180deg)}
 .ff img,.fbk img{width:100%;height:100%;object-fit:cover;display:block}
 .perk{display:flex;gap:8px;padding:6px 0;line-height:1.5}.perk b{color:var(--ac);flex:none}
-.qrbox{background:#fff;padding:12px;border-radius:10px;border:1px solid var(--bd);display:inline-flex;align-items:center;justify-content:center;margin:8px auto}
+.tr{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
 #wbp{display:none}
 @media print{
   @page{size:4in 6in;margin:0}
@@ -136,8 +136,6 @@ input:disabled,input[readonly]{background:#f3f3f3;color:#777}
 <script>
 const SUPABASE_URL='https://oywknmahcvgxxlotlobx.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im95d2tubWFoY3ZneHhsb3Rsb2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDQwMTcsImV4cCI6MjExMTUyMDAxN30.br6RPgLjbSWJU3OpXvBgeVi54mYstieA5KzIu6Qwyvc';
-const BUCKET='images';
-const FALLBACK_BUCKETS=['images','shop','avatars','uploads','public'];
 const OWNER='xdrgxdragon@gmail.com';
 const ST=['Preparing','Waiting for Courier','Courier accepted','Shipping','Ongoing','Delivered'];
 const G={prep:['Preparing'],ship:['Waiting for Courier','Courier accepted'],recv:['Shipping','Ongoing'],done:['Delivered'],canc:['Cancelled']};
@@ -145,148 +143,72 @@ const CANCELABLE=['Preparing','Waiting for Courier'],FINAL=['Delivered','Cancell
 const COUPONS=[35,50,75,100,150,200,500,1000],COURIERS=['XD Courier','LeecasTransit'],PER_PESO=50;
 const LOADS=[10,20,30,50],NETS=['T&T','DITO','GLOBE','SMART'],PLANS=[1,3,10];
 const CHECKIN=[5,5,8,8,10,10,20];
-const PRICE_CARD=599,CARD_MIN_FREE_DAYS=1,CARD_MAX_FREE_DAYS=30,CARD_MAX_AGE_DAYS=9999,CARD_BONUS=150,CARD_OFF=5;
+const PRICE_CARD=599,CARD_FREE_DAYS=30,CARD_BONUS=150,CARD_OFF=5;
 const RS={Pending:'⏳ Pending',Approved:'✅ Approved',Rejected:'❌ Rejected',Refunded:'💸 Refunded'};
 const RRS=['Damaged / broken','Wrong item received','Item not as described','Missing parts / item','Other'];
-const NI={order:'📦',return:'↩️',bank:'🏦'};
+const NI={order:'📦',return:'↩️',topup:'💵'};
 const RL={customer:'Customer',rider:'Rider',owner:'Owner',admin:'Admin'},RORD={owner:0,admin:1,rider:2,customer:3},RK={owner:'owner',admin:'admin',courier:'rider',customer:'customer'};
 const ZIP={anda:'2405',alaminos:'2404',bani:'2407',agno:'2408',aguilar:'2415',alcala:'2425',binmaley:'2417',dagupan:'2400',lingayen:'2401',urdaneta:'2428',villasis:'2427',bolinao:'2406'};
 const PSGC='https://psgc.gitlab.io/api';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safeId=v=>String(v||'').replace(/[^a-zA-Z0-9_-]/g,'');
 const php=n=>'₱'+Number(n||0).toLocaleString();
+const peso=n=>'₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const svKey=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const fdate=d=>new Date(d).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
 const fday=d=>new Date(d).toLocaleDateString([],{day:'2-digit',month:'short'});
 const ftime=d=>new Date(d).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const mnl=d=>d.toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});
 const fmtCd=ms=>{const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return(d?d+'d ':'')+[h,m,x].map(n=>String(n).padStart(2,'0')).join(':')};
-let me=null,prof={},role='customer',tab='',q='',pur='all',amode='login',pblob=null,rblob=null,bblob=null,cverBlob=null,view=null,chatWith=null,chatF='all',pq='',addrFrom=null,cart=ld('shop_cart',[]);
+let me=null,prof={},role='customer',tab='',q='',pur='all',amode='login',pblob=null,rblob=null,view=null,chatWith=null,chatF='all',pq='',addrFrom=null,cart=ld('shop_cart',[]);
 let recov=/type=recovery/.test(location.hash);
 let ck={},kc={},AE={},rt=5,rtO=null,rtP=null,rtMode='product',lo={amt:null,net:null,phone:''};
+let vc={order:'',pin:'',secret:''},tp={method:'GCash',amount:'',blob:null,prev:'',phone:null},showPin=false,scanMode='waybill';
 let selV=null,pvars=[],pgal=[],tid=null,map=null,mk=null,scanner=null,rtc=null;
 let shareId=null,shareOffFor=null,shareDenied=false,watchId=null,lastSend=0,lastPos=null,wl=null;
-let activeBucket=BUCKET;
-const S={products:[],orders:[],couriers:[],admins:[],msgs:[],people:[],ratings:[],coupons:[],paylater:[],loads:[],notifs:[],addrs:[],returns:[],shop:{},rr:[],ship:[],bankTopups:[],bankTx:[]};
-let toastTimer=null;
-const toast=t=>{const e=$('#toast');if(!e)return;if(/schema cache|does not exist/i.test(t))t+=' — The database is not updated yet. Run the latest SQL in Supabase, then refresh.';e.textContent=t;e.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{e.style.display='none'},3400)};
-const sv=()=>svKey('shop_cart',cart);
+const S={products:[],orders:[],couriers:[],admins:[],msgs:[],people:[],ratings:[],coupons:[],paylater:[],loads:[],notifs:[],addrs:[],returns:[],shop:{},rr:[],ship:[],card:null,bank:null,btx:[],topups:[]};
+const toast=t=>{const e=$('#toast');if(/schema cache|does not exist/i.test(t))t+=' — The database is not updated yet. Run the latest SQL in Supabase, then refresh.';e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3400)};
+const sv=()=>localStorage.setItem('shop_cart',JSON.stringify(cart));
 const isStaff=()=>role=='owner'||role=='admin';
-const modalOn=()=>$('#modal')&&$('#modal').classList.contains('on'),typing=()=>document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+const modalOn=()=>$('#modal').classList.contains('on'),typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
 const avg=id=>{const r=S.ratings.filter(x=>x.product_id==id);return r.length?{a:r.reduce((s,x)=>s+x.stars,0)/r.length,n:r.length}:null};
 const myRate=(o,p)=>S.ratings.find(r=>r.order_id==o&&r.product_id==p&&r.customer_id==me.id);
 const activeCp=()=>S.coupons.filter(c=>!c.used&&new Date(c.expires_at)>new Date());
-const oid=o=>'#'+String(o.id||'').slice(0,6).toUpperCase();
+const oid=o=>'#'+o.id.slice(0,6).toUpperCase();
 const cpLabel=c=>c.percent?`${c.percent}% off`:`₱${c.amount}`;
 const cpDisc=(c,sub)=>sub<Number(c.min_spend||0)?0:Math.min(sub,c.percent?Math.round(sub*c.percent)/100:Number(c.amount));
 const avh=(u,n,cls='av')=>`<div class="${cls}">${u?`<img src="${esc(u)}">`:esc((n||'?')[0].toUpperCase())}</div>`;
-const hasV=p=>Array.isArray(p.variants)&&p.variants.length>0;
+const bankBal=()=>Number(S.bank?S.bank.balance:0);
+/* product options (variants) + flash sale helpers */
+const hasV=p=>(p.variants||[]).length>0;
 const vOpt=(p,v)=>(p.variants||[]).find(x=>x.name==v);
 const basePrice=(p,v)=>{const o=vOpt(p,v);return o&&o.price!==null&&o.price!==undefined&&o.price!==''?Number(o.price):Number(p.price)};
 const stockOf=(p,v)=>hasV(p)?(vOpt(p,v)?Number(vOpt(p,v).stock):0):Number(p.stock);
 const fl=p=>{if(!p||!p.flash_percent||!p.flash_ends||new Date(p.flash_ends)<=new Date()||!(p.flash_stock>0))return null;return{pct:p.flash_percent,left:p.flash_stock,ends:p.flash_ends}};
 const eff=(p,v)=>{const f=fl(p),b=basePrice(p,v);return f?Math.round(b*(100-f.pct))/100:b};
 const maxQ=(p,v)=>{const f=fl(p);return Math.min(stockOf(p,v),f?f.left:Infinity)};
+/* shipping fee by barangay (the database re-checks this on every order) */
 const nrm=s=>String(s||'').trim().toLowerCase();
 const shipFee=(muni,brgy)=>{
   if(nrm(brgy)){for(const f of S.ship){if(nrm(f.municipality)!=nrm(muni))continue;if(String(f.place).split('/').some(x=>nrm(x)==nrm(brgy)))return Number(f.fee)}}
   return Number(S.shop.default_shipping??179);
 };
+/* unread helpers */
 const unM=()=>S.msgs.filter(m=>m.receiver_id==me.id&&!m.read_at).length;
 const unN=()=>S.notifs.filter(n=>!n.read).length;
 function paintBadges(){[['#bdm',unM()],['#bdn',unN()]].forEach(([s,v])=>{const e=$(s);if(e){e.textContent=v>99?'99+':v;e.style.display=v?'':'none'}})}
-async function safeRpc(fn,args){try{return await sb.rpc(fn,args)}catch(e){return{data:null,error:e}}}
-async function safeSelect(tbl,qFn){try{const q=qFn(sb.from(tbl).select('*'));const r=await q;return r.error?{data:[],error:r.error}:r}catch(e){return{data:[],error:e}}}
-
-/* ---------- Automatic storage bucket resolver ---------- */
-async function resolveBucketCandidates(){
-  const list=[BUCKET,activeBucket,...FALLBACK_BUCKETS].filter(Boolean);
-  try{
-    const{data}=await sb.storage.listBuckets();
-    if(Array.isArray(data)&&data.length){
-      const found=data.map(b=>b.name).filter(Boolean);
-      return [...new Set([BUCKET,activeBucket,...found,...FALLBACK_BUCKETS])];
-    }
-  }catch(e){}
-  return [...new Set(list)];
-}
-
-/* ---------- Card PIN, QR & XDRG Bank Balance helpers ---------- */
-function genPin(seed){
-  let h=0;const s=String(seed||'xdrg');
-  for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%1000000;
-  return String(Math.abs(h)).padStart(6,'0');
-}
-function getCardPin(){
-  if(prof.card_pin)return String(prof.card_pin);
-  const k='xdrg_pin_'+(me?me.id:'anon');
-  let p=localStorage.getItem(k);
-  if(!p){p=genPin((me&&me.id||'')+'_'+(prof.card_no||'card'));try{localStorage.setItem(k,p)}catch(e){}}
-  return p;
-}
-function getCardQrPayload(){
-  const no=prof.card_no||('XDRG-'+String(me&&me.id||'').slice(0,8).toUpperCase());
-  return JSON.stringify({brand:'XDRG',uid:me?me.id:'',card_no:no,pin:getCardPin()});
-}
-function cardQrSvg(size=132){
-  try{
-    const c=qrcode(0,'M');c.addData(getCardQrPayload());c.make();
-    return c.createSvgTag({scalable:true,margin:1}).replace('<svg ',`<svg width="${size}" height="${size}" `);
-  }catch(e){return'<div class=mu>QR unavailable</div>'}
-}
-function hasCard(){return !!(prof.card_active||prof.card_no)}
-
-function computedBankBal(uid){
-  const targetId=uid||(me&&me.id);
-  const profVal=Number(prof.bank_balance)||0;
-  const localVal=Number(ld('xdrg_bank_bal_'+(targetId||''),0))||0;
-  const myTx=(S.bankTx||[]).filter(x=>x.user_id==targetId);
-  const txSum=myTx.reduce((s,x)=>s+(Number(x.amount)||0),0);
-  const approvedTopups=(S.bankTopups||[]).filter(t=>t.user_id==targetId&&t.status=='Approved').reduce((s,t)=>s+(Number(t.amount)||0),0);
-  const bestFromHistory=Math.max(txSum,approvedTopups);
-  if(localVal>0||txSum!==0)return Math.max(localVal,txSum>0&&profVal==0?txSum:profVal>0?Math.min(profVal,bestFromHistory||profVal):localVal);
-  return profVal>0?profVal:bestFromHistory;
-}
-function bankBal(){return computedBankBal(me&&me.id)}
-function setBankBalLocal(v){
-  const n=Math.max(0,Math.round(Number(v)*100)/100);
-  prof.bank_balance=n;
-  if(me)svKey('xdrg_bank_bal_'+me.id,n);
-}
-async function deductXdrgBank(amount,note){
-  const amt=Math.round(Number(amount)*100)/100;
-  if(!(amt>0))return true;
-  const cur=bankBal();
-  if(cur<amt){toast('Not enough XDRG Bank balance ('+php(cur)+')');return false}
-  const nextBal=Math.round((cur-amt)*100)/100;
-  setBankBalLocal(nextBal);
-  const tx={id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),user_id:me.id,type:'purchase',amount:-amt,note:note||'XDRG Shop order payment',created_at:new Date().toISOString()};
-  S.bankTx.unshift(tx);
-  svKey('xdrg_bank_tx_'+me.id,S.bankTx.filter(x=>x.user_id==me.id));
-  try{await sb.from('profiles').update({bank_balance:nextBal}).eq('id',me.id)}catch(e){}
-  try{await sb.from('bank_transactions').insert({user_id:me.id,type:'purchase',amount:-amt,note:tx.note,created_at:tx.created_at})}catch(e){}
-  return true;
-}
 
 /* ---------- Auth & data ---------- */
 sb.auth.onAuthStateChange(ev=>{if(ev=='PASSWORD_RECOVERY'){recov=true;amode='reset';me=null;render()}});
 async function boot(){
-  try{
-    if(recov){amode='reset';render();return}
-    const{data:{session},error}=await sb.auth.getSession();
-    if(error){render();return}
-    session?await enter(session.user):render();
-  }catch(e){render()}
-}
+  if(recov){amode='reset';render();return}
+  const{data:{session}}=await sb.auth.getSession();session?await enter(session.user):render()}
 async function enter(u){
   me=u;const e=(u.email||'').toLowerCase();
   const[c,p,a]=await Promise.all([sb.from('couriers').select('*'),sb.from('profiles').select('*').eq('id',u.id).maybeSingle(),sb.from('admins').select('*')]);
   S.couriers=c.data||[];S.admins=a.data||[];prof=p.data||{};
-  role=e==OWNER?'owner':S.admins.some(x=>(x.email||'').toLowerCase()==e)?'admin':S.couriers.some(x=>(x.email||'').toLowerCase()==e)?'courier':'customer';
-  if(!prof.card_pin&&hasCard())prof.card_pin=getCardPin();
+  role=e==OWNER?'owner':S.admins.some(x=>(x.email||'').toLowerCase()==e)?'admin':S.couriers.some(x=>x.email==e)?'courier':'customer';
   tab='';view=null;await load();render();subRT();
 }
 async function loadMsgs(){
@@ -298,16 +220,15 @@ async function loadNotifs(){
   if(data)S.notifs=data;
 }
 async function load(tick=true){
-  if(!me)return;
-  if(tick)await Promise.all([safeRpc('paylater_tick'),safeRpc('auto_cancel_orders')]);
-  const[p,o,c,r,cp,pf,pp,pl,ln,ad,ar,rr,sh,rrt,sf,bt,bx]=await Promise.all([
+  if(tick)await Promise.all([sb.rpc('paylater_tick'),sb.rpc('auto_cancel_orders')]);
+  const[p,o,c,r,cp,pf,pp,pl,ln,ad,ar,rr,sh,rrt,sf,xc,bk,bt,tq]=await Promise.all([
     sb.from('products').select('*').order('created_at',{ascending:false}),
     sb.from('orders').select('*').order('created_at',{ascending:false}),
     sb.from('couriers').select('*'),
     sb.from('ratings').select('product_id,order_id,customer_id,stars').limit(3000),
     sb.from('coupons').select('*').eq('customer_id',me.id).order('created_at',{ascending:false}),
     sb.from('profiles').select('*').eq('id',me.id).maybeSingle(),
-    safeRpc('list_people'),
+    sb.rpc('list_people'),
     sb.from('paylater').select('*').order('created_at',{ascending:false}),
     sb.from('loads').select('*').eq('customer_id',me.id).order('created_at',{ascending:false}).limit(10),
     sb.from('admins').select('*'),
@@ -316,28 +237,15 @@ async function load(tick=true){
     sb.from('shop_settings').select('*').eq('id',1).maybeSingle(),
     sb.from('rider_ratings').select('*').limit(3000),
     sb.from('shipping_fees').select('*').order('fee'),
-    safeSelect('bank_topups',q=>q.order('created_at',{ascending:false}).limit(100)),
-    safeSelect('bank_transactions',q=>q.order('created_at',{ascending:false}).limit(100))]);
-  S.products=p.data||[];
-  const localOrders=ld('xdrg_local_orders_'+me.id,[]);
-  const dbOrders=o.data||[];
-  const mergedMap=new Map();
-  [...dbOrders,...localOrders].forEach(x=>{if(x&&x.id)mergedMap.set(String(x.id),{...mergedMap.get(String(x.id)),...x})});
-  S.orders=Array.from(mergedMap.values()).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
-  S.couriers=c.data||S.couriers;S.ratings=r.data||[];S.coupons=cp.data||[];S.people=pp.data||[];
+    sb.from('xdrg_cards').select('*').eq('user_id',me.id).maybeSingle(),
+    sb.from('bank_accounts').select('*').eq('user_id',me.id).maybeSingle(),
+    sb.from('bank_tx').select('*').eq('user_id',me.id).order('created_at',{ascending:false}).limit(50),
+    sb.from('topups').select('*').order('created_at',{ascending:false}).limit(100)]);
+  S.products=p.data||[];S.orders=o.data||[];S.couriers=c.data||S.couriers;S.ratings=r.data||[];S.coupons=cp.data||[];S.people=pp.data||[];
   S.paylater=pl.data||[];S.loads=ln.data||[];S.admins=ad.data||S.admins;S.addrs=ar.data||[];S.returns=rr.data||[];S.rr=rrt.data||[];S.ship=sf.data||[];
-  const localTx=ld('xdrg_bank_tx_'+me.id,[]);
-  const dbTx=bx.data||[];
-  const txMap=new Map();
-  [...dbTx,...localTx].forEach((x,idx)=>{const k=x.id||('tx_'+idx+'_'+(x.created_at||''));txMap.set(String(k),x)});
-  S.bankTx=Array.from(txMap.values()).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
-  S.bankTopups=bt.data||[];
+  S.card=xc.data||null;S.bank=bk.data||null;S.btx=bt.data||[];S.topups=tq.data||[];
   if(sh.data)S.shop=sh.data;
   if(pf.data)prof=pf.data;
-  const localBal=Number(ld('xdrg_bank_bal_'+me.id,0))||0;
-  const dbBal=Number(prof.bank_balance)||0;
-  if(localBal>0&&(dbBal==0||localBal<dbBal))setBankBalLocal(localBal);
-  else if(dbBal>0)setBankBalLocal(dbBal);
   if(shareId){const x=S.orders.find(y=>y.id==shareId);if(!x||!MOVING.includes(x.status))shareStop(true)}
   autoShare();
   await Promise.all([loadMsgs(),loadNotifs()]);
@@ -348,14 +256,14 @@ const reload=async()=>{await load();render()};
 const deb=(f,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f(...a),ms)}};
 const onMsg=deb(async()=>{if(!me)return;await loadMsgs();if(view=='chat'){markRead(chatWith);drawChat()}else if(view=='chats')render();else paintBadges()},250);
 const onNotif=deb(async()=>{if(!me)return;await loadNotifs();if(view=='notifs')render();else paintBadges()},250);
-const onData=deb(async()=>{if(!me)return;await load(false);if(!view&&!typing()&&!modalOn())render()},700);
+const onData=deb(async()=>{if(!me)return;await load(false);if(!view&&!typing()&&!modalOn())render();else if(view=='card'||view=='notifs')render();else if(view=='chat')drawChat()},700);
 const onLoc=p=>{if(view=='track'&&p.new&&p.new.order_id==tid)drawLoc(p.new)};
 function subRT(){
   if(rtc){sb.removeChannel(rtc);rtc=null}
   const ch=sb.channel('xdrg-'+me.id);
   ch.on('postgres_changes',{event:'*',schema:'public',table:'messages'},onMsg);
   ch.on('postgres_changes',{event:'*',schema:'public',table:'notifications'},onNotif);
-  ['orders','products','return_requests','paylater','rider_ratings','profiles','bank_topups','bank_transactions'].forEach(t=>ch.on('postgres_changes',{event:'*',schema:'public',table:t},onData));
+  ['orders','products','return_requests','paylater','rider_ratings','topups','bank_accounts','bank_tx'].forEach(t=>ch.on('postgres_changes',{event:'*',schema:'public',table:t},onData));
   ch.on('postgres_changes',{event:'*',schema:'public',table:'rider_locations'},onLoc);
   ch.subscribe();rtc=ch;
 }
@@ -421,7 +329,7 @@ const STAFF_TABS=[['products','🏷️','Products'],['orders','📋','Orders'],[
 const TABS={customer:[['home','🏠','Home'],['cart','🛒','Cart'],['me','👤','Me']],owner:STAFF_TABS,admin:STAFF_TABS,courier:[['orders','📦','Deliveries'],['collect','💰','Collect'],['profile','👤','Profile']]};
 const H=(inner,extra)=>`<header><div class=hr>${inner}</div>${extra||''}</header>`;
 const phdr=(t,x)=>H(`<button onclick="back()">←</button><b>${t}</b>${x||''}`);
-const PG={chats:chatsPage,chat:chatPage,people:peoplePage,checkout:checkoutPage,coupons:couponsPage,coins:coinsPage,load:loadPage,paylater:paylaterPage,notifs:notifsPage,checkin:checkinPage,addrs:addrsPage,track:trackPage,card:cardPage,cardbuy:cardBuyPage,bank:bankPage};
+const PG={chats:chatsPage,chat:chatPage,people:peoplePage,checkout:checkoutPage,coupons:couponsPage,coins:coinsPage,load:loadPage,paylater:paylaterPage,notifs:notifsPage,checkin:checkinPage,addrs:addrsPage,track:trackPage,card:cardPage,cardbuy:cardBuyPage,topup:topupPage};
 function go(v,id){
   if(v=='addrs')addrFrom=view;
   view=v;if(v=='chat')chatWith=id;if(v=='people')pq='';if(v=='track')tid=id;
@@ -430,15 +338,14 @@ function go(v,id){
   if(v=='track')setTimeout(initMap,60);
 }
 function back(){
-  draft();loDraft();kcDraft();
+  draft();loDraft();kcDraft();tpDraft();
   if(view=='track'&&map){map.remove();map=null;mk=null}
-  const B={chat:'chats',people:'chats',chats:null,checkout:null,coupons:'checkout',coins:null,load:null,paylater:null,notifs:null,checkin:null,addrs:addrFrom,track:null,card:null,cardbuy:'card',bank:null};
+  const B={chat:'chats',people:'chats',chats:null,checkout:null,coupons:'checkout',coins:null,load:null,paylater:null,notifs:null,checkin:null,addrs:addrFrom,track:null,card:null,cardbuy:'card',topup:'card'};
   view=B[view];if(view!='chat')chatWith=null;render()}
 function render(){
   if(!me){$('#app').innerHTML=loginUI();return}
-  if(view&&PG[view]){$('#app').innerHTML=PG[view]();return}
-  view=null;
-  const T=TABS[role]||TABS.customer;if(!T.some(t=>t[0]==tab))tab=T[0][0];
+  if(view){$('#app').innerHTML=PG[view]();return}
+  const T=TABS[role];if(!T.some(t=>t[0]==tab))tab=T[0][0];
   const cu=role=='customer',n=cart.reduce((a,b)=>a+b.q,0),um=unM(),un=unN();
   const search=cu&&tab=='home'?`<div class=sr>🔍<input id=sq placeholder="Search products" value="${esc(q)}" oninput="q=this.value;$('#pl').innerHTML=plist('pview')"></div>`:'';
   $('#app').innerHTML=H(`<b>XDRG Shop</b>${cu?`<button onclick="tab='cart';render()">🛒${n?`<i class=bd>${n}</i>`:''}</button>`:''}<button onclick="go('notifs')">🔔<i class=bd id=bdn style="${un?'':'display:none'}">${un}</i></button><button onclick="go('chats')">💬<i class=bd id=bdm style="${um?'':'display:none'}">${um}</i></button>${cu?'':`<button style="font-size:13px" onclick="logout()">Logout</button>`}`,search)+
@@ -450,110 +357,17 @@ const trk=o=>{
   return'<div class=tk>'+ST.map((s,k)=>`<div class="st ${k<=i?'on':''}"><i></i>${s}</div>`).join('')+`<div class="st ${o.proof_url?'on':''}"><i></i>Proof of delivery${o.proof_url?`<br><img class=pf src="${esc(o.proof_url)}">`:''}</div></div>`};
 const its=(o,rate)=>(o.items||[]).map(i=>{
   let r='';
-  if(rate&&i.id&&o.status=='Delivered'){const m=myRate(o.id,i.id);r=m?`<span class=star>${'★'.repeat(m.stars)}${'☆'.repeat(5-m.stars)}</span>`:`<button class="btn s o" onclick="rateUI('${safeId(o.id)}','${safeId(i.id)}')">⭐ Rate</button>`}
+  if(rate&&i.id&&o.status=='Delivered'){const m=myRate(o.id,i.id);r=m?`<span class=star>${'★'.repeat(m.stars)}${'☆'.repeat(5-m.stars)}</span>`:`<button class="btn s o" onclick="rateUI('${o.id}','${i.id}')">⭐ Rate</button>`}
   return`<div class=it>${i.img?`<img src="${esc(i.img)}">`:''}<div style="flex:1">${esc(i.n)}${i.v?` · ${esc(i.v)}`:''}${i.flash?' ⚡':''}<div class=mu>${php(i.p)} × ${i.q}</div></div>${r}</div>`}).join('');
-const det=o=>{const rd=S.couriers.find(c=>c.email==o.courier_email);return`<div class=dt><div><b>Name:</b> ${esc(o.customer_name)}</div><div><b>Address:</b> ${esc(o.address)}</div><div><b>Number:</b> ${esc(o.phone)||'—'}</div><div><b>Courier:</b> ${esc(o.courier_name)||'—'}${rd?` · Rider: ${esc(rd.name)}`:''}</div><div><b>Coupon:</b> ${Number(o.coupon_amount)>0?php(o.coupon_amount)+' off':'None'}</div><div><b>Payment:</b> ${esc(o.pay_method||'COD')}${o.pay_months?` (${o.pay_months} month${o.pay_months>1?'s':''})`:''}${o.card_auth_mode?` · Auth: ${esc(o.card_auth_mode)}`:''}</div></div>`};
-const tot=o=>`<div class=tt>Subtotal ${php(o.subtotal||o.total)}${Number(o.coupon_amount)>0?` · Coupon −${php(o.coupon_amount)}`:''}${Number(o.card_discount)>0?` · Card ${CARD_OFF}% −${php(o.card_discount)}`:''}${o.kind=='card'?'':` · Shipping ${Number(o.shipping_fee)>0?'+'+php(o.shipping_fee):'FREE'}`}<br><b class=pr>Total ${php(o.total)}</b>${Number(o.paid_coins)>0?`<br>Paid with ${Number(o.paid_coins).toLocaleString()} XDRG Coins`:''}</div>`;
+const det=o=>{const rd=S.couriers.find(c=>c.email==o.courier_email);return`<div class=dt><div><b>Name:</b> ${esc(o.customer_name)}</div><div><b>Address:</b> ${esc(o.address)}</div><div><b>Number:</b> ${esc(o.phone)||'—'}</div><div><b>Courier:</b> ${esc(o.courier_name)||'—'}${rd?` · Rider: ${esc(rd.name)}`:''}</div><div><b>Coupon:</b> ${Number(o.coupon_amount)>0?php(o.coupon_amount)+' off':'None'}</div><div><b>Payment:</b> ${esc(o.pay_method||'COD')}${o.pay_months?` (${o.pay_months} month${o.pay_months>1?'s':''})`:''}</div></div>`};
+const tot=o=>`<div class=tt>Subtotal ${php(o.subtotal||o.total)}${Number(o.coupon_amount)>0?` · Coupon −${php(o.coupon_amount)}`:''}${Number(o.card_discount)>0?` · Card ${CARD_OFF}% −${php(o.card_discount)}`:''}${o.kind=='card'?'':` · Shipping ${Number(o.shipping_fee)>0?'+'+php(o.shipping_fee):'FREE'}`}<br><b class=pr>Total ${php(o.total)}</b>${Number(o.paid_bank)>0?`<br>Paid with XDRG Bank (${peso(o.paid_bank)})`:''}</div>`;
 const msgBtn=o=>{
-  if(role=='customer'){const ow=S.people.find(p=>p.role=='owner');return ow?`<button class="btn o" style="margin-top:8px" onclick="go('chat','${safeId(ow.id)}')">💬 Message shop</button>`:''}
-  return`<button class="btn o" style="margin-top:8px" onclick="go('chat','${safeId(o.customer_id)}')">💬 Message customer</button>`};
-const wbBtn=o=>`<button class="btn o" style="margin-top:8px" onclick="wbOpen('${safeId(o.id)}')">🖨 Print Waybill</button>`;
-const trackBtn=o=>MOVING.includes(o.status)&&o.courier_email?`<button class="btn o" style="margin-top:8px" onclick="go('track','${safeId(o.id)}')">🗺 Track Rider</button>`:'';
+  if(role=='customer'){const ow=S.people.find(p=>p.role=='owner');return ow?`<button class="btn o" style="margin-top:8px" onclick="go('chat','${ow.id}')">💬 Message shop</button>`:''}
+  return`<button class="btn o" style="margin-top:8px" onclick="go('chat','${o.customer_id}')">💬 Message customer</button>`};
+const wbBtn=o=>`<button class="btn o" style="margin-top:8px" onclick="wbOpen('${o.id}')">🖨 Print Waybill</button>`;
+const trackBtn=o=>MOVING.includes(o.status)&&o.courier_email?`<button class="btn o" style="margin-top:8px" onclick="go('track','${o.id}')">🗺 Track Rider</button>`:'';
 const scanBtn=()=>`<div class=box><button class=btn onclick="scanUI()">📷 Scan Waybill (update status)</button></div>`;
-
-/* ---------- Card Security Check (PIN vs QR Photo + Rider/Owner/Admin Photo Capture) ---------- */
-function cardVerifyBtn(o){
-  if(o.status=='Cancelled')return'';
-  const mode=o.card_auth_mode||(o.pay_method=='XDRG Bank'?'qr':'pin');
-  const isBank=o.pay_method=='XDRG Bank';
-  if(o.card_verified&&(!isBank||o.bank_deducted)){
-    return`<div class=dt style="border-color:#26aa99;color:#156f63"><b>✅ Card Security Check Passed (${mode=='pin'?'Via PIN':'Via QR Code'})</b>${o.card_qr_photo_url?`<br><img class=pf src="${esc(o.card_qr_photo_url)}" onclick="viewImg(this.src)">`:''}${isBank?`<br>Deducted ${php(o.total)} from XDRG Bank`:''}</div>`;
-  }
-  if(role=='customer'){
-    if(mode=='pin'){
-      return`<div class=dt><b>🔐 Card Security Check · Via PIN</b><div class=mu>PIN selected — no QR code needed. Enter your PIN to verify.</div><button class="btn s" style="margin-top:8px" onclick="cardPinUI('${safeId(o.id)}')">🔑 Enter PIN</button></div>`;
-    }
-    return`<div class=dt><b>🔐 Card Security Check · Via QR Code</b><div class=mu>Upload a photo of your XDRG Card QR code now, or let the rider take a photo upon arrival.</div><div class=row style="margin-top:8px"><button class="btn s" onclick="cardQrPhotoUI('${safeId(o.id)}')">📷 Upload Card QR Photo</button><button class="btn s o" onclick="cardPinUI('${safeId(o.id)}')">🔑 Use PIN Instead</button></div></div>`;
-  }
-  if(role=='courier'||isStaff()){
-    if(mode=='pin'){
-      return`<div class=dt><b>🔐 Card Security Check · Via PIN</b><div class=mu>Customer chose PIN (no QR code needed).${o.card_verified?' Verified by customer.':' Waiting for PIN verification.'}</div>${!o.card_verified?`<button class="btn s" style="margin-top:6px" onclick="staffConfirmCard('${safeId(o.id)}','PIN')">Confirm PIN & Deduct Bank</button>`:''}</div>`;
-    }
-    return`<div class=dt><b>📷 Card Security Check · Via QR Code</b><div class=mu>If the customer hasn't uploaded a QR photo yet, take a photo of the customer's card QR code now.</div><div class=row style="margin-top:8px"><button class="btn s" onclick="staffTakeCardPhotoUI('${safeId(o.id)}')">📸 Take Photo of Card's QR</button>${!o.card_verified?`<button class="btn s o" onclick="staffConfirmCard('${safeId(o.id)}','QR Verified')">Verify & Deduct Bank</button>`:''}</div></div>`;
-  }
-  return'';
-}
-function cardPinUI(orderId){
-  const o=S.orders.find(x=>x.id==orderId);if(!o)return;
-  mod(`<h3>🔑 Card Security Check · Via PIN</h3><div class=mu>Order ${oid(o)} · PIN selected (no QR code required)</div>
-<input id=cpin type=password maxlength=12 placeholder="Enter your unique PIN" style="margin-top:10px">
-<button class=btn onclick="verifyCardPin('${safeId(orderId)}')">Verify PIN</button>
-<button class="btn g" onclick="mod()">Cancel</button>`);
-}
-async function verifyCardPin(orderId){
-  const entered=($('#cpin')&&$('#cpin').value||'').trim();
-  const realPin=getCardPin();
-  if(!entered)return toast('Enter your PIN');
-  if(entered!==realPin)return toast('Wrong PIN! Keep your PIN private.');
-  await finalizeOrderCardAuth(orderId,'PIN',null);
-}
-function cardQrPhotoUI(orderId){
-  const o=S.orders.find(x=>x.id==orderId);if(!o)return;
-  cverBlob=null;
-  mod(`<h3>📷 Upload Card QR Photo</h3><div class=mu>Order ${oid(o)} · Choose or capture a photo of your XDRG Card QR code</div>
-<input type=file accept="image/*" capture="environment" style="margin-top:10px" onchange="if(this.files[0])shrink(this.files[0],b=>cverBlob=b,900)">
-<button class=btn onclick="verifyCardQrPhoto('${safeId(orderId)}')">Verify Card QR</button>
-<button class="btn g" onclick="mod()">Cancel</button>`);
-}
-async function verifyCardQrPhoto(orderId){
-  if(!cverBlob)return toast('Please choose or take a photo of your card QR code first');
-  toast('Uploading card QR photo...');
-  const url=await up(cverBlob,'card_verifications');
-  if(!url)return;
-  await finalizeOrderCardAuth(orderId,'QR Photo',url);
-}
-function staffTakeCardPhotoUI(orderId){
-  const o=S.orders.find(x=>x.id==orderId);if(!o)return;
-  cverBlob=null;
-  mod(`<h3>📸 Take Photo of Card's QR</h3><div class=mu>Order ${oid(o)} · Capture the customer's XDRG Card QR code upon arrival</div>
-<input type=file accept="image/*" capture="environment" style="margin-top:10px" onchange="if(this.files[0])shrink(this.files[0],b=>cverBlob=b,900)">
-<button class=btn onclick="saveStaffCardPhoto('${safeId(orderId)}')">Save Photo & Verify</button>
-<button class="btn g" onclick="mod()">Cancel</button>`);
-}
-async function saveStaffCardPhoto(orderId){
-  if(!cverBlob)return toast('Take or choose a photo of the card QR code first');
-  toast('Uploading card photo...');
-  const url=await up(cverBlob,'card_verifications');
-  if(!url)return;
-  await finalizeOrderCardAuth(orderId,'Rider/Staff Card QR Photo',url);
-}
-async function staffConfirmCard(orderId,modeLabel){
-  await finalizeOrderCardAuth(orderId,modeLabel,null);
-}
-async function finalizeOrderCardAuth(orderId,modeLabel,photoUrl){
-  const o=S.orders.find(x=>x.id==orderId);if(!o)return;
-  o.card_verified=true;
-  if(photoUrl)o.card_qr_photo_url=photoUrl;
-  const patch={card_verified:true};
-  if(photoUrl)patch.card_qr_photo_url=photoUrl;
-  if(o.pay_method=='XDRG Bank'&&!o.bank_deducted){
-    o.bank_deducted=true;
-    if(o.customer_id==me.id)await deductXdrgBank(o.total,'XDRG Bank order '+oid(o));
-  }
-  saveLocalOrder(o);
-  try{await sb.from('orders').update(patch).eq('id',orderId)}catch(e){}
-  await notifyStaff(`Card Verified (${modeLabel})`,`${prof.name||role} verified XDRG Card (${modeLabel}) for Order ${oid(o)}.`,'bank');
-  mod();
-  toast('Card Security Check completed ('+modeLabel+') ✔');
-  render();
-}
-function saveLocalOrder(o){
-  if(!o||!o.id||!me)return;
-  const list=ld('xdrg_local_orders_'+me.id,[]);
-  const idx=list.findIndex(x=>x.id==o.id);
-  if(idx>=0)list[idx]={...list[idx],...o};else list.unshift(o);
-  svKey('xdrg_local_orders_'+me.id,list);
-}
+const isBank=o=>o.pay_method=='XDRG Bank';
 
 /* ---------- Live rider tracking ---------- */
 const riderIcon=stale=>L.divIcon({html:`<div style="font-size:30px;line-height:30px;${stale?'filter:grayscale(1);opacity:.6':''}">🛵</div>`,className:'mk',iconSize:[30,30],iconAnchor:[15,15]});
@@ -579,16 +393,16 @@ function drawLoc(r){
   const info=$('#tinfo');if(!info||view!='track'||!map)return;
   const o=S.orders.find(x=>x.id==tid)||{},rd=S.couriers.find(c=>c.email==o.courier_email);
   if(!r){info.innerHTML='<b>The rider has not shared a location yet.</b><div class=mu>Live location starts automatically when the rider opens the app with Location allowed. This map updates by itself.</div>';return}
-  const ll=[Number(r.lat),Number(r.lng)],ago=Math.max(0,Math.round((Date.now()-new Date(r.updated_at))/1000)),stale=ago>120;
+  const ll=[r.lat,r.lng],ago=Math.max(0,Math.round((Date.now()-new Date(r.updated_at))/1000)),stale=ago>120;
   const t=ago<60?ago+' sec':Math.round(ago/60)+' min';
   if(!mk){mk=L.marker(ll,{icon:riderIcon(stale)}).addTo(map);map.setView(ll,16)}else{mk.setLatLng(ll);mk.setIcon(riderIcon(stale));if(!stale)map.panTo(ll)}
   info.innerHTML=stale?`<b>⚠ Last seen ${t} ago</b><div class=mu>The rider's app may be closed, offline, or the phone is off. This is the last known location.</div>`:`<b>🛵 ${rd?esc(rd.name):'Your rider'} is on the way</b><div class=mu>Updated ${t} ago</div>`;
-  info.innerHTML+=`<a class=pr style="display:inline-block;margin-top:6px" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${encodeURIComponent(r.lat)},${encodeURIComponent(r.lng)}">Open in Google Maps ›</a>`;
+  info.innerHTML+=`<a class=pr style="display:inline-block;margin-top:6px" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${r.lat},${r.lng}">Open in Google Maps ›</a>`;
 }
 async function wakeOn(){try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
 function wakeOff(){try{wl&&wl.release()}catch(e){}wl=null}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&shareId&&!wl)wakeOn()});
-const shareBtn=o=>MOVING.includes(o.status)?(shareId==o.id?`<button class="btn g" onclick="shareStop()">⏹ Stop sharing location</button>`:`<button class="btn o" onclick="shareStart('${safeId(o.id)}')">📍 Share live location</button>`):'';
+const shareBtn=o=>MOVING.includes(o.status)?(shareId==o.id?`<button class="btn g" onclick="shareStop()">⏹ Stop sharing location</button>`:`<button class="btn o" onclick="shareStart('${o.id}')">📍 Share live location</button>`):'';
 function autoShare(){
   if(role!='courier'||shareId||shareDenied)return;
   const em=(me.email||'').toLowerCase(),o=S.orders.find(x=>MOVING.includes(x.status)&&(x.courier_email||'').toLowerCase()==em&&x.id!=shareOffFor);
@@ -596,7 +410,7 @@ function autoShare(){
 }
 async function sendPos(p){
   if(!shareId)return;lastSend=Date.now();
-  const{error}=await safeRpc('update_rider_location',{p_order:shareId,p_lat:p.lat,p_lng:p.lng,p_acc:p.acc});
+  const{error}=await sb.rpc('update_rider_location',{p_order:shareId,p_lat:p.lat,p_lng:p.lng,p_acc:p.acc});
   if(error&&/only for orders|Not your/.test(error.message))shareStop(true);
 }
 function shareStart(id,auto){
@@ -618,21 +432,29 @@ function shareStop(quiet){
   if(!quiet){toast('Stopped sharing');render()}
 }
 
-/* ---------- Scan waybill to update status ---------- */
-function scanUI(){
-  mod(`<div class=row><b>📷 Scan Waybill</b><button class="btn s g" onclick="scanClose()">Close</button></div><p class=mu style="margin:6px 0">Point the camera at the QR code or barcode on the waybill.</p><div id=sc style="width:100%;min-height:260px;background:#000;border-radius:8px;overflow:hidden"></div>`);
+/* ---------- Scanner (waybill / card QR) ---------- */
+function scanUI(mode){
+  scanMode=mode||'waybill';const card=scanMode=='card';
+  mod(`<div class=row><b>📷 ${card?'Scan Card QR':'Scan Waybill'}</b><button class="btn s g" onclick="scanClose()">Close</button></div><p class=mu style="margin:6px 0">${card?"Point the camera at the QR code on the customer's XDRG Card.":'Point the camera at the QR code or barcode on the waybill.'}</p><div id=sc style="width:100%;min-height:260px;background:#000;border-radius:8px;overflow:hidden"></div>`);
   if(!window.Html5Qrcode)return toast('The scanner could not load. Check your internet connection.');
   scanner=new Html5Qrcode('sc');
-  scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230},formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.CODE_128]},txt=>onScan(txt),()=>{})
+  const fm=card?[Html5QrcodeSupportedFormats.QR_CODE]:[Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.CODE_128];
+  scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230},formatsToSupport:fm},txt=>onScan(txt),()=>{})
     .catch(e=>toast('Camera error: '+(e&&e.message?e.message:e)));
 }
 async function scanStop(){const s=scanner;scanner=null;if(s){try{await s.stop();s.clear()}catch(e){}}}
 async function scanClose(){await scanStop();mod()}
 async function onScan(txt){
   if(!scanner)return;
-  const t=String(txt).trim();let o=null;
+  const t=String(txt).trim();
+  if(scanMode=='card'){
+    await scanStop();mod();
+    if(!/^XDRGCARD:/i.test(t))return toast('That is not an XDRG Card QR');
+    vc.secret=t;toast('Card QR scanned ✔');render();return;
+  }
+  let o=null;
   if(/^XDRG:/i.test(t)){const id=t.slice(5).toLowerCase();o=S.orders.find(x=>x.id==id)}
-  else{const m=t.match(/^XDRG([0-9A-F]{6})$/i);if(m)o=S.orders.find(x=>String(x.id||'').slice(0,6).toUpperCase()==m[1].toUpperCase())}
+  else{const m=t.match(/^XDRG([0-9A-F]{6})$/i);if(m)o=S.orders.find(x=>x.id.slice(0,6).toUpperCase()==m[1].toUpperCase())}
   await scanStop();mod();
   if(!o)return toast('Order not found, or it is not assigned to you');
   scanResult(o.id);
@@ -640,8 +462,9 @@ async function onScan(txt){
 function scanResult(id){
   const o=S.orders.find(x=>x.id==id);if(!o)return;
   const NX={'Waiting for Courier':['Courier accepted','Accept Delivery'],'Courier accepted':['Shipping','Start Shipping'],'Shipping':['Ongoing','Out for Delivery (Ongoing)'],'Ongoing':['Delivered','Mark as Delivered']};
-  const n=NX[o.status]||(isStaff()&&o.status=='Preparing'?['Waiting for Courier','Release to Couriers']:null);
-  mod(`<h3>Order ${oid(o)}</h3><div class=mu>Status: ${esc(o.status)}</div>${its(o)}${det(o)}${tot(o)}${n?`<button class=btn onclick="scanApply('${safeId(o.id)}','${n[0]}')">${n[1]}</button>`:'<p class=mu>No further step for this status.</p>'}<button class="btn o" onclick="scanUI()">📷 Scan another</button><button class="btn g" onclick="mod()">Close</button>`);
+  const hold=isBank(o)&&o.status=='Ongoing'&&!isStaff();
+  const n=hold?null:(NX[o.status]||(isStaff()&&o.status=='Preparing'?['Waiting for Courier','Release to Couriers']:null));
+  mod(`<h3>Order ${oid(o)}</h3><div class=mu>Status: ${esc(o.status)}</div>${its(o)}${det(o)}${tot(o)}${hold?'<p class=mu>🏦 Paid with XDRG Bank. Use Profile → Verification Card to deliver this order.</p>':''}${n?`<button class=btn onclick="scanApply('${o.id}','${n[0]}')">${n[1]}</button>`:(hold?'':'<p class=mu>No further step for this status.</p>')}<button class="btn o" onclick="scanUI()">📷 Scan another</button><button class="btn g" onclick="mod()">Close</button>`);
 }
 async function scanApply(id,st){mod();await upd(id,{status:st})}
 
@@ -657,13 +480,13 @@ function barSvg(v){
     return s.outerHTML;
   }catch(e){return'<div style="height:62px;border:1px dashed #8fa0c8;text-align:center;line-height:62px;color:#4d5d85;font-size:11px">[barcode]</div>'}
 }
-function qrSvg(v){
-  try{const c=qrcode(0,'M');c.addData(v);c.make();return c.createSvgTag({scalable:true,margin:0}).replace('<svg ','<svg width="70" height="70" ')}
+function qrSvg(v,size=70){
+  try{const c=qrcode(0,'M');c.addData(v);c.make();return c.createSvgTag({scalable:true,margin:0}).replace('<svg ',`<svg width="${size}" height="${size}" `)}
   catch(e){return'<div style="font-weight:700;color:#4d5d85">QR</div>'}
 }
 function wbHTML(o){
-  const sh=S.shop||{},rd=S.couriers.find(c=>c.email==o.courier_email),code=String(o.id||'').slice(0,6).toUpperCase();
-  const pm=o.pay_method||'COD',cod=pm=='COD',card=pm=='XDRG Card'||pm=='XDRG Bank';
+  const sh=S.shop||{},rd=S.couriers.find(c=>c.email==o.courier_email),code=o.id.slice(0,6).toUpperCase();
+  const pm=o.pay_method||'COD',cod=pm=='COD',bank=pm=='XDRG Bank',paid=bank||pm=='XDRG Card';
   const items=o.items||[],show=items.slice(0,3),more=items.length-show.length;
   const hf="color:#fff;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:28px;line-height:1;letter-spacing:1px";
   const hs="color:#8db8ff;font-weight:700;font-size:14px;letter-spacing:4px;margin-top:6px";
@@ -671,23 +494,23 @@ function wbHTML(o){
   const mut="color:#4d5d85";
   const line=(a,b)=>`<div style="display:flex;justify-content:space-between;${mut}"><span>${a}</span><span>${b}</span></div>`;
   const cell=(t,v)=>`<div style="flex:1;background:#f1f5ff;border-radius:8px;padding:8px 12px"><div style="font-size:10px;font-weight:700;letter-spacing:2px;${mut}">${t}</div><div style="font-weight:700;margin-top:2px">${v}</div></div>`;
-  const logo=(u,l,sz,fit)=>u?`<img src="${esc(u)}" alt="${esc(l)}" style="width:${sz}px;height:${sz}px;border-radius:12px;object-fit:${fit}">`:`<div style="width:${sz}px;height:${sz}px;border-radius:12px;border:2px dashed #3a5aa8;display:flex;align-items:center;justify-content:center;color:#8db8ff;font-size:11px;text-align:center">${esc(l)}</div>`;
+  const logo=(u,l,sz,fit)=>u?`<img src="${esc(u)}" alt="${l}" style="width:${sz}px;height:${sz}px;border-radius:12px;object-fit:${fit}">`:`<div style="width:${sz}px;height:${sz}px;border-radius:12px;border:2px dashed #3a5aa8;display:flex;align-items:center;justify-content:center;color:#8db8ff;font-size:11px;text-align:center">${l}</div>`;
   return`<div style="width:600px;height:900px;box-sizing:border-box;background:#fff;color:#0b1b3f;font-family:'Inter',sans-serif;font-size:13px;display:flex;flex-direction:column;border:3px solid #061a4a;overflow:hidden">
 <div style="background:#061a4a;padding:12px 16px;display:flex;align-items:center;gap:14px">
 <div style="flex:1;display:flex;align-items:center;gap:12px">${logo(sh.courier_logo,'Courier logo',108,'cover')}<div><div style="${hf}">XDRG</div><div style="${hs}">COURIER</div></div></div>
 <div style="width:2px;align-self:stretch;background:#1f6bff"></div>
 <div style="flex:1;display:flex;align-items:center;justify-content:flex-end;gap:12px"><div style="text-align:right"><div style="${hf}">XDRG</div><div style="${hs}">SHOP</div></div>${logo(sh.shop_logo,'Shop logo',88,'contain')}</div>
 </div>
-<div style="background:#1f6bff;color:#fff;display:flex;justify-content:space-between;padding:8px 18px;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:16px;letter-spacing:2px"><span>WAYBILL</span><span>${card?'PAID · '+esc(pm.toUpperCase()):cod?'CASH ON DELIVERY':'XDRGPAYLATER'}</span></div>
+<div style="background:#1f6bff;color:#fff;display:flex;justify-content:space-between;padding:8px 18px;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:16px;letter-spacing:2px"><span>WAYBILL</span><span>${bank?'PAID · XDRG BANK':paid?'PAID · XDRG CARD':cod?'CASH ON DELIVERY':'XDRGPAYLATER'}</span></div>
 <div style="padding:12px 18px 4px;display:flex;align-items:center;gap:16px">
-<div style="flex:1">${barSvg('XDRG'+code)}<div style="font-family:'Chakra Petch',sans-serif;font-weight:600;font-size:13px;letter-spacing:6px;text-align:center;margin-top:4px">XDRG ${esc(code)}</div></div>
-<div style="text-align:right;border-left:2px solid #cfd8ee;padding-left:16px"><div style="font-size:11px;font-weight:700;color:#4d5d85;letter-spacing:2px">ORDER ID</div><div style="font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:32px;line-height:1.1">#${esc(code)}</div><div style="font-size:12px;${mut}">${fdate(o.created_at)}</div></div>
+<div style="flex:1">${barSvg('XDRG'+code)}<div style="font-family:'Chakra Petch',sans-serif;font-weight:600;font-size:13px;letter-spacing:6px;text-align:center;margin-top:4px">XDRG ${code}</div></div>
+<div style="text-align:right;border-left:2px solid #cfd8ee;padding-left:16px"><div style="font-size:11px;font-weight:700;color:#4d5d85;letter-spacing:2px">ORDER ID</div><div style="font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:32px;line-height:1.1">#${code}</div><div style="font-size:12px;${mut}">${fdate(o.created_at)}</div></div>
 </div>
 <div style="padding:8px 18px 0;display:flex;gap:10px">
 <div style="flex:1;border:1.5px solid #cfd8ee;border-radius:8px;padding:10px 12px"><div style="${lab}">FROM · SHOP OWNER</div><div style="font-size:17px;font-weight:700;margin-top:4px">XDRG Shop</div><div style="${mut};margin-top:2px">Owner: XDRG Shop</div><div style="${mut}">${esc(sh.shop_phone)||'—'}</div><div style="${mut}">${esc(sh.shop_address)||'—'}</div></div>
 <div style="flex:1;border:2px solid #061a4a;border-radius:8px;padding:10px 12px"><div style="${lab}">TO · CUSTOMER</div><div style="font-size:17px;font-weight:700;margin-top:4px">${esc(o.customer_name)}</div><div style="margin-top:2px">${esc(o.phone)||'—'}</div><div>${esc(o.address)}</div></div>
 </div>
-<div style="padding:10px 18px 0;display:flex;gap:10px">${cell('COURIER',esc(o.courier_name)||'—')}${cell('RIDER',esc(rd?rd.name:'Not assigned yet'))}${cell('PAYMENT',card?'PAID':cod?'COD':'PAYLATER')}</div>
+<div style="padding:10px 18px 0;display:flex;gap:10px">${cell('COURIER',esc(o.courier_name)||'—')}${cell('RIDER',esc(rd?rd.name:'Not assigned yet'))}${cell('PAYMENT',paid?'PAID':cod?'COD':'PAYLATER')}</div>
 <div style="margin:10px 18px 0;border:1.5px solid #cfd8ee;border-radius:8px;padding:10px 12px">
 <div style="${lab}">PACKAGE</div>
 ${show.map(i=>`<div style="display:flex;justify-content:space-between;gap:10px;margin-top:5px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.n)}${i.v?' ('+esc(i.v)+')':''} × ${i.q}</span><span style="font-weight:600;white-space:nowrap">${wbm(i.p*i.q)}</span></div>`).join('')}
@@ -698,7 +521,7 @@ ${more>0?`<div style="${mut};margin-top:5px">+ ${more} more item${more>1?'s':''}
 <div style="margin:auto 18px 0;padding-bottom:12px">
 <div style="display:flex;gap:10px"><div style="flex:1;border:1.5px dashed #8fa0c8;border-radius:8px;padding:8px 12px;height:78px;box-sizing:border-box"><div style="font-size:10px;font-weight:700;letter-spacing:2px;${mut}">RECEIVER SIGNATURE / DATE</div></div>
 <div style="width:78px;height:78px;border:1.5px solid #cfd8ee;border-radius:8px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">${qrSvg('XDRG:'+o.id)}</div></div>
-<div style="text-align:center;font-size:11px;${mut};margin-top:8px">Thank you for choosing XDRG! · Handle with care · Keep this waybill until delivery</div>
+<div style="text-align:center;font-size:11px;${mut};margin-top:8px">${bank?'Customer: show your XDRG Card (PIN or QR) to the rider · ':''}Thank you for choosing XDRG! · Handle with care</div>
 </div></div>`;
 }
 function wbOpen(id){
@@ -706,7 +529,7 @@ function wbOpen(id){
   mod(`<div class=row><b>🖨 Waybill ${oid(o)}</b><button class="btn s g" onclick="mod()">Close</button></div>
 <div class=mu style="margin:6px 0">Preview (4×6 in). Choose your printer, or "Save as PDF".</div>
 <div style="background:#e9edf7;border-radius:8px;padding:8px;overflow:hidden"><div style="width:312px;max-width:100%;height:468px;margin:auto"><div style="transform:scale(.52);transform-origin:0 0;width:600px;height:900px">${wbHTML(o)}</div></div></div>
-<button class=btn onclick="wbPrint('${safeId(id)}')">🖨 Print / Save PDF</button>`);
+<button class=btn onclick="wbPrint('${id}')">🖨 Print / Save PDF</button>`);
 }
 function wbPrint(id){
   const o=S.orders.find(x=>x.id==id);if(!o)return;
@@ -716,7 +539,7 @@ function wbPrint(id){
 window.addEventListener('afterprint',()=>{$('#wbp').innerHTML=''});
 
 /* ---------- Shop settings (owner / admin) ---------- */
-const imgBox=(u,id,col,t,dark)=>`<div style="flex:1;text-align:center;min-width:120px"><div class=mu>${esc(t)}</div><div style="background:${dark?'#061a4a':'#eef1f8'};border-radius:8px;padding:6px;height:92px;display:flex;align-items:center;justify-content:center;margin-top:4px">${u?`<img src="${esc(u)}" style="max-width:100%;max-height:80px">`:'<span class=mu>No image yet</span>'}</div><button class="btn s o" style="margin-top:6px" onclick="$('#${safeId(id)}').click()">Upload</button><input id=${safeId(id)} type=file accept="image/png,image/jpeg,image/webp" hidden onchange="wbLogo(this,'${safeId(col)}')"></div>`;
+const imgBox=(u,id,col,t,dark)=>`<div style="flex:1;text-align:center;min-width:120px"><div class=mu>${t}</div><div style="background:${dark?'#061a4a':'#eef1f8'};border-radius:8px;padding:6px;height:92px;display:flex;align-items:center;justify-content:center;margin-top:4px">${u?`<img src="${esc(u)}" style="max-width:100%;max-height:80px">`:'<span class=mu>No image yet</span>'}</div><button class="btn s o" style="margin-top:6px" onclick="$('#${id}').click()">Upload</button><input id=${id} type=file accept="image/png,image/jpeg,image/webp" hidden onchange="wbLogo(this,'${col}')"></div>`;
 function wbSettings(){
   const s=S.shop||{};
   return`<div class=box><b>⚙️ Shop Settings</b><p class=mu style="margin:4px 0 8px">Printed on every waybill. Use a PNG for a clean logo.</p>
@@ -725,11 +548,14 @@ function wbSettings(){
 <label class=mu>Shop address</label><textarea id=wsa rows=2 placeholder="Street, Barangay, City, Province">${esc(s.shop_address)}</textarea>
 <label class=mu>Auto-cancel orders that no rider accepts after (minutes, 0 = off)</label><input id=wac type=number min=0 max=10080 value="${Number(s.auto_cancel_minutes||0)}" placeholder="60">
 <label class=mu>Default shipping fee (all places not listed below)</label><input id=wdf type=number min=0 value="${Number(s.default_shipping??179)}">
+<b style="display:block;margin-top:8px">💵 Where customers send money (Add Money)</b>
+<label class=mu>GCash name</label><input id=wgn value="${esc(s.gcash_name)}"><label class=mu>GCash number</label><input id=wgp type=tel value="${esc(s.gcash_number)}" placeholder="09XXXXXXXXX">
+<label class=mu>Maya name</label><input id=wmn value="${esc(s.maya_name)}"><label class=mu>Maya number</label><input id=wmp type=tel value="${esc(s.maya_number)}" placeholder="09XXXXXXXXX">
 <button class=btn onclick="wbSave()">Save settings</button></div>
 <div class=box><b>🚚 Shipping Fees</b><p class=mu style="margin:4px 0 6px">Fee by barangay. Use / for two spellings (Poblacion/Bayan). Places not listed use the default fee.</p>
-${S.ship.map(f=>`<div class=row style="padding:7px 0;border-bottom:1px solid var(--bd)"><div><b>${esc(f.place)}</b><div class=mu>${esc(f.municipality)}</div></div><span><b class=pr>${php(f.fee)}</b> <button class="btn s o" onclick="feeUI('${safeId(f.id)}')">Edit</button></span></div>`).join('')||'<p class=mu>No places yet.</p>'}
+${S.ship.map(f=>`<div class=row style="padding:7px 0;border-bottom:1px solid var(--bd)"><div><b>${esc(f.place)}</b><div class=mu>${esc(f.municipality)}</div></div><span><b class=pr>${php(f.fee)}</b> <button class="btn s o" onclick="feeUI('${f.id}')">Edit</button></span></div>`).join('')||'<p class=mu>No places yet.</p>'}
 <button class="btn o" style="margin-top:8px" onclick="feeUI()">+ Add place</button></div>
-<div class=box><b>💠 XDRG Card images</b><p class=mu style="margin:4px 0 8px">Shown to customers in Me → XDRG Card.</p>
+<div class=box><b>💠 XDRG Card images</b><p class=mu style="margin:4px 0 8px">Shown to customers in Me → XDRG Card / XDRG Bank.</p>
 <div class=row style="align-items:flex-start;gap:12px">${imgBox(s.card_front,'wl3','card_front','Front (Image 1)',0)}${imgBox(s.card_back,'wl4','card_back','Back (Image 2)',0)}</div></div>`;
 }
 function wbLogo(el,col){
@@ -742,14 +568,14 @@ function wbLogo(el,col){
   },900,'png');
 }
 async function wbSave(){
-  const row={id:1,shop_phone:$('#wsp').value.trim(),shop_address:$('#wsa').value.trim(),auto_cancel_minutes:Math.max(0,parseInt($('#wac').value)||0),default_shipping:Math.max(0,parseFloat($('#wdf').value)||0),updated_at:new Date().toISOString()};
+  const row={id:1,shop_phone:$('#wsp').value.trim(),shop_address:$('#wsa').value.trim(),auto_cancel_minutes:Math.max(0,parseInt($('#wac').value)||0),default_shipping:Math.max(0,parseFloat($('#wdf').value)||0),gcash_name:$('#wgn').value.trim(),gcash_number:$('#wgp').value.trim(),maya_name:$('#wmn').value.trim(),maya_number:$('#wmp').value.trim(),updated_at:new Date().toISOString()};
   const{error}=await sb.from('shop_settings').upsert(row);
   if(error)return toast(error.message);
   S.shop={...S.shop,...row};toast('Settings saved ✔');
 }
 function feeUI(id){
   const f=id?S.ship.find(x=>x.id==id):{municipality:'Anda',place:'',fee:''};
-  mod(`<h3>${id?'Edit':'New'} shipping fee</h3><label class=mu>Municipality</label><input id=fm value="${esc(f.municipality)}"><label class=mu>Barangay (use / for two spellings)</label><input id=fp2 value="${esc(f.place)}" placeholder="Poblacion/Bayan"><label class=mu>Fee (₱)</label><input id=ff type=number min=0 value="${esc(f.fee)}"><button class=btn onclick="feeSave('${safeId(id||'')}')">Save</button>${id?`<button class="btn g" onclick="feeDel('${safeId(id)}')">Delete</button>`:''}<button class="btn o" onclick="mod()">Cancel</button>`);
+  mod(`<h3>${id?'Edit':'New'} shipping fee</h3><label class=mu>Municipality</label><input id=fm value="${esc(f.municipality)}"><label class=mu>Barangay (use / for two spellings)</label><input id=fp2 value="${esc(f.place)}" placeholder="Poblacion/Bayan"><label class=mu>Fee (₱)</label><input id=ff type=number min=0 value="${esc(f.fee)}"><button class=btn onclick="feeSave('${id||''}')">Save</button>${id?`<button class="btn g" onclick="feeDel('${id}')">Delete</button>`:''}<button class="btn o" onclick="mod()">Cancel</button>`);
 }
 async function feeSave(id){
   const row={municipality:$('#fm').value.trim(),place:$('#fp2').value.trim(),fee:parseFloat($('#ff').value)};
@@ -759,26 +585,31 @@ async function feeSave(id){
 }
 async function feeDel(id){if(!confirm('Delete this shipping fee?'))return;const{error}=await sb.from('shipping_fees').delete().eq('id',id);toast(error?error.message:'Deleted');mod();await load(false);render()}
 
-/* ---------- Notifications & Owner/Admin Alerts ---------- */
-async function notifyStaff(title,body,kind='bank'){
-  const staffIds=S.people.filter(p=>p.role=='owner'||p.role=='admin').map(p=>p.id);
-  for(const uid of staffIds){
-    try{await sb.from('notifications').insert({user_id:uid,title,body,kind,read:false})}catch(e){}
-    try{await safeRpc('send_message',{p_to:uid,p_body:`[${title}] ${body}`,p_image:null})}catch(e){}
-  }
-}
+/* ---------- Notifications ---------- */
+const topupBtns=t=>{
+  if(!t)return'';
+  if(t.status!='Pending')return`<div class=mu>${t.status=='Confirmed'?'✅ Confirmed':'❌ Declined'}</div>`;
+  return isStaff()?`<div style="display:flex;gap:6px;margin:6px 0"><button class="btn s" style="margin:0" onclick="event.stopPropagation();tpDecide('${t.id}',true)">✅ Confirm</button><button class="btn s g" style="margin:0" onclick="event.stopPropagation();tpDecide('${t.id}',false)">❌ Declined</button></div>`:'<div class=mu>⏳ Waiting for the shop to confirm</div>';
+};
 function notifsPage(){
   return phdr('Notifications',`<button onclick="readAllNotifs()" style="font-size:13px">Read all</button>`)+`<div id=main>`+
-  (S.notifs.length?S.notifs.map(n=>`<div class=ch onclick="openNotif('${safeId(n.id)}')"><div class=av style="font-size:22px">${NI[n.kind]||'🔔'}</div><div class=t><b>${esc(n.title)}</b><div class=mu style="white-space:normal">${esc(n.body)}</div></div><span class=mu>${fday(n.created_at)}</span>${n.read?'':'<i class=dot></i>'}</div>`).join(''):'<p class=mu style="padding:20px;text-align:center">No notifications yet.</p>')+'</div>';
+  (S.notifs.length?S.notifs.map(n=>{const t=n.kind=='topup'?S.topups.find(x=>x.id==n.ref):null;return`<div class=ch onclick="openNotif('${n.id}')"><div class=av style="font-size:22px">${NI[n.kind]||'🔔'}</div><div class=t><b>${esc(n.title)}</b><div class=mu style="white-space:normal">${esc(n.body)}</div>${t&&isStaff()?`<div style="white-space:normal">${t.proof_url?`<img src="${esc(t.proof_url)}" style="width:90px;border-radius:6px;margin-top:6px" onclick="event.stopPropagation();viewImg(this.src)">`:''}${topupBtns(t)}</div>`:''}</div><span class=mu>${fday(n.created_at)}</span>${n.read?'':'<i class=dot></i>'}</div>`}).join(''):'<p class=mu style="padding:20px;text-align:center">No notifications yet.</p>')+'</div>';
 }
 async function openNotif(id){
   const n=S.notifs.find(x=>x.id==id);if(!n)return;
-  if(!n.read){n.read=true;safeRpc('mark_notifs_read',{p_id:id})}
+  if(!n.read){n.read=true;sb.rpc('mark_notifs_read',{p_id:id})}
+  if(n.kind=='topup'&&role=='customer'){view='card';render();return}
   view=null;
-  if(role=='customer'){tab='me';pur='all'}else tab=n.kind=='return'&&isStaff()?'returns':'orders';
+  if(role=='customer'){tab='me';pur='all'}else tab=n.kind=='return'&&isStaff()?'returns':n.kind=='topup'&&isStaff()?'profile':'orders';
   render();
 }
-async function readAllNotifs(){S.notifs.forEach(n=>n.read=true);render();await safeRpc('mark_notifs_read',{p_id:null})}
+async function readAllNotifs(){S.notifs.forEach(n=>n.read=true);render();await sb.rpc('mark_notifs_read',{p_id:null})}
+async function tpDecide(id,ok){
+  if(!confirm(ok?'Confirm this add money request? The money will be added to the customer\'s XDRG Bank.':'Decline this request?'))return;
+  const{error}=await sb.rpc('decide_topup',{p_id:id,p_ok:ok});
+  if(error)return toast(error.message);
+  toast(ok?'Confirmed ✔ Money added':'Declined');await load(false);if(view=='chat')drawChat();else render();
+}
 
 /* ---------- Profile ---------- */
 function setAvatar(el){
@@ -791,11 +622,41 @@ function setAvatar(el){
   },400);
 }
 const rAvg=e=>{const l=S.rr.filter(r=>(r.rider_email||'').toLowerCase()==(e||'').toLowerCase());return l.length?`<span class=star>★ ${(l.reduce((s,r)=>s+r.stars,0)/l.length).toFixed(1)}</span> <span class=mu>(${l.length})</span>`:'<span class=mu>No ratings yet</span>'};
+/* rider hub: Verification Card */
+function verifyBox(){
+  const l=S.orders.filter(o=>isBank(o)&&MOVING.includes(o.status)),o=l.find(x=>x.id==vc.order);
+  return`<div class=box><b>🪪 Verification Card</b><p class=mu style="margin:4px 0 8px">For parcels paid with XDRG Bank. Ask the customer to show the card, then enter the PIN or scan the card QR.</p>
+${l.length?`<label class=mu>Order ID</label><select onchange="vc.order=this.value;render()"><option value="">Choose an order</option>${l.map(x=>`<option value="${x.id}" ${x.id==vc.order?'selected':''}>${oid(x)} · ${esc(x.customer_name)}</option>`).join('')}</select>
+<label class=mu>Name holder</label><input value="${o?esc(o.customer_name):''}" disabled>
+<label class=mu>PIN</label><input type=tel inputmode=numeric maxlength=8 placeholder="Card PIN" value="${esc(vc.pin)}" oninput="vc.pin=this.value">
+<button class="btn o" onclick="scanUI('card')">📷 Take photo of card's QR${vc.secret?' ✔':''}</button>${vc.secret?'<p class=mu style="margin-top:4px">QR scanned ✔</p>':''}
+<button class=btn onclick="vcSubmit('delivered')">✅ Delivered as Card</button><button class="btn g" onclick="vcSubmit('cancelled')">✖ Cancelled as Card</button>`:'<p class=mu>No orders paid with XDRG Bank right now.</p>'}</div>`;
+}
+async function vcSubmit(outcome){
+  const o=S.orders.find(x=>x.id==vc.order);if(!o)return toast('Choose an order first');
+  const sec=(vc.secret||vc.pin||'').trim();
+  if(outcome=='delivered'&&!sec)return toast('Enter the card PIN or scan the card QR');
+  if(outcome=='cancelled'&&!confirm('Cancel this order? The money will be returned to the customer.'))return;
+  const{data,error}=await sb.rpc('verify_card_order',{p_order:o.id,p_secret:sec,p_outcome:outcome});
+  if(error)return toast(error.message);
+  if(data=='WRONG')return toast('Wrong PIN or QR. Please try again.');
+  if(data=='LOCKED')return toast('Too many wrong attempts. Please contact the shop.');
+  toast(outcome=='delivered'?'Delivered ✔ The payment was sent to the shop':'Order cancelled ✔ The money was returned to the customer');
+  vc={order:'',pin:'',secret:''};reload();
+}
+/* owner / admin: add money requests + owner bank */
+function topupAdmin(){
+  const l=[...S.topups].sort((a,b)=>(a.status=='Pending'?0:1)-(b.status=='Pending'?0:1)||new Date(b.created_at)-new Date(a.created_at)).slice(0,15);
+  return`<div class=box><b>💵 Add money requests</b>${l.length?l.map(t=>`<div class=tr style="align-items:flex-start"><div><b>${esc(t.name)}</b> · ${t.method}<div class=mu>${fdate(t.created_at)} ${ftime(t.created_at)} · ${esc(t.phone)||'no number'}</div>${t.proof_url?`<img src="${esc(t.proof_url)}" style="width:80px;border-radius:6px;margin-top:4px" onclick="viewImg(this.src)">`:''}${topupBtns(t)}</div><b class=pr>${peso(t.amount)}</b></div>`).join(''):'<p class=mu style="margin-top:6px">No requests yet.</p>'}</div>`;
+}
+function ownerBank(){
+  return`<div class=box><b>🏦 XDRG Bank · shop earnings</b><div class=pr style="font-size:22px;margin:4px 0">${peso(bankBal())}</div><p class=mu>Money from orders paid with XDRG Bank is added here when the rider verifies the card.</p>${S.btx.length?S.btx.slice(0,10).map(txRow).join(''):'<p class=mu>No transactions yet.</p>'}</div>`;
+}
 function profileTab(){
   return`<div class=mh>${avh(prof.avatar_url,prof.name||me.email)}<div><b>${esc(prof.name||me.email)}</b><div style="font-size:12px;opacity:.9">${esc(me.email)} · ${RL[RK[role]]}</div></div></div>
-${role=='courier'?`<div class=box><b>My rider rating</b><div style="margin-top:4px">${rAvg(me.email)}</div></div>`:''}
+${role=='courier'?`<div class=box><b>My rider rating</b><div style="margin-top:4px">${rAvg(me.email)}</div></div>${verifyBox()}`:''}
 <div class=box><b>Profile photo</b><p class=mu style="margin:4px 0">Choose an image file from your phone or computer.</p><button class="btn o" onclick="$('#af').click()">Change photo</button><input id=af type=file accept="image/*" hidden onchange="setAvatar(this)"></div>
-${isStaff()?wbSettings():''}
+${isStaff()?topupAdmin()+(role=='owner'?ownerBank():'')+wbSettings():''}
 <div class=box><button class="btn o" onclick="logout()">Logout</button></div>`;
 }
 
@@ -805,24 +666,23 @@ async function markRead(from){
   if(!from||!S.msgs.some(m=>m.receiver_id==me.id&&m.sender_id==from&&!m.read_at))return;
   const now=new Date().toISOString();
   S.msgs.forEach(m=>{if(m.receiver_id==me.id&&m.sender_id==from&&!m.read_at)m.read_at=now});
-  paintBadges();await safeRpc('mark_chat_read',{p_from:from});
+  paintBadges();await sb.rpc('mark_chat_read',{p_from:from});
 }
 function chatsPage(){
   const map2={};S.msgs.forEach(m=>{const o=m.sender_id==me.id?m.receiver_id:m.sender_id;(map2[o]=map2[o]||[]).push(m)});
   let rows=Object.entries(map2).map(([id,l])=>({id,l:l[l.length-1],t:new Date(l[l.length-1].created_at),un:l.filter(m=>m.receiver_id==me.id&&!m.read_at).length})).sort((a,b)=>b.t-a.t);
   if(chatF=='act')rows=rows.filter(r=>Date.now()-r.t<864e5);
   return phdr('Chats',`<button onclick="go('people')" style="font-size:26px">＋</button>`)+`<div id=main><div class=chips><button class="${chatF=='all'?'on':''}" onclick="chatF='all';render()">All</button><button class="${chatF=='act'?'on':''}" onclick="chatF='act';render()">Active</button></div>`+
-  (rows.length?rows.map(r=>{const p=person(r.id),mine=r.l.sender_id==me.id;return`<div class=ch onclick="go('chat','${safeId(r.id)}')">${avh(p.avatar_url,p.name)}<div class=t><b>${esc(p.name)} <em class="rl ${esc(p.role)}">${RL[p.role]||''}</em></b><div class=mu style="${r.un?'color:#222;font-weight:700':''}">${mine?'You: ':''}${r.l.image_url&&!r.l.body?'📷 Photo':esc((r.l.body||'').replace(/\s+/g,' '))}</div></div><span class=mu>${fday(r.t)}</span>${r.un?`<i class=bd style="position:static;background:var(--ac);color:#fff">${r.un}</i>`:''}</div>`}).join(''):'<p class=mu style="padding:20px;text-align:center">No chats yet. Tap ＋ to start a new chat.</p>')+'</div>';
+  (rows.length?rows.map(r=>{const p=person(r.id),mine=r.l.sender_id==me.id;return`<div class=ch onclick="go('chat','${r.id}')">${avh(p.avatar_url,p.name)}<div class=t><b>${esc(p.name)} <em class="rl ${p.role}">${RL[p.role]||''}</em></b><div class=mu style="${r.un?'color:#222;font-weight:700':''}">${mine?'You: ':''}${r.l.image_url&&!r.l.body?'📷 Photo':esc((r.l.body||'').replace(/\s+/g,' '))}</div></div><span class=mu>${fday(r.t)}</span>${r.un?`<i class=bd style="position:static;background:var(--ac);color:#fff">${r.un}</i>`:''}</div>`}).join(''):'<p class=mu style="padding:20px;text-align:center">No chats yet. Tap ＋ to start a new chat.</p>')+'</div>';
 }
 function peoplePage(){return phdr('New Chat')+`<div id=main><div class=box style="margin:0"><input id=pqi placeholder="Search name" value="${esc(pq)}" oninput="pq=this.value;$('#pplist').innerHTML=ppl()"></div><div id=pplist>${ppl()}</div></div>`}
 function ppl(){
   const l=S.people.filter(p=>(p.name||'').toLowerCase().includes(pq.toLowerCase())).sort((a,b)=>RORD[a.role]-RORD[b.role]||(a.name||'').localeCompare(b.name||''));
-  return l.length?l.map(p=>`<div class=ch onclick="go('chat','${safeId(p.id)}')">${avh(p.avatar_url,p.name)}<div class=t><b>${esc(p.name)} <em class="rl ${esc(p.role)}">${RL[p.role]||''}</em></b></div></div>`).join(''):'<p class=mu style="padding:20px;text-align:center">No users found.</p>';
+  return l.length?l.map(p=>`<div class=ch onclick="go('chat','${p.id}')">${avh(p.avatar_url,p.name)}<div class=t><b>${esc(p.name)} <em class="rl ${p.role}">${RL[p.role]}</em></b></div></div>`).join(''):'<p class=mu style="padding:20px;text-align:center">No users found.</p>';
 }
 function chatPage(){
   const p=person(chatWith);
-  const custCardInfo=isStaff()&&p.role=='customer'?`<div style="background:#eef4ff;border-bottom:1px solid var(--bd);padding:6px 12px;font-size:12px"><b>Owner/Admin Card Info:</b> PIN <b>${esc(genPin(p.id+'_'+(p.card_no||'card')))}</b> · Card ID <b>${esc(p.card_no||'Not issued')}</b></div>`:'';
-  return phdr(`${esc(p.name)} <em class="rl ${esc(p.role)}">${RL[p.role]||''}</em>`)+custCardInfo+`<div id=pn class=pn onclick="jumpPin()"></div><div id=cl class=cl2></div><div class=cb><button class=ib onclick="$('#cf').click()">📷</button>${role=='owner'&&p.role!='owner'?`<button class=ib onclick="couponUI()">＋</button>`:''}<input id=cf type=file accept="image/*" style="display:none" onchange="sendImg(this)"><textarea id=cm rows=1 placeholder="Type a message here" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,130)+'px'"></textarea><button class="btn s" style="margin:0;height:40px" onclick="sendMsg()">Send</button></div>`;
+  return phdr(`${esc(p.name)} <em class="rl ${p.role}">${RL[p.role]||''}</em>`)+`<div id=pn class=pn onclick="jumpPin()"></div><div id=cl class=cl2></div><div class=cb><button class=ib onclick="$('#cf').click()">📷</button>${role=='owner'&&p.role!='owner'?`<button class=ib onclick="couponUI()">＋</button>`:''}<input id=cf type=file accept="image/*" style="display:none" onchange="sendImg(this)"><textarea id=cm rows=1 placeholder="Type a message here" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,130)+'px'"></textarea><button class="btn s" style="margin:0;height:40px" onclick="sendMsg()">Send</button></div>`;
 }
 function drawChat(){
   const el=$('#cl');if(!el||view!='chat')return;
@@ -832,14 +692,14 @@ function drawChat(){
   const bottom=!el.dataset.d||el.scrollHeight-el.scrollTop-el.clientHeight<80;
   let last='';
   el.innerHTML=list.length?list.map(m=>{const ds=fday(m.created_at),sep=ds!=last?`<div class=ds><span>${ds}</span></div>`:'';last=ds;const mine=m.sender_id==me.id;
-    return`${sep}<div class="mg ${mine?'me':''}" id="m_${safeId(m.id)}"><small><b>${mine?'You':esc(m.sender_name)}</b><em class="rl ${esc(m.sender_role)}">${RL[m.sender_role]||''}</em><span class=mm onclick="msgMenu('${safeId(m.id)}')">⋯</span></small>${m.image_url?`<img src="${esc(m.image_url)}" onclick="viewImg(this.src)">`:''}${m.body?`<div class=bo>${esc(m.body)}</div>`:''}<small class=tm>${m.pinned?'📌 ':''}${m.edited_at?'edited · ':''}${ftime(m.created_at)}</small></div>`}).join(''):'<p class=mu style="text-align:center;padding:20px">No messages yet. Say hi 👋</p>';
+    return`${sep}<div class="mg ${mine?'me':''}" id="m_${m.id}"><small><b>${mine?'You':esc(m.sender_name)}</b><em class="rl ${esc(m.sender_role)}">${RL[m.sender_role]||''}</em><span class=mm onclick="msgMenu('${m.id}')">⋯</span></small>${m.image_url?`<img src="${esc(m.image_url)}" onclick="viewImg(this.src)">`:''}${m.body?`<div class=bo>${esc(m.body)}</div>`:''}${m.action=='topup'?topupBtns(S.topups.find(x=>x.id==m.action_ref)):''}<small class=tm>${m.pinned?'📌 ':''}${m.edited_at?'edited · ':''}${ftime(m.created_at)}</small></div>`}).join(''):'<p class=mu style="text-align:center;padding:20px">No messages yet. Say hi 👋</p>';
   el.dataset.d=1;if(bottom)el.scrollTop=el.scrollHeight;
 }
-function jumpPin(){const pn=$('#pn');const e=pn&&$('#m_'+safeId(pn.dataset.id));if(e)e.scrollIntoView({block:'center'})}
+function jumpPin(){const pn=$('#pn');const e=pn&&$('#m_'+pn.dataset.id);if(e)e.scrollIntoView({block:'center'})}
 async function refreshChat(force){await loadMsgs();const c=$('#cl');if(c){if(force)c.dataset.d='';drawChat()}}
 async function sendMsg(){
   const i=$('#cm'),b=i.value.trim();if(!b||!chatWith)return;i.value='';i.style.height='auto';
-  const{error}=await safeRpc('send_message',{p_to:chatWith,p_body:b,p_image:null});
+  const{error}=await sb.rpc('send_message',{p_to:chatWith,p_body:b,p_image:null});
   if(error){i.value=b;return toast(error.message)}
   refreshChat(true);
 }
@@ -848,19 +708,19 @@ function sendImg(el){
   toast('Sending image...');
   shrink(f,async b=>{
     const u=await up(b,'chat');if(!u)return;
-    const{error}=await safeRpc('send_message',{p_to:chatWith,p_body:'',p_image:u});
+    const{error}=await sb.rpc('send_message',{p_to:chatWith,p_body:'',p_image:u});
     if(error)return toast(error.message);
     refreshChat(true);
   },900);
 }
-function viewImg(u){mod('<img class=big><button class="btn g" onclick="mod()">Close</button>');const im=$('#modal img');if(im)im.src=u}
+function viewImg(u){mod('<img class=big><button class="btn g" onclick="mod()">Close</button>');$('#modal img').src=u}
 function msgMenu(id){
   const m=S.msgs.find(x=>x.id==id);if(!m)return;const mine=m.sender_id==me.id;
   mod(`<div class=mu style="margin-bottom:6px">Message options</div>
-${m.body?`<button class="btn o" onclick="copyMsg('${safeId(id)}')">📋 Copy</button>`:''}
-<button class="btn o" onclick="pinMsg('${safeId(id)}',${!m.pinned})">📌 ${m.pinned?'Unpin':'Pin'}</button>
-${mine&&m.body?`<button class="btn o" onclick="editUI('${safeId(id)}')">✏️ Edit</button>`:''}
-${mine?`<button class="btn o" style="color:#d0011b;border-color:#d0011b" onclick="delMsg('${safeId(id)}')">🗑️ Delete</button>`:''}
+${m.body?`<button class="btn o" onclick="copyMsg('${id}')">📋 Copy</button>`:''}
+<button class="btn o" onclick="pinMsg('${id}',${!m.pinned})">📌 ${m.pinned?'Unpin':'Pin'}</button>
+${mine&&m.body&&!m.action?`<button class="btn o" onclick="editUI('${id}')">✏️ Edit</button>`:''}
+${mine?`<button class="btn o" style="color:#d0011b;border-color:#d0011b" onclick="delMsg('${id}')">🗑️ Delete</button>`:''}
 <button class="btn g" onclick="mod()">Close</button>`);
 }
 async function copyMsg(id){
@@ -868,12 +728,12 @@ async function copyMsg(id){
   try{await navigator.clipboard.writeText(m.body)}catch(e){const t=document.createElement('textarea');t.value=m.body;document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(_){}t.remove()}
   toast('Copied');
 }
-async function pinMsg(id,pin){const{error}=await safeRpc('pin_message',{p_id:id,p_pin:pin});mod();if(error)return toast(error.message);toast(pin?'Pinned 📌':'Unpinned');refreshChat()}
+async function pinMsg(id,pin){const{error}=await sb.rpc('pin_message',{p_id:id,p_pin:pin});mod();if(error)return toast(error.message);toast(pin?'Pinned 📌':'Unpinned');refreshChat()}
 function editUI(id){const m=S.msgs.find(x=>x.id==id);if(!m)return;
-  mod(`<h3>✏️ Edit message</h3><textarea id=ed rows=6>${esc(m.body)}</textarea><button class=btn onclick="saveEdit('${safeId(id)}')">Save</button><button class="btn g" onclick="mod()">Cancel</button>`)}
+  mod(`<h3>✏️ Edit message</h3><textarea id=ed rows=6>${esc(m.body)}</textarea><button class=btn onclick="saveEdit('${id}')">Save</button><button class="btn g" onclick="mod()">Cancel</button>`)}
 async function saveEdit(id){const b=$('#ed').value.trim();if(!b)return toast('Message cannot be empty');
-  const{error}=await safeRpc('edit_message',{p_id:id,p_body:b});if(error)return toast(error.message);mod();toast('Message edited ✔');refreshChat()}
-async function delMsg(id){if(!confirm('Delete this message?'))return;const{error}=await safeRpc('delete_message',{p_id:id});mod();if(error)return toast(error.message);toast('Message deleted');refreshChat()}
+  const{error}=await sb.rpc('edit_message',{p_id:id,p_body:b});if(error)return toast(error.message);mod();toast('Message edited ✔');refreshChat()}
+async function delMsg(id){if(!confirm('Delete this message?'))return;const{error}=await sb.rpc('delete_message',{p_id:id});mod();if(error)return toast(error.message);toast('Message deleted');refreshChat()}
 
 /* ---------- Owner: give coupon (from chat) ---------- */
 function couponUI(){
@@ -887,7 +747,7 @@ async function giveCoupon(){
   const pc=parseInt($('#gp').value),mn=parseFloat($('#gm').value||'0');
   if(!(pc>=1&&pc<=100))return toast('Enter a discount from 1 to 100');
   if(!(mn>=0))return toast('Enter a valid minimum spend');
-  const{error}=await safeRpc('give_coupon',{p_to:chatWith,p_percent:pc,p_min:mn});
+  const{error}=await sb.rpc('give_coupon',{p_to:chatWith,p_percent:pc,p_min:mn});
   if(error)return toast(error.message);
   mod();toast('Coupon sent ✔');refreshChat(true);
 }
@@ -895,7 +755,7 @@ async function giveCoupon(){
 /* ---------- Products (cards, flash sale) ---------- */
 function pcard(p,fn){
   const a=avg(p.id),f=fl(p);
-  return`<div class=pc onclick="${fn}('${safeId(p.id)}')"><span class=pi>${p.image_url?`<img src="${esc(p.image_url)}">`:'<span class=ph></span>'}${f?`<span class=fb>-${f.pct}%</span>`:''}</span><div><div class=n>${esc(p.name)}</div><span class=pr>${php(eff(p))}</span>${f?`<span class=old>${php(basePrice(p))}</span>`:''}<small class=mu style="display:block"><span class=star>${a?'★ '+a.a.toFixed(1):'☆'}</span>${a?' ('+a.n+')':' No ratings'} · ${p.stock>0?(f?'⚡ '+f.left+' left':p.stock+' left'):'<span class=cx>Sold out</span>'}${hasV(p)?' · '+p.variants.length+' options':''}</small></div></div>`;
+  return`<div class=pc onclick="${fn}('${p.id}')"><span class=pi>${p.image_url?`<img src="${esc(p.image_url)}">`:'<span class=ph></span>'}${f?`<span class=fb>-${f.pct}%</span>`:''}</span><div><div class=n>${esc(p.name)}</div><span class=pr>${php(eff(p))}</span>${f?`<span class=old>${php(basePrice(p))}</span>`:''}<small class=mu style="display:block"><span class=star>${a?'★ '+a.a.toFixed(1):'☆'}</span>${a?' ('+a.n+')':' No ratings'} · ${p.stock>0?(f?'⚡ '+f.left+' left':p.stock+' left'):'<span class=cx>Sold out</span>'}${hasV(p)?' · '+p.variants.length+' options':''}</small></div></div>`;
 }
 function plist(fn){const f=S.products.filter(p=>((p.name||'')+' '+(p.description||'')).toLowerCase().includes(q.toLowerCase()));
   return f.length?f.map(p=>pcard(p,fn)).join(''):'<p class=mu style="padding:12px">No products yet.</p>'}
@@ -910,10 +770,10 @@ const myRR=o=>S.rr.find(r=>r.order_id==o.id);
 function rrBtn(o){
   if(o.status!='Delivered'||!o.courier_email)return'';
   const r=myRR(o),rd=S.couriers.find(c=>c.email==o.courier_email);
-  return r?`<div class=dt>🛵 Rider rating: <span class=star>${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</span></div>`:`<button class="btn o" onclick="rateRiderUI('${safeId(o.id)}')">🛵 Rate the Rider${rd?' ('+esc(rd.name)+')':''}</button>`;
+  return r?`<div class=dt>🛵 Rider rating: <span class=star>${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</span></div>`:`<button class="btn o" onclick="rateRiderUI('${o.id}')">🛵 Rate the Rider${rd?' ('+esc(rd.name)+')':''}</button>`;
 }
 function cust(){
-  if(tab=='home')return`<div class=bn><b>PAYDAY SALE</b><span>Shop now · Cash on Delivery, XDRG Bank or XdrgPayLater</span></div>${flashSec()}<div class=sec style="padding:10px 0"><h4>DAILY DISCOVER</h4><div class=grid id=pl>${plist('pview')}</div></div>`;
+  if(tab=='home')return`<div class=bn><b>PAYDAY SALE</b><span>Shop now · Cash on Delivery or XdrgPayLater</span></div>${flashSec()}<div class=sec style="padding:10px 0"><h4>DAILY DISCOVER</h4><div class=grid id=pl>${plist('pview')}</div></div>`;
   if(tab=='cart'){
     if(!cart.length)return'<p class=mu style="padding:20px;text-align:center">Your shopping cart is empty.</p>';
     const c=cartCalc();
@@ -921,10 +781,10 @@ function cust(){
     `<div class=box><div class=row><b>Subtotal</b><b class=pr>${php(c.sub)}</b></div><button class=btn onclick="startCheckout()">CHECK OUT</button></div>`;
   }
   const mine=S.orders.filter(o=>o.customer_id==me.id),cnt=k=>mine.filter(o=>G[k].includes(o.status)).length;
-  const unrated=mine.filter(o=>o.status=='Delivered').reduce((a,o)=>(a+(o.items||[]).filter(i=>i.id&&!myRate(o.id,i.id)).length),0);
+  const unrated=mine.filter(o=>o.status=='Delivered').reduce((a,o)=>a+(o.items||[]).filter(i=>i.id&&!myRate(o.id,i.id)).length,0);
   const sel=pur=='all'?mine:mine.filter(o=>G[pur].includes(o.status));
   const ic=[['prep','🧾','Preparing'],['ship','📦','To Ship'],['recv','🚚','To Receive'],['done','⭐','Delivered / Rate'],['canc','❌','Cancelled']];
-  const act=S.paylater.filter(p=>p.customer_id==me.id&&p.status=='active').length,ci=ciState(),acm=Number(S.shop.auto_cancel_minutes||0),boughtCard=hasCard();
+  const act=S.paylater.filter(p=>p.customer_id==me.id&&p.status=='active').length,ci=ciState(),acm=Number(S.shop.auto_cancel_minutes||0),bk=!!(prof.card_active&&S.card);
   return`<div class=mh onclick="$('#af').click()">${avh(prof.avatar_url,prof.name)}<div><b>${esc(prof.name)}</b><div style="font-size:12px;opacity:.9">${esc(me.email)}</div><div style="font-size:11px;opacity:.85">${prof.card_no?'💠 '+esc(prof.card_no)+' · ':''}Tap photo to change</div></div></div><input id=af type=file accept="image/*" hidden onchange="setAvatar(this)">
 <div class=box><div class=row><b>My Purchases</b><span class=mu onclick="pur='all';render()">View Purchase History ›</span></div>
 <div class=pu>${ic.map(i=>{const n=i[0]=='done'?unrated:cnt(i[0]);return`<div class="${pur==i[0]?'on':''}" onclick="pur='${i[0]}';render()"><span>${i[1]}</span>${n?`<i class=bd style="background:var(--ac);color:#fff;right:6px">${n}</i>`:''}${i[2]}</div>`}).join('')}</div></div>
@@ -935,9 +795,9 @@ function cust(){
 <div class=pu>
 <div onclick="startLoad()"><span>📱</span>Buy Load<br><b class=pr>&nbsp;</b></div>
 <div onclick="go('paylater')"><span>💳</span>PayLater<br><b class=pr>${act} active</b></div>
-<div onclick="go('${boughtCard?'bank':'card'}')"><span>${boughtCard?'🏦':'💠'}</span>${boughtCard?'XDRG Bank':'XDRG Card'}<br><b class=pr>${boughtCard?php(bankBal()):'Get'}</b></div></div></div>`+
-  (sel.length?sel.map(o=>`<div class=box><div class=row><b>${oid(o)}${o.kind=='card'?' · 💠 Card':''}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o,true)}${det(o)}${tot(o)}${trk(o)}${cardVerifyBtn(o)}${o.status=='Waiting for Courier'&&acm>0?`<p class=mu style="margin-top:6px">⏱ If no rider accepts within ${acm} min, this order is cancelled automatically.</p>`:''}${trackBtn(o)}${retBtn(o)}${rrBtn(o)}${msgBtn(o)}
-${CANCELABLE.includes(o.status)?`<button class="btn o" onclick="cancelOrder('${safeId(o.id)}')">Cancel Order</button>`:FINAL.includes(o.status)?'':`<p class=mu style="margin-top:8px">Cancellation is no longer available for this order.</p>`}</div>`).join(''):'<p class=mu style="padding:12px">No orders here.</p>')+
+<div onclick="go('card')"><span>${bk?'🏦':'💠'}</span>${bk?'XDRG Bank':'XDRG Card'}<br><b class=pr>${bk?peso(bankBal()):'Get'}</b></div></div></div>`+
+  (sel.length?sel.map(o=>`<div class=box><div class=row><b>${oid(o)}${o.kind=='card'?' · 💠 Card':''}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o,true)}${det(o)}${tot(o)}${trk(o)}${isBank(o)&&!FINAL.includes(o.status)?'<p class=mu style="margin-top:6px">🏦 Paid with XDRG Bank. When your parcel arrives, show your card (PIN or QR) to the rider.</p>':''}${o.status=='Waiting for Courier'&&acm>0?`<p class=mu style="margin-top:6px">⏱ If no rider accepts within ${acm} min, this order is cancelled automatically.</p>`:''}${trackBtn(o)}${retBtn(o)}${rrBtn(o)}${msgBtn(o)}
+${CANCELABLE.includes(o.status)?`<button class="btn o" onclick="cancelOrder('${o.id}')">Cancel Order</button>`:FINAL.includes(o.status)?'':`<p class=mu style="margin-top:8px">Cancellation is no longer available for this order.</p>`}</div>`).join(''):'<p class=mu style="padding:12px">No orders here.</p>')+
   `<div class=box><b>My Account</b><p class=mu style="margin:6px 0">${esc(prof.address)}<br>${esc(prof.phone)}</p><button class="btn o" onclick="go('addrs')">📍 My Addresses</button><button class="btn o" onclick="logout()">Logout</button></div>`;
 }
 function pview(id,keep){
@@ -945,12 +805,11 @@ function pview(id,keep){
   if(!keep)selV=null;
   const a=avg(p.id),f=fl(p),hv=hasV(p),mq=hv?(selV?maxQ(p,selV):(p.stock>0?1:0)):maxQ(p,null),gal=[p.image_url,...(p.images||[])].filter(Boolean);
   mod(`${gal.length?`<img class=big id=gi src="${esc(gal[0])}">`:''}${gal.length>1?`<div class=thumbs>${gal.map(u=>`<img src="${esc(u)}" onclick="$('#gi').src=this.src">`).join('')}</div>`:''}
-<div style="margin-top:8px"><span class=pr style="font-size:22px">${php(eff(p,selV))}</span>${f?`<span class=old>${php(basePrice(p,selV))}</span> <span class=fb style="position:static;border-radius:4px">-${f.pct}%</span>`:''}</div>${f?`<div class=row style="margin:6px 0"><span class=mu>⚡ Flash sale · only ${f.left} left at this price</span><span class=cd data-end="${esc(f.ends)}">${fmtCd(new Date(f.ends)-Date.now())}</span></div>`:''}
+<div style="margin-top:8px"><span class=pr style="font-size:22px">${php(eff(p,selV))}</span>${f?`<span class=old>${php(basePrice(p,selV))}</span> <span class=fb style="position:static;border-radius:4px">-${f.pct}%</span>`:''}</div>${f?`<div class=row style="margin:6px 0"><span class=mu>⚡ Flash sale · only ${f.left} left at this price</span><span class=cd data-end="${f.ends}">${fmtCd(new Date(f.ends)-Date.now())}</span></div>`:''}
 <h3>${esc(p.name)}</h3><div><span class=star>${a?'★ '+a.a.toFixed(1):'☆'}</span> <span class=mu>${a?a.n+' rating(s)':'No ratings yet'} · ${p.stock>0?(hv&&selV?stockOf(p,selV)+' in stock':p.stock+' in stock'):'Sold out'}</span></div>
-${hv?`<div class=mu style="margin-top:8px">Choose an option</div><div class=cc style="margin:6px 0">${p.variants.map((o,i)=>`<button class="${selV==o.name?'on':''}" ${Number(o.stock)<1?'disabled':''} onclick="pickV('${safeId(p.id)}',${i})">${esc(o.name)}${o.price?' · '+php(o.price):''}</button>`).join('')}</div>`:''}
-<p style="margin:8px 0;white-space:pre-wrap">${esc(p.description)}</p>${mq>0?`<button class="btn o" onclick="add('${safeId(p.id)}')">Add to Cart</button><button class=btn onclick="add('${safeId(p.id)}',1)">Buy Now</button>`:'<button class="btn g" disabled>Sold Out</button>'}<button class="btn g" onclick="mod()">Close</button>`);
-}
-function pickV(id,i){const p=S.products.find(x=>x.id==id);if(!p||!p.variants||!p.variants[i])return;selV=p.variants[i].name;pview(id,true)}
+${hv?`<div class=mu style="margin-top:8px">Choose an option</div><div class=cc style="margin:6px 0">${p.variants.map((o,i)=>`<button class="${selV==o.name?'on':''}" ${Number(o.stock)<1?'disabled':''} onclick="pickV('${p.id}',${i})">${esc(o.name)}${o.price?' · '+php(o.price):''}</button>`).join('')}</div>`:''}
+<p style="margin:8px 0;white-space:pre-wrap">${esc(p.description)}</p>${mq>0?`<button class="btn o" onclick="add('${p.id}')">Add to Cart</button><button class=btn onclick="add('${p.id}',1)">Buy Now</button>`:'<button class="btn g" disabled>Sold Out</button>'}<button class="btn g" onclick="mod()">Close</button>`)}
+function pickV(id,i){const p=S.products.find(x=>x.id==id);if(!p)return;selV=p.variants[i].name;pview(id,true)}
 function add(id,go2){
   const p=S.products.find(x=>x.id==id);if(!p)return;
   if(hasV(p)&&!selV)return toast('Please choose an option');
@@ -959,44 +818,43 @@ function add(id,go2){
   if(c&&c.q>=maxQ(p,v))return toast('Only '+maxQ(p,v)+' available');
   c?c.q++:cart.push({id,q:1,v});sv();mod();if(go2)tab='cart';else toast('Added to cart');render()}
 function qty(i,d){
-  if(!cart[i])return;
   const p=S.products.find(x=>x.id==cart[i].id),v=cart[i].v||null;
   if(d>0&&p&&cart[i].q>=maxQ(p,v))return toast('Only '+maxQ(p,v)+' available');
   cart[i].q+=d;if(cart[i].q<1)cart.splice(i,1);sv();render()}
 function cartCalc(){const rows=cart.map(c=>{const p=S.products.find(x=>x.id==c.id);return p&&{p,q:c.q,v:c.v||null,u:eff(p,c.v||null)}}).filter(Boolean);return{rows,sub:rows.reduce((a,r)=>a+r.u*r.q,0)}}
 async function cancelOrder(id){
   if(!confirm(role=='customer'?'Cancel this order?':'Cancel this order? The customer will be notified automatically.'))return;
-  const{error}=await safeRpc('cancel_order',{p_id:id});
-  if(error){
-    const idx=S.orders.findIndex(x=>x.id==id);
-    if(idx>=0){S.orders[idx].status='Cancelled';saveLocalOrder(S.orders[idx]);toast('Order cancelled');render();return}
-  }
+  const{error}=await sb.rpc('cancel_order',{p_id:id});
   toast(error?error.message:'Order cancelled');reload();
 }
 
-/* ---------- XDRG Card (1-30 days = FREE, 31-9999 days = NOT FREE) & XDRG Bank ---------- */
-const accountAgeDays=()=>Math.max(1,Math.floor((Date.now()-new Date(me.created_at))/864e5));
-const cardFree=()=>{const d=accountAgeDays();return d>=CARD_MIN_FREE_DAYS&&d<=CARD_MAX_FREE_DAYS};
+/* ---------- XDRG Card -> XDRG Bank ---------- */
+const cardFree=()=>Math.floor((Date.now()-new Date(me.created_at))/864e5)<=CARD_FREE_DAYS;
 const cardPrice=()=>cardFree()?0:PRICE_CARD;
 function cardVisual(){
   const s=S.shop||{};
-  const face=(u,t)=>u?`<img src="${esc(u)}" alt="XDRG Card ${esc(t)}">`:`<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#cfe0ff;font:700 18px 'Chakra Petch',sans-serif;background:linear-gradient(135deg,#061a4a,#1f6bff)">XDRG CARD · ${esc(t)}</div>`;
+  const face=(u,t)=>u?`<img src="${esc(u)}" alt="XDRG Card ${t}">`:`<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#cfe0ff;font:700 18px 'Chakra Petch',sans-serif;background:linear-gradient(135deg,#061a4a,#1f6bff)">XDRG CARD · ${t}</div>`;
   return`<div class=fc onclick="this.classList.toggle('f')"><div class=fi><div class=ff>${face(s.card_front,'FRONT')}</div><div class=fbk>${face(s.card_back,'BACK')}</div></div></div><p class=mu style="text-align:center;margin-top:6px">Tap the card to flip (Front / Back)</p>`;
 }
+const PERKS=['Instantly pay your order with your XDRG Bank balance (real money) when it has enough.','When you use XdrgPayLater, we instantly take the exact amount that is due from your bank.','Pay in advance, so you only receive your parcel.','Add your ID to your wallet.','Use it at Xdrg Shop, Xdrg Event, Xdrg Stuff and NebulaForge Studio.',`${CARD_OFF}% off on every purchase.`,`Every successful order automatically adds +${CARD_BONUS} XDRG Coins.`];
+const perksBox=()=>`<div class=box><b>What can you do with the XDRG Card / Bank?</b>${PERKS.map((t,i)=>`<div class=perk><b>${i+1}.</b><span>${esc(t)}</span></div>`).join('')}</div>`;
+const txRow=t=>`<div class=tr><div><b>${esc(t.note||t.kind)}</b><div class=mu>${fdate(t.created_at)} ${ftime(t.created_at)} · Balance ${peso(t.balance_after)}</div></div><b style="color:${Number(t.amount)>=0?'#26aa99':'#d0011b'};white-space:nowrap">${Number(t.amount)>=0?'+':'−'}${peso(Math.abs(t.amount))}</b></div>`;
 function cardPage(){
-  if(hasCard())return bankPage();
-  const pend=S.orders.find(o=>o.kind=='card'&&o.customer_id==me.id&&!FINAL.includes(o.status)),price=cardPrice(),days=accountAgeDays();
-  const perks=[
-    'XDRG Bank balance inside Me → XDRG Bank (auto-replaces XDRG Card once purchased).',
-    'Top up any amount via Maya or GCash with a referral/receipt screenshot verified by Owner/Admin.',
-    'Unique PIN & QR Code per customer — keep them private so nobody accesses your balance.',
-    'Card Security Check: choose Via PIN (no QR code needed) or Via QR Code (customer upload or Rider/Owner/Admin photo capture).',
-    `${CARD_OFF}% off on every purchase + +${CARD_BONUS} XDRG Coins on completed orders.`
-  ];
+  if(prof.card_active&&S.card)return bankPage();
+  const pend=S.orders.find(o=>o.kind=='card'&&o.customer_id==me.id&&!FINAL.includes(o.status)),price=cardPrice();
   return phdr('XDRG Card')+`<div id=main><div class=box>${cardVisual()}
-${pend?`<div class=dt style="margin-top:10px"><b>📦 Your XDRG Card order ${oid(pend)}</b><br>Status: ${esc(pend.status)}<br>Once activated/delivered, it unlocks XDRG Bank with your unique PIN & QR Code.</div>`
- :`<div style="text-align:center;margin-top:10px"><div class=pr style="font-size:24px">${price?php(price):'FREE'}</div><div class=mu>${price?`Free is only for ${CARD_MIN_FREE_DAYS}–${CARD_MAX_FREE_DAYS} day old accounts. Your account is ${days} days old (${days}–${CARD_MAX_AGE_DAYS} tier: not free).`:`Free for you because your account is ${days} day${days==1?'':'s'} old (${CARD_MIN_FREE_DAYS}–${CARD_MAX_FREE_DAYS} days).`}</div><div class=mu>No shipping fee</div></div><button class=btn onclick="startCardBuy()">${price?'Buy Card ('+php(price)+')':'Get Free Card'}</button>`}</div>
-<div class=box><b>What can you do with the XDRG Card & Bank?</b>${perks.map((t,i)=>`<div class=perk><b>${i+1}.</b><span>${esc(t)}</span></div>`).join('')}</div></div>`;
+${pend?`<div class=dt style="margin-top:10px"><b>📦 Your XDRG Card order ${oid(pend)}</b><br>Status: ${esc(pend.status)}<br>When the rider delivers it, your card is activated automatically with your own PIN and QR, and it becomes your XDRG Bank.</div>`
+ :`<div style="text-align:center;margin-top:10px"><div class=pr style="font-size:24px">${price?php(price):'FREE'}</div><div class=mu>${price?`Free for accounts that are ${CARD_FREE_DAYS} days old or newer. Your account is older, so the card is ${php(PRICE_CARD)}.`:`Free for you because your account is ${CARD_FREE_DAYS} days old or newer.`}</div><div class=mu>Paid on delivery · no shipping fee</div></div><button class=btn onclick="startCardBuy()">Buy Now</button>`}</div>${perksBox()}</div>`;
+}
+function bankPage(){
+  const c=S.card,mine=S.topups.filter(t=>t.user_id==me.id).slice(0,8);
+  return phdr('XDRG Bank')+`<div id=main><div class=box>${cardVisual()}</div>
+<div class=bank><div>Balance (real money)</div><b>${peso(bankBal())}</b><button class=btn style="background:#fff;color:#1f6bff;margin-top:10px" onclick="startTopup()">➕ Request Add Money</button></div>
+<div class=box><b>ID Holder</b><div class=dt>Name: <b>${esc(c.holder||prof.name)}</b><br>Card ID: <b>${esc(c.card_no)}</b><br>PIN: <b>${showPin?esc(c.pin):'••••••'}</b> <button class="btn s o" onclick="showPin=!showPin;render()">${showPin?'Hide':'Show'}</button></div>
+<div style="text-align:center;margin-top:8px">${qrSvg('XDRGCARD:'+c.qr_token,170)}<p class=mu>Your personal QR. Show it, or tell the PIN, only to your rider when your parcel arrives.</p></div></div>
+<div class=box><b>Transactions</b>${S.btx.length?S.btx.map(txRow).join(''):'<p class=mu style="margin-top:6px">No transactions yet.</p>'}</div>
+${mine.length?`<div class=box><b>My add money requests</b>${mine.map(t=>`<div class=tr><div><b>${t.method}</b><div class=mu>${fdate(t.created_at)} ${ftime(t.created_at)}</div></div><div style="text-align:right"><b>${peso(t.amount)}</b><div class=mu>${t.status=='Confirmed'?'✅ Confirmed':t.status=='Declined'?'❌ Declined':'⏳ Pending'}</div></div></div>`).join('')}</div>`:''}
+${perksBox()}</div>`;
 }
 function startCardBuy(){
   const d=S.addrs.find(a=>a.is_default)||S.addrs[0]||null;
@@ -1005,97 +863,48 @@ function startCardBuy(){
 function kcDraft(){if($('#kcn')){kc.name=$('#kcn').value;kc.phone=$('#kcp').value;kc.address=$('#kca').value}}
 function kcPick(id){kcDraft();const a=S.addrs.find(x=>x.id==id);if(!a)return;kc.name=a.name;kc.phone=a.phone||'';kc.address=a.address;kc.addrId=id;render()}
 function cardBuyPage(){
-  const price=cardPrice(),days=accountAgeDays();
+  const price=cardPrice();
   return phdr('XDRG Card')+`<div id=main><div class=box><b>Where should we deliver your card?</b>
-${S.addrs.length?`<div class=cc style="margin:8px 0">${S.addrs.map(a=>`<button class="${kc.addrId==a.id?'on':''}" onclick="kcPick('${safeId(a.id)}')">📍 ${esc(a.label)}</button>`).join('')}</div>`:''}
+${S.addrs.length?`<div class=cc style="margin:8px 0">${S.addrs.map(a=>`<button class="${kc.addrId==a.id?'on':''}" onclick="kcPick('${a.id}')">📍 ${esc(a.label)}</button>`).join('')}</div>`:''}
 <label class=mu>Name</label><input id=kcn value="${esc(kc.name)}"><label class=mu>Number</label><input id=kcp type=tel value="${esc(kc.phone)}"><label class=mu>Full Address</label><textarea id=kca rows=3>${esc(kc.address)}</textarea>
-<div class=tt>Account age: ${days} day${days==1?'':'s'} · XDRG Card: <b class=pr>${price?php(price):'FREE'}</b></div>
+<div class=tt>XDRG Card: <b class=pr>${price?php(price):'FREE'}</b> · Pay when the rider delivers it</div>
 <button class=btn onclick="cardOrder()">Place order</button><button class="btn g" onclick="back()">Back</button></div></div>`;
 }
 async function cardOrder(){
   kcDraft();
   if(!kc.name.trim()||!kc.address.trim())return toast('Name and Full Address are required');
   const A=S.addrs.find(x=>x.id==kc.addrId);
-  const pin=getCardPin();
-  const cardNo=prof.card_no||('XDRG-'+String(me.id).slice(0,8).toUpperCase());
-  const{error}=await safeRpc('request_card',{p_name:kc.name,p_phone:kc.phone,p_address:kc.address,p_muni:A?A.municipality:null,p_brgy:A?A.barangay:null});
-  prof.card_active=true;
-  prof.card_no=cardNo;
-  prof.card_pin=pin;
-  prof.card_since=prof.card_since||new Date().toISOString();
-  setBankBalLocal(bankBal());
-  if(error)toast('XDRG Card activated & XDRG Bank unlocked ✔');
-  else toast('XDRG Card ordered ✔ XDRG Bank unlocked in Me');
-  view=null;tab='me';pur='all';reload();
+  const{error}=await sb.rpc('request_card',{p_name:kc.name,p_phone:kc.phone,p_address:kc.address,p_muni:A?A.municipality:null,p_brgy:A?A.barangay:null});
+  if(error)return toast(error.message);
+  view=null;tab='me';pur='all';toast('XDRG Card ordered ✔ You can follow it in My Purchases');reload();
 }
-
-/* ---------- XDRG Bank Page (Balance, QR, PIN, Maya/GCash Top-up, Transactions) ---------- */
-function bankPage(){
-  const bal=bankBal(),pin=getCardPin(),cardNo=prof.card_no||('XDRG-'+String(me.id).slice(0,8).toUpperCase());
-  const myTopups=S.bankTopups.filter(t=>t.user_id==me.id);
-  const myTx=S.bankTx.filter(t=>t.user_id==me.id);
-  return phdr('XDRG Bank')+`<div id=main>
-<div class=bank><div class=mu style="color:#cfe0ff">XDRG BANK BALANCE · ${esc(cardNo)}</div><b>${php(bal)}</b><div style="font-size:12px;margin-top:4px;color:#e6efff">Holder: ${esc(prof.name||me.email)}</div></div>
-<div class=box><b>🔐 Your Private PIN & QR Code</b><p class=mu style="margin:4px 0 8px">Unique to your account. Do not share or show to others.</p>
-<div class=row><div><b>PIN:</b> <span id=pinVal style="letter-spacing:3px;font-weight:700">••••••</span></div><button class="btn s o" onclick="const e=$('#pinVal');e.textContent=e.textContent=='••••••'?'${esc(pin)}':'••••••'">Show / Hide PIN</button></div>
-<div style="text-align:center;margin-top:10px"><div class=qrbox>${cardQrSvg(136)}</div><div class=mu>Scan QR to verify card</div></div></div>
-<div class=box><b>💸 Top Up via Maya or GCash</b><p class=mu style="margin:4px 0 8px">Enter any amount and attach a screenshot of your Maya/GCash payment or referral ID. Owner/Admin will verify it.</p>
-<label class=mu>Wallet</label><select id=bwal><option value="GCash">GCash</option><option value="Maya">Maya</option></select>
-<label class=mu>Amount (₱)</label><input id=bamt type=number min=1 step=0.01 placeholder="Enter amount">
-<label class=mu>Referral / Reference ID (optional)</label><input id=bref type=text placeholder="Optional reference / referral ID">
-<label class=mu>Screenshot (Maya / GCash / Referral ID)</label><input id=bimg type=file accept="image/*" onchange="if(this.files[0])shrink(this.files[0],b=>bblob=b,900)">
-<button class=btn onclick="submitBankTopup()">Submit for Verification</button></div>
-<div class=sec><h4>TOP-UP REQUESTS</h4>${myTopups.length?myTopups.map(t=>`<div class=row style="padding:8px 4px;border-bottom:1px solid var(--bd)"><div><b>${php(t.amount)} · ${esc(t.wallet||'E-Wallet')}</b><div class=mu>${t.ref_id?'Ref: '+esc(t.ref_id)+' · ':''}${fdate(t.created_at)}</div>${t.proof_url?`<img class=pf src="${esc(t.proof_url)}">`:''}</div><span>${t.status=='Approved'?'✅ Confirmed':t.status=='Rejected'?'❌ Declined':'⏳ Pending'}</span></div>`).join(''):'<p class=mu style="padding:10px">No top-up requests yet.</p>'}</div>
-<div class=sec><h4>TRANSACTIONS</h4>${myTx.length?myTx.map(x=>`<div class=row style="padding:8px 4px;border-bottom:1px solid var(--bd)"><div><b>${esc(x.note||x.type||'Transaction')}</b><div class=mu>${fdate(x.created_at)}</div></div><b class="${Number(x.amount)>=0?'pr':''}">${Number(x.amount)>=0?'+':''}${php(x.amount)}</b></div>`).join(''):'<p class=mu style="padding:10px">No bank transactions yet.</p>'}</div>
-</div>`;
+/* add money (GCash / Maya) */
+function startTopup(){tp={method:'GCash',amount:'',blob:null,prev:'',phone:null};go('topup')}
+function tpDraft(){if($('#tpa')){tp.amount=$('#tpa').value;const n=$('#tpn');if(n&&!n.disabled)tp.phone=n.value}}
+function topupPage(){
+  const s=S.shop||{},g=tp.method=='GCash',num=g?s.gcash_number:s.maya_number,nm=g?s.gcash_name:s.maya_name,ph=prof.phone||tp.phone||'';
+  return phdr('Request Add Money')+`<div id=main><div class=box><b>1. Where did you send the money?</b>
+<div class=cc style="margin:8px 0"><button class="${g?'on':''}" onclick="tpDraft();tp.method='GCash';render()">GCash</button><button class="${!g?'on':''}" onclick="tpDraft();tp.method='Maya';render()">Maya</button></div>
+<div class=dt>Send your money to <b>${tp.method}</b>:<br>${num?`<b>${esc(num)}</b> · ${esc(nm||'')}`:'<span class=cx>The shop has not set a number yet. Please ask the shop.</span>'}</div></div>
+<div class=box><b>2. Referral</b>
+<label class=mu>Referral Proof (screenshot of your ${tp.method} receipt)</label>${tp.prev?`<img class=big src="${tp.prev}" style="max-height:220px;margin-bottom:6px">`:''}<input type=file accept="image/*" onchange="shrink(this.files[0],b=>{tp.blob=b;tp.prev=URL.createObjectURL(b);tpDraft();render()},1000)">
+<label class=mu>Name</label><input value="${esc(prof.name)}" disabled>
+<label class=mu>Number</label><input id=tpn type=tel value="${esc(ph)}" ${prof.phone?'disabled':''} placeholder="09XXXXXXXXX">
+<label class=mu>Insert money request (₱)</label><input id=tpa type=number min=1 max=50000 step=0.01 value="${esc(tp.amount)}" placeholder="Example: 500">
+<button class=btn onclick="tpSubmit()">Request</button><button class="btn g" onclick="back()">Back</button>
+<p class=mu style="margin-top:6px">The owner or admin will check your referral proof and confirm or decline it. You will get a notification and a message.</p></div></div>`;
 }
-async function submitBankTopup(){
-  const wallet=($('#bwal')&&$('#bwal').value)||'GCash';
-  const amt=parseFloat(($('#bamt')&&$('#bamt').value)||'0');
-  const ref=(($('#bref')&&$('#bref').value)||'').trim();
-  if(!(amt>0))return toast('Enter a valid amount');
-  if(!bblob)return toast('Please attach an image of your Maya/GCash or referral ID');
-  toast('Uploading proof...');
-  const url=await up(bblob,'bank_topups');
-  if(!url)return;
-  const row={user_id:me.id,customer_name:prof.name||me.email,wallet,amount:amt,ref_id:ref||null,proof_url:url,status:'Pending',created_at:new Date().toISOString()};
-  const{data,error}=await sb.from('bank_topups').insert(row).select('*').maybeSingle();
-  const rec=data||{...row,id:'local_'+Date.now()};
-  if(!S.bankTopups.some(x=>x.id==rec.id))S.bankTopups.unshift(rec);
-  bblob=null;
-  await notifyStaff(`XDRG Bank Top-Up (${php(amt)})`,`${prof.name||me.email} requested ${php(amt)} via ${wallet}${ref?' (Ref: '+ref+')':''}. Verify in Orders / Chat.`,'bank');
-  const ow=S.people.find(p=>p.role=='owner');
-  if(ow){try{await safeRpc('send_message',{p_to:ow.id,p_body:`XDRG Bank Top-Up: ${php(amt)} via ${wallet}${ref?' · Ref: '+ref:''}`,p_image:url})}catch(e){}}
-  toast(error?'Top-up sent to Owner/Admin ✔':'Top-up submitted for verification ✔');
-  render();
-}
-async function confirmBankTopup(topupId,approved){
-  const t=S.bankTopups.find(x=>x.id==topupId);if(!t)return;
-  t.status=approved?'Approved':'Rejected';
-  await sb.from('bank_topups').update({status:t.status}).eq('id',topupId);
-  if(approved){
-    const amt=Number(t.amount)||0;
-    const txRow={user_id:t.user_id,type:'topup',amount:amt,note:`${t.wallet||'E-Wallet'} top-up confirmed`,created_at:new Date().toISOString()};
-    if(!S.bankTx.some(x=>x.id==txRow.id))S.bankTx.unshift(txRow);
-    if(t.user_id==me.id){
-      const nextBal=bankBal()+amt;
-      setBankBalLocal(nextBal);
-      try{await sb.from('profiles').update({bank_balance:nextBal}).eq('id',me.id)}catch(e){}
-    }else{
-      const{data:tp}=await sb.from('profiles').select('bank_balance').eq('id',t.user_id).maybeSingle();
-      const curB=Math.max(Number(tp&&tp.bank_balance||0),computedBankBal(t.user_id));
-      const nextB=curB+amt;
-      await sb.from('profiles').update({bank_balance:nextB}).eq('id',t.user_id);
-      svKey('xdrg_bank_bal_'+t.user_id,nextB);
-    }
-    try{await sb.from('bank_transactions').insert(txRow)}catch(e){}
-    try{await sb.from('notifications').insert({user_id:t.user_id,title:'XDRG Bank Top-Up Confirmed',body:`${php(amt)} has been added to your XDRG Bank balance.`,kind:'bank',read:false})}catch(e){}
-    toast('Confirmed! '+php(amt)+' credited to XDRG Bank ✔');
-  }else{
-    try{await sb.from('notifications').insert({user_id:t.user_id,title:'XDRG Bank Top-Up Declined',body:`Your ${php(t.amount)} top-up request was declined and not added to XDRG Bank.`,kind:'bank',read:false})}catch(e){}
-    toast('Declined — not added to XDRG Bank');
-  }
-  await load(false);render();
+async function tpSubmit(){
+  tpDraft();
+  const amt=parseFloat(tp.amount);
+  if(!tp.blob)return toast('Please attach your referral proof');
+  if(!(amt>=1&&amt<=50000))return toast('Enter an amount from 1 to 50,000');
+  toast('Sending request...');
+  const u=await up(tp.blob,'proof');if(!u)return;
+  const{error}=await sb.rpc('request_topup',{p_method:tp.method,p_amount:amt,p_proof:u,p_name:prof.name,p_phone:prof.phone||tp.phone||''});
+  if(error)return toast(error.message);
+  toast('Request sent ✔ Wait for the shop to confirm');tp={method:'GCash',amount:'',blob:null,prev:'',phone:null};
+  await load(false);view='card';render();
 }
 
 /* ---------- Daily check-in ---------- */
@@ -1112,7 +921,7 @@ function checkinPage(){
 <p class=mu style="margin-top:8px">Resets at midnight (Philippine time). Use your coins for coupons, load and more.</p></div></div>`;
 }
 async function doCheckin(){
-  const{data,error}=await safeRpc('daily_checkin');
+  const{data,error}=await sb.rpc('daily_checkin');
   if(error)return toast(error.message);
   toast('Checked in! +'+data+' XDRG Coins 🪙');await load(false);render();
 }
@@ -1120,7 +929,7 @@ async function doCheckin(){
 /* ---------- Addresses (Philippines) ---------- */
 function addrsPage(){
   return phdr('My Addresses')+`<div id=main><div class=box><button class=btn onclick="addrUI()">+ Add New Address</button></div>`+
-  (S.addrs.length?S.addrs.map(a=>`<div class=box><div class=row><b>${esc(a.label)}${a.is_default?' <em class="rl owner">Default</em>':''}</b><span><button class="btn s o" onclick="addrUI('${safeId(a.id)}')">Edit</button> <button class="btn s g" onclick="addrDel('${safeId(a.id)}')">Delete</button></span></div><div class=mu style="margin-top:6px;line-height:1.6">${esc(a.name)} · ${esc(a.phone)||'no number'}<br>${esc(a.address)}${a.barangay?`<br>🚚 Shipping: ${php(shipFee(a.municipality,a.barangay))}`:''}</div>${a.is_default?'':`<button class="btn s o" style="margin-top:6px" onclick="addrDefault('${safeId(a.id)}')">Set as default</button>`}</div>`).join(''):'<p class=mu style="padding:20px;text-align:center">No saved addresses yet.</p>')+'</div>';
+  (S.addrs.length?S.addrs.map(a=>`<div class=box><div class=row><b>${esc(a.label)}${a.is_default?' <em class="rl owner">Default</em>':''}</b><span><button class="btn s o" onclick="addrUI('${a.id}')">Edit</button> <button class="btn s g" onclick="addrDel('${a.id}')">Delete</button></span></div><div class=mu style="margin-top:6px;line-height:1.6">${esc(a.name)} · ${esc(a.phone)||'no number'}<br>${esc(a.address)}${a.barangay?`<br>🚚 Shipping: ${php(shipFee(a.municipality,a.barangay))}`:''}</div>${a.is_default?'':`<button class="btn s o" style="margin-top:6px" onclick="addrDefault('${a.id}')">Set as default</button>`}</div>`).join(''):'<p class=mu style="padding:20px;text-align:center">No saved addresses yet.</p>')+'</div>';
 }
 const zipKey=s=>String(s||'').toLowerCase().replace(/^(city of|municipality of)\s+/,'').replace(/\s+city$/,'').trim();
 async function pj(path){
@@ -1133,10 +942,10 @@ async function pj(path){
 }
 const optsAZ=(list,sel,ph)=>{
   const g={};list.forEach(x=>{const l=(x.name[0]||'#').toUpperCase();(g[l]=g[l]||[]).push(x)});
-  return`<option value="">${esc(ph)}</option>`+Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0])).map(([l,a])=>`<optgroup label="${esc(l)}">${a.map(x=>`<option value="${esc(x.code)}" data-n="${esc(x.name)}" ${x.name==sel?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
+  return`<option value="">${ph}</option>`+Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0])).map(([l,a])=>`<optgroup label="${l}">${a.map(x=>`<option value="${esc(x.code)}" data-n="${esc(x.name)}" ${x.name==sel?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
 };
 function addrUI(id){
-  const a=id?S.addrs.find(x=>x.id==id)||{}:{};
+  const a=id?S.addrs.find(x=>x.id==id):{};
   AE={id:id||'',label:a.label||'Home',name:a.name||prof.name||'',phone:a.phone||prof.phone||'',province:a.province||'',municipality:a.municipality||'',barangay:a.barangay||'',postal:a.postal_code||'',purok:a.purok||'',landmark:a.landmark||'',full:a.address||'',manual:!!(id&&a.address),isdef:id?!!a.is_default:!S.addrs.length,offline:false};
   mod(addrForm());aeInit();
 }
@@ -1192,7 +1001,7 @@ async function aeLoadBrgys(code){
 }
 function aeProv(el){const o=el.selectedOptions[0];AE.province=o&&o.value?o.dataset.n:'';AE.municipality='';AE.barangay='';aeZip();$('#aem').innerHTML='<option value="">Loading...</option>';$('#aeb').innerHTML='<option value="">Select the municipality first</option>';aeCompose();if(o&&o.value)aeLoadMunis(o.value)}
 function aeMuni(el){const o=el.selectedOptions[0];AE.municipality=o&&o.value?o.dataset.n:'';AE.barangay='';aeZip();$('#aeb').innerHTML='<option value="">Loading...</option>';aeCompose();if(o&&o.value)aeLoadBrgys(o.value)}
-function aeBrgy(el){const o=el.selectedOptions[0];AE.barangay=o&&o.value?o.dataset.n:''}
+function aeBrgy(el){const o=el.selectedOptions[0];AE.barangay=o&&o.value?o.dataset.n:'';aeCompose()}
 async function aeSave(){
   const a=AE;
   if(!a.name.trim())return toast('Enter the name');
@@ -1211,7 +1020,7 @@ function pickAddr(id){draft();const a=S.addrs.find(x=>x.id==id);if(!a)return;ck.
 function startCheckout(){
   if(!cart.length)return;
   const d=S.addrs.find(a=>a.is_default)||S.addrs[0]||null;
-  ck={name:d?d.name:prof.name||'',address:d?d.address:prof.address||'',phone:d?(d.phone||''):prof.phone||'',addrId:d?d.id:null,courier:COURIERS[0],coupon:null,pay:hasCard()?'BANK':'COD',authMode:'pin',months:3};go('checkout');
+  ck={name:d?d.name:prof.name||'',address:d?d.address:prof.address||'',phone:d?(d.phone||''):prof.phone||'',addrId:d?d.id:null,courier:COURIERS[0],coupon:null,pay:'COD',months:3};go('checkout');
 }
 function draft(){if($('#kn')){ck.name=$('#kn').value;ck.address=$('#ka').value;ck.phone=$('#kp').value}}
 function plPreview(total,m){
@@ -1222,22 +1031,20 @@ function ckTotals(){
   const c=cartCalc();let cp=activeCp().find(x=>x.id==ck.coupon);
   if(cp&&c.sub<Number(cp.min_spend||0)){cp=null;ck.coupon=null}
   const A=S.addrs.find(x=>x.id==ck.addrId)||null,disc=cp?cpDisc(cp,c.sub):0,off=prof.card_active?Math.round((c.sub-disc)*CARD_OFF)/100:0,fee=A?shipFee(A.municipality,A.barangay):shipFee('','');
-  return{c,cp,A,disc,off,fee,total:Math.round((c.sub-disc-off+fee)*100)/100};
+  return{c,cp,A,disc,off,fee,total:c.sub-disc-off+fee};
 }
 function checkoutPage(){
-  const T=ckTotals(),c=T.c,coinsNeed=Math.ceil(T.total*PER_PESO);
-  const authMode=ck.authMode||'pin';
+  const T=ckTotals(),c=T.c,bal=bankBal();
   return phdr('Order Details')+`<div id=main><div class=box><div class=row><b>Delivery Details</b><span class=pr onclick="draft();go('addrs')">Manage ›</span></div>
-${S.addrs.length?`<div class=cc style="margin:8px 0">${S.addrs.map(a=>`<button class="${ck.addrId==a.id?'on':''}" onclick="pickAddr('${safeId(a.id)}')">📍 ${esc(a.label)}</button>`).join('')}</div>`:`<p class=mu style="margin:6px 0">Add a delivery address so we can compute your exact shipping fee.</p><button class="btn o" onclick="draft();go('addrs')">+ Add delivery address</button>`}
+${S.addrs.length?`<div class=cc style="margin:8px 0">${S.addrs.map(a=>`<button class="${ck.addrId==a.id?'on':''}" onclick="pickAddr('${a.id}')">📍 ${esc(a.label)}</button>`).join('')}</div>`:`<p class=mu style="margin:6px 0">Add a delivery address so we can compute your exact shipping fee.</p><button class="btn o" onclick="draft();go('addrs')">+ Add delivery address</button>`}
 <label class=mu>Name</label><input id=kn value="${esc(ck.name)}"><label class=mu>Number (optional)</label><input id=kp type=tel value="${esc(ck.phone)}"><label class=mu>Full address</label><textarea id=ka rows=3>${esc(ck.address)}</textarea>
 <div class=mu>🚚 Shipping fee${T.A&&T.A.barangay?' for '+esc(T.A.barangay):''}: <b class=pr>${php(T.fee)}</b></div></div>
-<div class=box><b>Courier</b><div class=cc style="margin-top:8px">${COURIERS.map(x=>`<button class="${ck.courier==x?'on':''}" onclick="draft();ck.courier='${esc(x)}';render()">${esc(x)}</button>`).join('')}</div></div>
+<div class=box><b>Courier</b><div class=cc style="margin-top:8px">${COURIERS.map(x=>`<button class="${ck.courier==x?'on':''}" onclick="draft();ck.courier='${x}';render()">${x}</button>`).join('')}</div></div>
 <div class=box onclick="draft();go('coupons')"><div class=row><b>Coupon</b><span class=pr>${T.cp?cpLabel(T.cp)+' (−'+php(T.disc)+')':'Select coupon'} ›</span></div></div>
-<div class=box><b>Payment</b><div class=cc style="margin-top:8px"><button class="${ck.pay=='COD'?'on':''}" onclick="draft();ck.pay='COD';render()">Cash on Delivery</button><button class="${ck.pay=='PAYLATER'?'on':''}" onclick="draft();ck.pay='PAYLATER';render()">XdrgPayLater</button>${hasCard()?`<button class="${ck.pay=='BANK'?'on':''}" onclick="draft();ck.pay='BANK';render()">🏦 XDRG Bank (${php(bankBal())})</button><button class="${ck.pay=='CARD'?'on':''}" onclick="draft();ck.pay='CARD';render()">💠 Coins</button>`:''}</div>
-${ck.pay=='BANK'?`<div class=dt style="margin-top:8px"><b>Pay ${php(T.total)} from XDRG Bank</b><br>Your bank balance: ${php(bankBal())}. Auto-deducted from XDRG Bank.<div style="margin-top:8px"><b>Card Security Check Mode:</b></div><div class=cc style="margin-top:6px"><button class="${authMode=='pin'?'on':''}" onclick="draft();ck.authMode='pin';render()">🔑 Via PIN (No QR)</button><button class="${authMode=='qr'?'on':''}" onclick="draft();ck.authMode='qr';render()">📷 Via QR Code</button></div><div class=mu style="margin-top:6px">${authMode=='pin'?'PIN selected — no QR code required.':'QR Code selected — upload now or let Rider/Owner/Admin take photo upon arrival.'}</div></div>`:''}
+<div class=box><b>Payment</b><div class=cc style="margin-top:8px"><button class="${ck.pay=='COD'?'on':''}" onclick="draft();ck.pay='COD';render()">Cash on Delivery</button><button class="${ck.pay=='PAYLATER'?'on':''}" onclick="draft();ck.pay='PAYLATER';render()">XdrgPayLater</button>${prof.card_active?`<button class="${ck.pay=='BANK'?'on':''}" onclick="draft();ck.pay='BANK';render()">🏦 XDRG Bank/Card</button>`:''}</div>
 ${ck.pay=='PAYLATER'?`<div class=cc style="margin-top:8px">${PLANS.map(m=>`<button class="${ck.months==m?'on':''}" onclick="draft();ck.months=${m};render()">${m} month${m>1?'s':''}</button>`).join('')}</div>
-<div class=dt style="margin-top:8px"><b>${plPreview(T.total,ck.months)}</b><br>Paid with XDRG Coins${prof.card_active?'. With your XDRG Card, the exact amount due is taken on the due date.':', deducted a little every day.'} If the payment is not complete on the due date, the admin will message you, and a rider will collect it if it is still unpaid.</div>`:''}
-${ck.pay=='CARD'?`<div class=dt style="margin-top:8px"><b>Pay now with ${coinsNeed.toLocaleString()} XDRG Coins</b><br>Your balance: ${Number(prof.coins||0).toLocaleString()} coins. Your parcel arrives already paid.</div>`:''}</div>
+<div class=dt style="margin-top:8px"><b>${plPreview(T.total,ck.months)}</b><br>${prof.card_active?'With your XDRG Bank, the exact amount due is taken from your bank balance on the due date.':'Paid with XDRG Coins, deducted a little every day.'} If the payment is not complete on the due date, the admin will message you, and a rider will collect it if it is still unpaid.</div>`:''}
+${ck.pay=='BANK'?`<div class=dt style="margin-top:8px"><b>Pay ${peso(T.total)} from your XDRG Bank</b><br>Your balance: ${peso(bal)}.${bal<T.total?' <span class=cx>Not enough balance. Please add money first.</span>':' Your parcel arrives already paid. When it arrives, show your card (PIN or QR) to the rider.'}</div>`:''}</div>
 <div class=box>${c.rows.map(r=>`<div class=it>${r.p.image_url?`<img src="${esc(r.p.image_url)}">`:''}<div style="flex:1">${esc(r.p.name)}${r.v?` · ${esc(r.v)}`:''}${fl(r.p)?' ⚡':''}<div class=mu>${php(r.u)} × ${r.q}</div></div></div>`).join('')}
 <div class=tt>Subtotal ${php(c.sub)}<br>Coupon −${php(T.disc)}${prof.card_active?`<br>XDRG Card ${CARD_OFF}% −${php(T.off)}`:''}<br>Shipping +${php(T.fee)}<br><b class=pr style="font-size:16px">Total ${php(T.total)}</b></div></div>
 <div class=box><button class=btn onclick="placeOrder()">PLACE ORDER</button></div></div>`;
@@ -1249,309 +1056,4 @@ function couponsPage(){
   (l.length?l.map(c=>tix(c,true,sub)).join(''):'<p class=mu style="padding:20px;text-align:center">No coupons available. Get coupons with your XDRG Coins in Me → XDRG Coin.</p>')+'</div>';
 }
 const tix=(c,sel,sub)=>{const ok=!sel||sub>=Number(c.min_spend||0);
-  return`<div class="tx ${ok?'':'dis'}" ${sel&&ok?`onclick="ck.coupon='${safeId(c.id)}';view='checkout';render()"`:''}><div class=ta>${c.percent?c.percent+'%':'₱'+esc(c.amount)}</div><div style="flex:1"><b>${cpLabel(c)} Coupon</b>${Number(c.min_spend)>0?`<div class=mu>Min. spend ${php(c.min_spend)}${ok?'':` · spend ${php(Number(c.min_spend)-sub)} more`}</div>`:''}<div class=mu>Expires ${fdate(c.expires_at)} ${ftime(c.expires_at)}</div></div>${sel&&ok?'<span class=pr>Use</span>':''}</div>`};
-async function placeOrder(){
-  draft();
-  if(!ck.name.trim()||!ck.address.trim())return toast('Name and Address are required');
-  const T=ckTotals();
-  if(T.A&&T.A.barangay&&!ck.address.toLowerCase().includes(T.A.barangay.toLowerCase()))return toast('Your address must include the barangay ('+T.A.barangay+')');
-
-  if(ck.pay=='BANK'){
-    const ok=await deductXdrgBank(T.total,'XDRG Bank order payment');
-    if(!ok)return;
-    const newOrder={
-      id:'ord_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),
-      customer_id:me.id,
-      customer_name:ck.name.trim(),
-      address:ck.address.trim(),
-      phone:(ck.phone||'').trim(),
-      courier_name:ck.courier,
-      pay_method:'XDRG Bank',
-      card_auth_mode:ck.authMode||'pin',
-      card_verified:(ck.authMode||'pin')=='pin',
-      bank_deducted:true,
-      subtotal:T.c.sub,
-      coupon_amount:T.disc,
-      card_discount:T.off,
-      shipping_fee:T.fee,
-      total:T.total,
-      paid_coins:0,
-      status:'Preparing',
-      created_at:new Date().toISOString(),
-      items:T.c.rows.map(r=>({id:r.p.id,n:r.p.name,v:r.v,p:r.u,q:r.q,img:r.p.image_url,flash:!!fl(r.p)}))
-    };
-    saveLocalOrder(newOrder);
-    S.orders.unshift(newOrder);
-    try{
-      await sb.from('orders').insert({
-        customer_id:me.id,customer_name:newOrder.customer_name,address:newOrder.address,phone:newOrder.phone,
-        courier_name:newOrder.courier_name,pay_method:'XDRG Bank',subtotal:newOrder.subtotal,
-        coupon_amount:newOrder.coupon_amount,card_discount:newOrder.card_discount,shipping_fee:newOrder.shipping_fee,
-        total:newOrder.total,paid_coins:0,status:'Preparing',items:newOrder.items
-      });
-    }catch(e){}
-    await notifyStaff(`New XDRG Bank Order (${php(T.total)})`,`${newOrder.customer_name} paid ${php(T.total)} via XDRG Bank (${(ck.authMode||'pin').toUpperCase()}).`,'order');
-    cart=[];sv();view=null;pur='all';tab='me';toast('Paid via XDRG Bank & deducted automatically ✔');reload();return;
-  }
-
-  if(ck.pay=='CARD'&&Number(prof.coins||0)<Math.ceil(T.total*PER_PESO))return toast('Not enough XDRG Coins for this order');
-  const{error}=await safeRpc('place_order',{p_items:cart.map(c=>({id:c.id,q:c.q,v:c.v||null})),p_name:ck.name,p_address:ck.address,p_phone:ck.phone,p_courier:ck.courier,p_coupon:ck.coupon,p_pay:ck.pay,p_months:ck.pay=='PAYLATER'?ck.months:null,p_muni:T.A?T.A.municipality:null,p_brgy:T.A?T.A.barangay:null});
-  if(error)return toast(error.message);
-  cart=[];sv();view=null;pur='all';tab='me';toast('Order placed ✔');reload();
-}
-
-/* ---------- XDRG Coin ---------- */
-function coinsPage(){
-  const c=Number(prof.coins||0);
-  return phdr('XDRG Coin')+`<div id=main><div class=coin><div>XDRG Coin balance</div><b>🪙 ${c.toLocaleString()}</b><div>≈ ${php((c/PER_PESO).toFixed(2))} · ${PER_PESO} coins = ₱1</div><div style="font-size:12px;margin-top:6px">Earn coins: rate a delivered product 5 stars (+15) and check in every day.</div></div>
-<div class=sec><h4>GET A COUPON</h4>${COUPONS.map(a=>`<div class=row style="padding:10px 4px;border-bottom:1px solid var(--bd)"><div><b>₱${a} Coupon</b><div class=mu>Expires in 3 days · ${(a*PER_PESO).toLocaleString()} coins</div></div><button class="btn s" ${c<a*PER_PESO?'disabled':''} onclick="getCoupon(${a})">Get coupon</button></div>`).join('')}</div>
-<div class=sec><h4>MY COUPONS</h4>${S.coupons.length?S.coupons.map(x=>{const dead=x.used||new Date(x.expires_at)<=new Date();return`<div style="${dead?'opacity:.5':''}">${tix(x,false)}${dead?`<div class=mu style="text-align:center">${x.used?'Used':'Expired'}</div>`:''}</div>`}).join(''):'<p class=mu style="padding:10px">No coupons yet.</p>'}</div></div>`;
-}
-async function getCoupon(a){
-  const{error}=await safeRpc('buy_coupon',{p_amount:a});
-  toast(error?error.message:'₱'+a+' coupon added ✔');await load(false);render();
-}
-
-/* ---------- Buy Load ---------- */
-function startLoad(){lo={amt:null,net:null,phone:prof.phone||''};go('load')}
-function loDraft(){const e=$('#lp');if(e)lo.phone=e.value}
-function loadPage(){
-  const c=Number(prof.coins||0),cost=lo.amt?lo.amt*PER_PESO:0;
-  return phdr('Buy Load')+`<div id=main><div class=box><div class=ldb>Regular only is available now!</div>
-<b>Load amount</b><div class=cc style="margin:8px 0 12px">${LOADS.map(a=>`<button class="${lo.amt==a?'on':''}" onclick="loDraft();lo.amt=${a};render()">${a}</button>`).join('')}</div>
-<b>Network</b><div class=cc style="margin:8px 0 12px">${NETS.map(n=>`<button class="${lo.net==n?'on':''}" onclick="loDraft();lo.net='${esc(n)}';render()">${esc(n)}</button>`).join('')}</div>
-<label class=mu>Phone Number</label><input id=lp type=tel inputmode=numeric maxlength=11 placeholder="09XXXXXXXXX" value="${esc(lo.phone)}">
-<div class=tt>Price: ${lo.amt?php(lo.amt):'—'} = ${cost.toLocaleString()} coins<br>Your coins: ${c.toLocaleString()} (${PER_PESO} coins = ₱1)</div>
-<button class=btn ${lo.amt&&lo.net&&c>=cost?'':'disabled'} onclick="buyLoad()">BUY LOAD</button>
-<p class=mu style="margin-top:8px">The shop owner will receive your request in chat and load your number.</p></div>
-<div class=sec><h4>RECENT LOAD REQUESTS</h4>${S.loads.length?S.loads.map(x=>`<div class=row style="padding:8px 4px;border-bottom:1px solid var(--bd)"><div><b>₱${esc(x.amount)} · ${esc(x.network)}</b><div class=mu>${esc(x.phone)}</div></div><span class=mu>${fdate(x.created_at)}</span></div>`).join(''):'<p class=mu style="padding:10px">No requests yet.</p>'}</div></div>`;
-}
-async function buyLoad(){
-  loDraft();const ph=(lo.phone||'').replace(/\s/g,'');
-  if(!lo.amt||!lo.net)return toast('Choose an amount and a network');
-  if(!/^09\d{9}$/.test(ph))return toast('Enter a valid phone number (09XXXXXXXXX)');
-  if(!confirm(`Buy ₱${lo.amt} ${lo.net} load for ${ph}?\nThis will use ${(lo.amt*PER_PESO).toLocaleString()} XDRG Coins.`))return;
-  const{error}=await safeRpc('buy_load',{p_amount:lo.amt,p_network:lo.net,p_phone:ph});
-  if(error)return toast(error.message);
-  toast('Load request sent to the shop owner ✔');lo={amt:null,net:null,phone:''};view=null;tab='me';reload();
-}
-
-/* ---------- XdrgPayLater ---------- */
-const addM=(d,n)=>{const x=new Date(d);x.setMonth(x.getMonth()+n);return x};
-const plK=p=>{let k=0;while(k<p.months&&addM(p.start_at,k+1)<=new Date())k++;return k};
-const plReq=p=>Math.min(Number(p.total_due),Math.round(Number(p.monthly)*plK(p)*100)/100);
-function plCard(p,who){
-  const o=S.orders.find(x=>x.id==p.order_id)||{},pd=Number(p.paid),td=Number(p.total_due),k=plK(p),nxt=k<p.months?addM(p.start_at,k+1):null,dueNow=Math.max(0,plReq(p)-pd);
-  const st=p.status=='paid'?'✅ Paid':p.status=='cancelled'?'✖ Cancelled':p.collect_flag?'⚠ Overdue':dueNow>0.005?'⏰ Payment due':'🟢 Active';
-  return`<div class=box><div class=row><b>${o.id?oid(o):'Order'}${who!='cust'?' · '+esc(o.customer_name):''}</b><span class=mu>${st}</span></div>
-<div class=mu>${p.months} month${p.months>1?'s':''} · ${php(p.monthly)} / month${Number(p.interest)>0?' · incl. 5% interest':''}</div>
-<div class=bar><i style="width:${Math.min(100,td>0?pd/td*100:0)}%"></i></div>
-<div class=row><span>Paid ${php(pd.toFixed(2))}</span><span class=mu>of ${php(td)}</span></div>
-${p.status=='active'?`<div class=mu style="margin-top:4px">${nxt?'Next due: '+fdate(nxt):'Final payment is due'}${dueNow>0.005?` · Due now: ${php(dueNow.toFixed(2))}`:''}<br>${prof.card_active&&who=='cust'?'XDRG Card: the exact due is taken on the due date':'Auto-deduct: about '+Math.ceil(Number(p.monthly)/30*PER_PESO)+' coins per day'}</div>`:''}
-${who!='cust'&&p.status=='active'?`<div class=dt>Address: ${esc(o.address)}<br>Number: ${esc(o.phone)||'—'}</div><button class=btn onclick="collectUI('${safeId(p.id)}')">💰 Collected cash</button><button class="btn o" onclick="go('chat','${safeId(p.customer_id)}')">💬 Message customer</button>`:''}</div>`;
-}
-function paylaterPage(){
-  const mine=S.paylater.filter(p=>p.customer_id==me.id);
-  return phdr('XdrgPayLater')+`<div id=main><div class=coin><b>💳 XdrgPayLater</b><div style="margin-top:6px">Buy now and pay in installments with your XDRG Coins. Choose it at checkout.</div></div>
-<div class=sec><h4>PLANS</h4>
-<div class=row style="padding:8px 4px"><b>1 month</b><span class=mu>Pay the full amount next month</span></div>
-<div class=row style="padding:8px 4px"><b>3 months</b><span class=mu>Equal payment every month</span></div>
-<div class=row style="padding:8px 4px"><b>10 months</b><span class=mu>Small monthly payment + 5% interest</span></div>
-<p class=mu style="padding:6px 4px">Coins are deducted until your plan is complete. If you are short on the due date, the admin will message you, and a rider will collect it if it is still unpaid.</p></div>
-<div class=sec style="padding:0"><h4 style="padding:10px 12px 0">MY INSTALLMENTS</h4>${mine.length?mine.map(p=>plCard(p,'cust')).join(''):'<p class=mu style="padding:12px">No XdrgPayLater plans yet.</p>'}</div></div>`;
-}
-function plStaff(){
-  const l=[...S.paylater].sort((a,b)=>(b.collect_flag-a.collect_flag)||((a.status=='active'?0:1)-(b.status=='active'?0:1)));
-  const act=S.paylater.filter(p=>p.status=='active'),out=act.reduce((s,p)=>s+Number(p.total_due)-Number(p.paid),0);
-  return`<div class=box><div class=row><span>Active plans</span><b>${act.length}</b></div><div class=row><span>Outstanding</span><b class=pr>${php(out.toFixed(2))}</b></div><div class=row><span>Overdue (rider collects)</span><b>${act.filter(p=>p.collect_flag).length}</b></div></div>`+(l.length?l.map(p=>plCard(p,'staff')).join(''):'<p class=mu style="padding:12px">No PayLater plans yet.</p>');
-}
-function collectTab(){const l=S.paylater.filter(p=>p.status=='active'&&p.collect_flag);return l.length?l.map(p=>plCard(p,'rider')).join(''):'<p class=mu style="padding:20px;text-align:center">No payments to collect right now.</p>'}
-function collectUI(id){
-  const p=S.paylater.find(x=>x.id==id);if(!p)return;
-  const rem=Number(p.total_due)-Number(p.paid),due=Math.max(0,plReq(p)-Number(p.paid)),def=(due>0.005?due:Math.min(Number(p.monthly),rem)).toFixed(2);
-  mod(`<h3>💰 Collect Payment</h3><div class=mu>Remaining: ${php(rem.toFixed(2))}</div><label class=mu>Amount collected (₱)</label><input id=ca type=number min=0 step=0.01 value="${def}"><button class=btn onclick="doCollect('${safeId(id)}')">Enter</button><button class="btn g" onclick="mod()">Cancel</button>`);
-}
-async function doCollect(id){
-  const a=parseFloat($('#ca').value);if(!(a>0))return toast('Enter an amount');
-  const{error}=await safeRpc('collect_paylater',{p_id:id,p_amount:a});
-  if(error)return toast(error.message);mod();toast('Payment recorded ✔');reload();
-}
-
-/* ---------- Rating (product + rider) ---------- */
-const sgHTML=()=>[1,2,3,4,5].map(n=>`<span class="${n<=rt?'on':''}" onclick="rt=${n};$('#sg').innerHTML=sgHTML()">★</span>`).join('');
-function rateUI(o,p){
-  const od=S.orders.find(x=>x.id==o),it=od&&(od.items||[]).find(i=>i.id==p);if(!it)return;
-  rtO=o;rtP=p;rt=5;rtMode='product';
-  mod(`<h3>Rate Product</h3><div class=mu>${esc(it.n)}</div><div id=sg class=sg>${sgHTML()}</div><textarea id=rc rows=3 placeholder="Share your experience (optional)"></textarea><p class=mu>Give 5 stars to earn 15 XDRG Coins!</p><button class=btn onclick="submitRate()">Submit</button><button class="btn g" onclick="mod()">Cancel</button>`);
-}
-function rateRiderUI(o){
-  const od=S.orders.find(x=>x.id==o);if(!od)return;
-  const rd=S.couriers.find(c=>c.email==od.courier_email);
-  rtO=o;rt=5;rtMode='rider';
-  mod(`<h3>🛵 Rate the Rider</h3><div class=mu>${rd?esc(rd.name):'Your rider'} · Order ${oid(od)}</div><div id=sg class=sg>${sgHTML()}</div><textarea id=rc rows=3 placeholder="How was the delivery? (optional)"></textarea><button class=btn onclick="submitRate()">Submit</button><button class="btn g" onclick="mod()">Cancel</button>`);
-}
-async function submitRate(){
-  if(rtMode=='rider'){
-    const{error}=await safeRpc('rate_rider',{p_order:rtO,p_stars:rt,p_comment:$('#rc').value});
-    if(error)return toast(error.message);
-    toast('Thank you for rating your rider!');mod();reload();return;
-  }
-  const{data,error}=await safeRpc('rate_product',{p_order:rtO,p_product:rtP,p_stars:rt,p_comment:$('#rc').value});
-  if(error)return toast(error.message);
-  toast(data>0?'Thank you! You earned '+data+' XDRG Coins 🪙':'Thank you for your rating!');mod();reload();
-}
-
-/* ---------- Return / Refund ---------- */
-const retFor=o=>S.returns.find(r=>r.order_id==o.id);
-function retBtn(o){
-  if(o.status!='Delivered'||o.kind=='card')return'';
-  const r=retFor(o);
-  if(r)return`<div class=dt><b>Return / Refund:</b> ${RS[r.status]||esc(r.status)}<br>${esc(r.reason)}${r.owner_note?`<br><b>Shop reply:</b> ${esc(r.owner_note)}`:''}</div>`;
-  if(Date.now()-new Date(o.delivered_at||o.created_at)>7*864e5)return'<p class=mu style="margin-top:6px">The 7-day return window has ended.</p>';
-  return`<button class="btn o" onclick="retUI('${safeId(o.id)}')">↩ Return / Refund</button>`;
-}
-function retUI(id){
-  const o=S.orders.find(x=>x.id==id);if(!o)return;rblob=null;
-  mod(`<h3>↩ Return / Refund</h3><div class=mu>Order ${oid(o)} · ${php(o.total)}</div>${its(o)}
-<label class=mu>Reason</label><select id=rr>${RRS.map(r=>`<option>${esc(r)}</option>`).join('')}</select>
-<label class=mu>Details (optional)</label><textarea id=rd rows=3 placeholder="Explain the issue..."></textarea>
-<label class=mu>Photo proof (optional)</label><input type=file accept="image/*" onchange="if(this.files[0])shrink(this.files[0],b=>rblob=b,900)">
-<button class=btn onclick="submitRet('${safeId(o.id)}')">Submit Request</button><button class="btn g" onclick="mod()">Cancel</button>`);
-}
-async function submitRet(id){
-  let img=null;
-  if(rblob){toast('Uploading photo...');img=await up(rblob,'returns');if(!img)return}
-  const{error}=await sb.from('return_requests').insert({order_id:id,customer_id:me.id,reason:$('#rr').value,details:$('#rd').value.trim(),image_url:img,status:'Pending'});
-  if(error)return toast(error.message);
-  mod();toast('Return request submitted ✔');reload();
-}
-
-/* ---------- Modal, Automatic Storage Upload & Order Update Helpers ---------- */
-function mod(h){
-  const m=$('#modal');if(!m)return;
-  if(!h){m.classList.remove('on');m.innerHTML='';return}
-  m.innerHTML=`<div>${h}</div>`;m.classList.add('on');
-}
-function shrink(file,cb,max=900,fmt='jpeg'){
-  const r=new FileReader();
-  r.onload=e=>{
-    const im=new Image();
-    im.onload=()=>{
-      let w=im.width,h=im.height;
-      if(w>max||h>max){if(w>h){h=Math.round(h*max/w);w=max}else{w=Math.round(w*max/h);h=max}}
-      const c=document.createElement('canvas');c.width=w;c.height=h;
-      c.getContext('2d').drawImage(im,0,0,w,h);
-      c.toBlob(b=>cb(b),'image/'+fmt,0.85);
-    };
-    im.src=e.target.result;
-  };
-  r.readAsDataURL(file);
-}
-async function up(blob,folder){
-  const ext=blob&&blob.type=='image/png'?'png':'jpg';
-  const path=`${folder}/${me.id}_${Date.now()}.${ext}`;
-  const candidates=await resolveBucketCandidates();
-  let lastErr=null;
-  for(const b of candidates){
-    const{error}=await sb.storage.from(b).upload(path,blob,{upsert:true});
-    if(!error){
-      activeBucket=b;
-      return sb.storage.from(b).getPublicUrl(path).data.publicUrl;
-    }
-    lastErr=error;
-    if(!/bucket not found/i.test(error.message||'')){toast(error.message);return null}
-  }
-  toast(lastErr?lastErr.message:'Bucket not found');
-  return null;
-}
-async function upd(id,patch){
-  const idx=S.orders.findIndex(x=>x.id==id);
-  if(idx>=0){S.orders[idx]={...S.orders[idx],...patch};saveLocalOrder(S.orders[idx])}
-  const{error}=await sb.from('orders').update(patch).eq('id',id);
-  if(error&&idx<0)return toast(error.message);
-  toast('Updated ✔');reload();
-}
-async function assignRider(orderId,courierEmail){
-  const o=S.orders.find(x=>x.id==orderId);
-  const rd=S.couriers.find(c=>(c.email||'').toLowerCase()==String(courierEmail||'').toLowerCase());
-  const patch=rd
-    ?{courier_email:rd.email,status:o&&o.status=='Preparing'?'Courier accepted':o.status}
-    :{courier_email:null};
-  if(o){Object.assign(o,patch);saveLocalOrder(o)}
-  try{await sb.from('orders').update(patch).eq('id',orderId)}catch(e){}
-  toast(rd?'Assigned to '+rd.name+' ✔':'Rider unassigned');
-  reload();
-}
-
-/* ---------- Staff (Owner & Admin) ---------- */
-function staffTopupsBox(){
-  const pend=S.bankTopups.filter(t=>t.status=='Pending');
-  if(!pend.length)return'';
-  return`<div class=box><b>🏦 Pending XDRG Bank Top-Ups (${pend.length})</b>`+
-  pend.map(t=>`<div class=dt><div><b>${esc(t.customer_name||'Customer')}</b> · <b class=pr>${php(t.amount)}</b> (${esc(t.wallet||'E-Wallet')})</div>${t.ref_id?`<div class=mu>Ref: ${esc(t.ref_id)}</div>`:''}${t.proof_url?`<img class=pf src="${esc(t.proof_url)}" onclick="viewImg(this.src)">`:''}<div class=row style="margin-top:8px"><button class="btn s" onclick="confirmBankTopup('${safeId(t.id)}',true)">Confirm</button><button class="btn s g" onclick="confirmBankTopup('${safeId(t.id)}',false)">Decline</button></div></div>`).join('')+'</div>';
-}
-function staff(){
-  if(tab=='products'){
-    return`<div class=box><button class=btn onclick="prodUI()">+ Add Product</button></div><div class=grid>${plist('prodUI')}</div>`;
-  }
-  if(tab=='orders'){
-    return scanBtn()+staffTopupsBox()+(S.orders.length?S.orders.map(o=>`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${trk(o)}${cardVerifyBtn(o)}
-${o.status=='Preparing'?`<button class=btn onclick="upd('${safeId(o.id)}',{status:'Waiting for Courier'})">Release to Couriers</button>`:''}
-<label class=mu style="display:block;margin-top:8px">Assign Rider</label><select onchange="assignRider('${safeId(o.id)}',this.value)"><option value="">— Unassigned / Let rider claim —</option>${S.couriers.map(c=>`<option value="${esc(c.email)}" ${(o.courier_email||'').toLowerCase()==(c.email||'').toLowerCase()?'selected':''}>${esc(c.name)} (${esc(c.email)})</option>`).join('')}</select>
-${wbBtn(o)}${msgBtn(o)}
-${CANCELABLE.includes(o.status)?`<button class="btn o" onclick="cancelOrder('${safeId(o.id)}')">Cancel Order</button>`:''}</div>`).join(''):'<p class=mu style="padding:20px;text-align:center">No orders yet.</p>');
-  }
-  if(tab=='returns'){
-    return S.returns.length?S.returns.map(r=>{const o=S.orders.find(x=>x.id==r.order_id)||{};
-      return`<div class=box><div class=row><b>Order ${o.id?oid(o):''}</b><span>${RS[r.status]||esc(r.status)}</span></div><div class=mu>${esc(r.reason)}</div>${r.details?`<p style="margin-top:4px">${esc(r.details)}</p>`:''}${r.image_url?`<img class=pf src="${esc(r.image_url)}">`:''}
-${r.status=='Pending'?`<div class=row style="margin-top:8px"><button class="btn s" onclick="retAct('${safeId(r.id)}','Approved')">Approve</button><button class="btn s g" onclick="retAct('${safeId(r.id)}','Rejected')">Reject</button></div>`:''}</div>`}).join(''):'<p class=mu style="padding:20px;text-align:center">No return requests.</p>';
-  }
-  if(tab=='team'){
-    return`<div class=box><b>Couriers / Riders</b>${S.couriers.map(c=>`<div class=row style="padding:6px 0;border-bottom:1px solid var(--bd)"><span>${esc(c.name)} (${esc(c.email)})</span>${rAvg(c.email)}</div>`).join('')||'<p class=mu>No couriers yet.</p>'}</div>
-<div class=box><b>Admins</b>${S.admins.map(a=>`<div style="padding:6px 0;border-bottom:1px solid var(--bd)">${esc(a.email)}</div>`).join('')||'<p class=mu>No admins yet.</p>'}</div>`;
-  }
-  if(tab=='paylater')return plStaff();
-  return profileTab();
-}
-async function retAct(id,st){
-  const{error}=await sb.from('return_requests').update({status:st}).eq('id',id);
-  toast(error?error.message:'Return '+st);reload();
-}
-function prodUI(id){
-  const p=id?S.products.find(x=>x.id==id)||{name:'',price:'',stock:10,description:''}:{name:'',price:'',stock:10,description:''};pblob=null;
-  mod(`<h3>${id?'Edit':'New'} Product</h3>
-<label class=mu>Name</label><input id=pn2 value="${esc(p.name)}">
-<label class=mu>Price (₱)</label><input id=pp2 type=number value="${esc(p.price)}">
-<label class=mu>Stock</label><input id=ps2 type=number value="${esc(p.stock)}">
-<label class=mu>Description</label><textarea id=pd2 rows=3>${esc(p.description)}</textarea>
-<label class=mu>Photo</label><input type=file accept="image/*" onchange="if(this.files[0])shrink(this.files[0],b=>pblob=b,900)">
-<button class=btn onclick="saveProd('${safeId(id||'')}')">Save</button>${id?`<button class="btn g" onclick="delProd('${safeId(id)}')">Delete</button>`:''}<button class="btn o" onclick="mod()">Cancel</button>`);
-}
-async function saveProd(id){
-  let img=id?(S.products.find(x=>x.id==id)||{}).image_url:null;
-  if(pblob){toast('Uploading...');img=await up(pblob,'products');if(!img)return}
-  const row={name:$('#pn2').value.trim(),price:parseFloat($('#pp2').value)||0,stock:parseInt($('#ps2').value)||0,description:$('#pd2').value.trim(),image_url:img};
-  if(!row.name)return toast('Product name is required');
-  const{error}=id?await sb.from('products').update(row).eq('id',id):await sb.from('products').insert(row);
-  if(error)return toast(error.message);mod();toast('Saved ✔');reload();
-}
-async function delProd(id){if(!confirm('Delete this product?'))return;const{error}=await sb.from('products').delete().eq('id',id);toast(error?error.message:'Deleted');mod();reload()}
-
-/* ---------- Courier / Rider ---------- */
-function cour(){
-  if(tab=='collect')return collectTab();
-  if(tab=='profile')return profileTab();
-  const em=(me.email||'').toLowerCase();
-  const list=S.orders.filter(o=>o.status=='Waiting for Courier'||(o.courier_email||'').toLowerCase()==em);
-  const NX={'Courier accepted':['Shipping','Start Shipping'],'Shipping':['Ongoing','Out for Delivery'],'Ongoing':['Delivered','Mark as Delivered']};
-  return scanBtn()+(list.length?list.map(o=>{const n=NX[o.status];
-    return`<div class=box><div class=row><b>${oid(o)} · ${esc(o.status)}</b><span class=mu>${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${trk(o)}${cardVerifyBtn(o)}
-${o.status=='Waiting for Courier'?`<button class=btn onclick="upd('${safeId(o.id)}',{status:'Courier accepted',courier_email:'${esc(em)}'})">Accept Delivery</button>`:''}
-${n?`<button class=btn onclick="upd('${safeId(o.id)}',{status:'${n[0]}'})">${n[1]}</button>`:''}
-${shareBtn(o)}${wbBtn(o)}${msgBtn(o)}</div>`}).join(''):'<p class=mu style="padding:20px;text-align:center">No deliveries assigned.</p>');
-}
-
-boot();
-</script>
-</body>
-</html>
+  return`<div class="tx ${ok?'':'dis'}" ${sel&&ok?`onclick="ck.coupon='${c.id}';view='checkout';render()"`:''}><div class=ta>${c.percent?c.percent+'%':'₱'+c.amount}</div><div style="flex:1"><b>${cpLabel(c)} Coupon</b>${Number(c.min_spend)>0?`<div class=mu>Min. spend ${php(c.min_spend)}${ok?'':` · spend ${php(Number(c.min_spend)-sub)} more`}</div>`:''}<div class=mu>Expires ${fdate(c.expires_at)} ${ftime(c.expires_at)}</div></div>${se
