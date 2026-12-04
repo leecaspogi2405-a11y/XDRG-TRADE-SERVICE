@@ -18,7 +18,7 @@
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#0b0f19;font:14px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--tx)}
 #phone{position:fixed;inset:0;margin:auto;width:min(100vw,calc(100vh*9/16));height:min(100vh,calc(100vw*16/9));width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));background:var(--bg);overflow:hidden;box-shadow:0 0 40px #0008}
-#app{display:flex;flex-direction:column;height:100%;width:100%}
+#app{display:flex;flex-direction:column;height:100%;width:100%;overflow:auto}
 header{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;padding:calc(10px + env(safe-area-inset-top,0)) 12px 10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 8px #0002;z-index:2}
 .hr{display:flex;gap:14px;align-items:center}
 header b{flex:1;font-size:18px;letter-spacing:.3px}
@@ -147,7 +147,7 @@ input:disabled,input[readonly]{background:#f3f4f6;color:#777}
 </head>
 <body>
 <div id="phone">
-  <div id="app"></div>
+  <div id="app"><div class="lg"><h1>🛍️ XDRG Shop</h1><p class="tag">Loading...</p></div></div>
   <div id="modal"></div>
   <div id="toast"></div>
 </div>
@@ -187,25 +187,29 @@ const RL={customer:'Customer',rider:'Rider',owner:'Owner',admin:'Admin'},RORD={o
 const ZIP={anda:'2405',alaminos:'2404',bani:'2407',agno:'2408',aguilar:'2415',alcala:'2425',binmaley:'2417',dagupan:'2400',lingayen:'2401',urdaneta:'2428',villasis:'2427',bolinao:'2406'};
 const PSGC='https://psgc.gitlab.io/api';
 
-const sb=(window.supabase&&typeof window.supabase.createClient==='function')
-  ?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+let sb=null;
+try{
+  if(window.supabase&&typeof window.supabase.createClient==='function'){
+    sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
       auth:{storage:safeStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
-    })
-  :null;
+    });
+  }
+}catch(e){console.error('Supabase init:',e)}
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const php=n=>'₱'+Number(n||0).toLocaleString();
 const peso=n=>'₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
-const fdate=d=>new Date(d).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
-const fday=d=>new Date(d).toLocaleDateString([],{day:'2-digit',month:'short'});
-const ftime=d=>new Date(d).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+const safeDate=d=>{const t=new Date(d).getTime();return Number.isFinite(t)?t:Date.now()};
+const fdate=d=>new Date(safeDate(d)).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
+const fday=d=>new Date(safeDate(d)).toLocaleDateString([],{day:'2-digit',month:'short'});
+const ftime=d=>new Date(safeDate(d)).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const mnl=d=>d.toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});
 const fmtCd=ms=>{const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return(d?d+'d ':'')+[h,m,x].map(n=>String(n).padStart(2,'0')).join(':')};
 
 let me=null,prof={},role='customer',tab='',q='',pur='all',amode='login',pblob=null,rblob=null,view=null,chatWith=null,chatF='all',pq='',addrFrom=null,cart=lsGet('shop_cart',[]);
 if(!Array.isArray(cart))cart=[];
-let recov=/type=recovery/.test(location.hash);
+let recov=/type=recovery/.test(location.hash||'');
 let ck={},kc={},AE={},rt=5,rtO=null,rtP=null,rtMode='product',lo={amt:null,net:null,phone:''};
 let vc={order:'',pin:'',secret:''},tp={method:'GCash',amount:'',blob:null,prev:'',phone:null},showPin=false,scanMode='waybill';
 let selV=null,tid=null,map=null,mk=null,scanner=null,rtc=null,busyLock=false,booted=false;
@@ -221,6 +225,11 @@ const toast=t=>{
   e.textContent=t;e.style.display='block';
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>{e.style.display='none'},3600);
 };
+function showFatal(err){
+  const app=$('#app');if(!app)return;
+  const msg=esc(err&&err.message?err.message:String(err||'Unknown error'));
+  app.innerHTML=`<div class="lg"><h1>🛍️ XDRG Shop</h1><p class="tag">App error detected</p><div class="box"><div class="cx" style="margin-top:0">${msg}</div><button class="btn" onclick="location.reload()">Reload App</button></div></div>`;
+}
 async function once(fn){if(busyLock)return;busyLock=true;try{return await fn()}finally{busyLock=false}}
 const sv=()=>lsSet('shop_cart',cart);
 const isStaff=()=>role=='owner'||role=='admin';
@@ -233,11 +242,7 @@ function mod(html){
 }
 document.addEventListener('click',e=>{if(e.target&&e.target.id=='modal'){if(scanner)scanClose();else mod()}},true);
 
-window.addEventListener('error',e=>{
-  console.error(e.message||e);
-  const app=$('#app');
-  if(app&&!app.innerHTML.trim())app.innerHTML=loginUI();
-});
+window.addEventListener('error',e=>{console.error(e.message||e);showFatal(e.message||e.error)});
 window.addEventListener('unhandledrejection',e=>console.error(e.reason));
 
 function shrink(file,cb,max=600,type){
@@ -269,7 +274,7 @@ async function up(blob,dir){
 
 const avg=id=>{const r=S.ratings.filter(x=>x.product_id==id);return r.length?{a:r.reduce((s,x)=>s+x.stars,0)/r.length,n:r.length}:null};
 const myRate=(o,p)=>S.ratings.find(r=>r.order_id==o&&r.product_id==p&&r.customer_id==me.id);
-const activeCp=()=>S.coupons.filter(c=>!c.used&&new Date(c.expires_at)>new Date());
+const activeCp=()=>S.coupons.filter(c=>!c.used&&safeDate(c.expires_at)>Date.now());
 const oid=o=>'#'+String(o.id||'').slice(0,6).toUpperCase();
 const cpLabel=c=>c.percent?`${c.percent}% off`:`₱${c.amount}`;
 const cpDisc=(c,sub)=>sub<Number(c.min_spend||0)?0:Math.min(sub,c.percent?Math.round(sub*c.percent)/100:Number(c.amount));
@@ -279,13 +284,13 @@ const hasV=p=>Array.isArray(p.variants)&&p.variants.length>0;
 const vOpt=(p,v)=>(p.variants||[]).find(x=>x.name==v);
 const basePrice=(p,v)=>{const o=vOpt(p,v);return o&&o.price!==null&&o.price!==undefined&&o.price!==''?Number(o.price):Number(p.price)};
 const stockOf=(p,v)=>hasV(p)?(vOpt(p,v)?Number(vOpt(p,v).stock):0):Number(p.stock);
-const fl=p=>{if(!p||!p.flash_percent||!p.flash_ends||new Date(p.flash_ends)<=new Date()||!(p.flash_stock>0))return null;return{pct:p.flash_percent,left:p.flash_stock,ends:p.flash_ends}};
+const fl=p=>{if(!p||!p.flash_percent||!p.flash_ends||safeDate(p.flash_ends)<=Date.now()||!(p.flash_stock>0))return null;return{pct:p.flash_percent,left:p.flash_stock,ends:p.flash_ends}};
 const eff=(p,v)=>{const f=fl(p),b=basePrice(p,v);return f?Math.round(b*(100-f.pct))/100:b};
 const maxQ=(p,v)=>{const f=fl(p);return Math.min(stockOf(p,v),f?f.left:Infinity)};
 const nrm=s=>String(s||'').trim().toLowerCase();
 const shipBase=(muni,brgy)=>{
   if(nrm(brgy)){for(const f of S.ship){if(nrm(f.municipality)!=nrm(muni))continue;if(String(f.place).split('/').some(x=>nrm(x)==nrm(brgy)))return Number(f.fee)}}
-  return Number(S.shop.default_shipping??179);
+  return Number((S.shop&&S.shop.default_shipping)??179);
 };
 const shipFee=(muni,brgy)=>prof.card_active?0:shipBase(muni,brgy);
 const unM=()=>me?S.msgs.filter(m=>m.receiver_id==me.id&&!m.read_at).length:0;
@@ -330,7 +335,7 @@ async function enter(u){
       sb.from('profiles').select('*').eq('id',u.id).maybeSingle(),
       sb.from('admins').select('*')
     ]);
-    S.couriers=c.data||[];S.admins=a.data||[];prof=p.data||{};
+    S.couriers=(c&&c.data)||[];S.admins=(a&&a.data)||[];prof=(p&&p.data)||{};
   }catch(err){console.error(err)}
   role=e==OWNER?'owner':S.admins.some(x=>(x.email||'').toLowerCase()==e)?'admin':S.couriers.some(x=>(x.email||'').toLowerCase()==e)?'courier':'customer';
   tab='';view=null;
@@ -350,7 +355,7 @@ async function loadNotifs(){
 }
 async function load(tick=true){
   if(!sb||!me)return;
-  if(tick)await Promise.all([sb.rpc('paylater_tick'),sb.rpc('auto_cancel_orders')]).catch(()=>{});
+  if(tick)await Promise.allSettled([sb.rpc('paylater_tick'),sb.rpc('auto_cancel_orders')]);
   const results=await Promise.allSettled([
     sb.from('products').select('*').order('created_at',{ascending:false}),
     sb.from('orders').select('*').order('created_at',{ascending:false}),
@@ -406,7 +411,7 @@ setInterval(()=>{if(me&&!view&&!modalOn()&&!typing())reload()},30000);
 setInterval(async()=>{if(!me)return;if(view=='chat'){await loadMsgs();markRead(chatWith);drawChat()}else if(view=='track')fetchLoc()},8000);
 let lastCd=0;
 setInterval(()=>{document.querySelectorAll('.cd').forEach(e=>{
-  const t=new Date(e.dataset.end)-Date.now();e.textContent=t>0?fmtCd(t):'Ended';
+  const t=safeDate(e.dataset.end)-Date.now();e.textContent=t>0?fmtCd(t):'Ended';
   if(t<=0&&me&&Date.now()-lastCd>8000){lastCd=Date.now();load(false).then(()=>{if(!view&&!modalOn()&&!typing())render()}).catch(()=>{})}
 })},1000);
 setInterval(()=>{if(shareId&&lastPos&&Date.now()-lastSend>10000)sendPos(lastPos)},5000);
@@ -487,8 +492,7 @@ function render(){
   try{renderNow(app)}
   catch(err){
     console.error(err);
-    app.innerHTML=loginUI();
-    toast('Display error: '+(err.message||err));
+    showFatal(err);
   }
 }
 function renderNow(app){
@@ -546,7 +550,7 @@ function drawLoc(r){
   const info=$('#tinfo');if(!info||view!='track'||!map)return;
   const o=S.orders.find(x=>x.id==tid)||{},rd=S.couriers.find(c=>c.email==o.courier_email);
   if(!r){info.innerHTML='<b>The rider has not shared a location yet.</b><div class=mu>Live location updates automatically once the rider allows Location.</div>';return}
-  const ll=[r.lat,r.lng],ago=Math.max(0,Math.round((Date.now()-new Date(r.updated_at))/1000)),stale=ago>120;
+  const ll=[r.lat,r.lng],ago=Math.max(0,Math.round((Date.now()-safeDate(r.updated_at))/1000)),stale=ago>120;
   const t=ago<60?ago+' sec':Math.round(ago/60)+' min';
   if(!mk){mk=L.marker(ll,{icon:riderIcon(stale)}).addTo(map);map.setView(ll,16)}else{mk.setLatLng(ll);mk.setIcon(riderIcon(stale));if(!stale)map.panTo(ll)}
   info.innerHTML=stale?`<b>⚠ Last seen ${t} ago</b><div class=mu>Last known location of the rider.</div>`:`<b>🛵 ${rd?esc(rd.name):'Your rider'} is on the way</b><div class=mu>Updated ${t} ago</div>`;
@@ -797,7 +801,7 @@ async function vcSubmit(outcome){
   });
 }
 function topupAdmin(){
-  const l=[...S.topups].sort((a,b)=>(a.status=='Pending'?0:1)-(b.status=='Pending'?0:1)||new Date(b.created_at)-new Date(a.created_at)).slice(0,15);
+  const l=[...S.topups].sort((a,b)=>(a.status=='Pending'?0:1)-(b.status=='Pending'?0:1)||safeDate(b.created_at)-safeDate(a.created_at)).slice(0,15);
   return`<div class=box><b>💵 Add money requests</b>${l.length?l.map(t=>`<div class=tr style="align-items:flex-start"><div><b>${esc(t.name)}</b> · ${t.method}<div class=mu>${fdate(t.created_at)} ${ftime(t.created_at)} · ${esc(t.phone)||'no number'}</div>${t.proof_url?`<img src="${esc(t.proof_url)}" style="width:80px;border-radius:8px;margin-top:4px;cursor:pointer" onclick="viewImg(this.src)">`:''}${topupBtns(t)}</div><b class=pr>${peso(t.amount)}</b></div>`).join(''):'<p class=mu style="margin-top:6px">No requests yet.</p>'}</div>`;
 }
 function ownerBank(){
@@ -820,7 +824,7 @@ async function markRead(from){
 }
 function chatsPage(){
   const map2={};S.msgs.forEach(m=>{const o=m.sender_id==me.id?m.receiver_id:m.sender_id;(map2[o]=map2[o]||[]).push(m)});
-  let rows=Object.entries(map2).map(([id,l])=>({id,l:l[l.length-1],t:new Date(l[l.length-1].created_at),un:l.filter(m=>m.receiver_id==me.id&&!m.read_at).length})).sort((a,b)=>b.t-a.t);
+  let rows=Object.entries(map2).map(([id,l])=>({id,l:l[l.length-1],t:safeDate(l[l.length-1].created_at),un:l.filter(m=>m.receiver_id==me.id&&!m.read_at).length})).sort((a,b)=>b.t-a.t);
   if(chatF=='act')rows=rows.filter(r=>Date.now()-r.t<864e5);
   return phdr('Chats',`<button onclick="go('people')" style="font-size:26px">＋</button>`)+`<div id=main><div class=chips><button class="${chatF=='all'?'on':''}" onclick="chatF='all';render()">All</button><button class="${chatF=='act'?'on':''}" onclick="chatF='act';render()">Active</button></div>`+
   (rows.length?rows.map(r=>{const p=person(r.id),mine=r.l.sender_id==me.id;return`<div class=ch onclick="go('chat','${r.id}')">${avh(p.avatar_url,p.name)}<div class=t><b>${esc(p.name)} <em class="rl ${p.role}">${RL[p.role]||''}</em></b><div class=mu style="${r.un?'color:#222;font-weight:700':''}">${mine?'You: ':''}${r.l.image_url&&!r.l.body?'📷 Photo':esc((r.l.body||'').replace(/\s+/g,' '))}</div></div><span class=mu>${fday(r.t)}</span>${r.un?`<i class=bd style="position:static;background:var(--ac);color:#fff">${r.un}</i>`:''}</div>`}).join(''):'<div class=empty>No chats yet. Tap ＋ to start a new chat.</div>')+'</div>';
@@ -909,7 +913,7 @@ function plist(fn){const f=S.products.filter(p=>((p.name||'')+' '+(p.description
   return f.length?f.map(p=>pcard(p,fn)).join(''):'<div class=empty style="grid-column:1/3">No products yet.</div>'}
 function flashSec(){
   const l=S.products.filter(p=>fl(p));if(!l.length)return'';
-  const end=l.reduce((m,p)=>Math.min(m,new Date(p.flash_ends)),Infinity);
+  const end=l.reduce((m,p)=>Math.min(m,safeDate(p.flash_ends)),Infinity);
   return`<div class=sec><div class=fh><b style="color:var(--ac);font-size:16px">⚡ FLASH SALE</b><span class=mu>Ends in</span><span class=cd data-end="${new Date(end).toISOString()}">${fmtCd(end-Date.now())}</span></div><div class=fs>${l.map(p=>pcard(p,'pview')).join('')}</div></div>`;
 }
 function pview(id,keep){
@@ -917,7 +921,7 @@ function pview(id,keep){
   if(!keep)selV=null;
   const a=avg(p.id),f=fl(p),hv=hasV(p),mq=hv?(selV?maxQ(p,selV):(p.stock>0?1:0)):maxQ(p,null),gal=[p.image_url,...(p.images||[])].filter(Boolean);
   mod(`${gal.length?`<img class=big id=gi src="${esc(gal[0])}">`:''}${gal.length>1?`<div class=thumbs>${gal.map(u=>`<img src="${esc(u)}" onclick="$('#gi').src=this.src">`).join('')}</div>`:''}
-<div style="margin-top:8px"><span class=pr style="font-size:22px">${php(eff(p,selV))}</span>${f?`<span class=old>${php(basePrice(p,selV))}</span> <span class=fb style="position:static;border-radius:4px">-${f.pct}%</span>`:''}</div>${f?`<div class=row style="margin:6px 0"><span class=mu>⚡ Flash sale · ${f.left} left</span><span class=cd data-end="${f.ends}">${fmtCd(new Date(f.ends)-Date.now())}</span></div>`:''}
+<div style="margin-top:8px"><span class=pr style="font-size:22px">${php(eff(p,selV))}</span>${f?`<span class=old>${php(basePrice(p,selV))}</span> <span class=fb style="position:static;border-radius:4px">-${f.pct}%</span>`:''}</div>${f?`<div class=row style="margin:6px 0"><span class=mu>⚡ Flash sale · ${f.left} left</span><span class=cd data-end="${f.ends}">${fmtCd(safeDate(f.ends)-Date.now())}</span></div>`:''}
 <h3>${esc(p.name)}</h3><div><span class=star>${a?'★ '+a.a.toFixed(1):'☆'}</span> <span class=mu>${a?a.n+' rating(s)':'No ratings yet'} · ${p.stock>0?(hv&&selV?stockOf(p,selV)+' in stock':p.stock+' in stock'):'Sold out'}</span></div>
 ${hv?`<div class=mu style="margin-top:8px">Choose an option</div><div class=cc style="margin:6px 0">${p.variants.map((o,i)=>`<button class="${selV==o.name?'on':''}" ${Number(o.stock)<1?'disabled':''} onclick="pickV('${p.id}',${i})">${esc(o.name)}${o.price?' · '+php(o.price):''}</button>`).join('')}</div>`:''}
 <p style="margin:8px 0;white-space:pre-wrap">${esc(p.description)}</p>${mq>0?`<button class="btn o" onclick="add('${p.id}')">Add to Cart</button><button class=btn onclick="add('${p.id}',1)">Buy Now</button>`:'<button class="btn g" disabled>Sold Out</button>'}<button class="btn g" onclick="mod()">Close</button>`);
@@ -956,7 +960,7 @@ function cust(){
   const unrated=mine.filter(o=>o.status=='Delivered').reduce((a,o)=>a+(o.items||[]).filter(i=>i.id&&!myRate(o.id,i.id)).length,0);
   const sel=pur=='all'?mine:mine.filter(o=>G[pur].includes(o.status));
   const ic=[['prep','🧾','Preparing'],['ship','📦','To Ship'],['recv','🚚','To Receive'],['done','⭐','Delivered / Rate'],['canc','❌','Cancelled']];
-  const act=S.paylater.filter(p=>p.customer_id==me.id&&p.status=='active').length,ci=ciState(),acm=Number(S.shop.auto_cancel_minutes||0),bk=!!(prof.card_active&&S.card);
+  const act=S.paylater.filter(p=>p.customer_id==me.id&&p.status=='active').length,ci=ciState(),acm=Number((S.shop&&S.shop.auto_cancel_minutes)||0),bk=!!(prof.card_active&&S.card);
   return`<div class=mh onclick="$('#af').click()">${avh(prof.avatar_url,prof.name||me.email)}<div><b>${esc(prof.name||me.email)}</b><div style="font-size:12px;opacity:.9">${esc(me.email)}</div><div style="font-size:11px;opacity:.85">${prof.card_no?'💠 '+esc(prof.card_no)+' · ':''}Tap photo to change</div></div></div><input id=af type=file accept="image/*" hidden onchange="setAvatar(this)">
 <div class=box><div class=row><b>My Purchases</b><span class=mu style="cursor:pointer" onclick="pur='all';render()">View Purchase History ›</span></div>
 <div class=pu>${ic.map(i=>{const n=i[0]=='done'?unrated:cnt(i[0]);return`<div class="${pur==i[0]?'on':''}" onclick="pur='${i[0]}';render()"><span>${i[1]}</span>${n?`<i class=bd style="background:var(--ac);color:#fff;right:6px">${n}</i>`:''}${i[2]}</div>`}).join('')}</div></div>
@@ -978,7 +982,7 @@ async function cancelOrder(id){
   toast(error?error.message:'Order cancelled');reload();
 }
 
-const cardFree=()=>Math.floor((Date.now()-new Date(me.created_at))/864e5)<=CARD_FREE_DAYS;
+const cardFree=()=>Math.floor((Date.now()-safeDate(me.created_at))/864e5)<=CARD_FREE_DAYS;
 const cardPrice=()=>cardFree()?0:PRICE_CARD;
 function cardVisual(){
   const s=S.shop||{};
@@ -1391,7 +1395,7 @@ function prodUI(id){
 <label class=mu>Description</label><textarea id=pd rows=3>${esc(p.description||'')}</textarea>
 <label class=mu>Flash Sale % (0 = off)</label><input id=pfp type=number min=0 max=99 value="${esc(p.flash_percent||0)}">
 <label class=mu>Flash Sale Stock</label><input id=pfs type=number min=0 value="${esc(p.flash_stock||0)}">
-<label class=mu>Flash Sale Hours Left (0 = off)</label><input id=pfh type=number min=0 value="${p.flash_ends?Math.max(1,Math.round((new Date(p.flash_ends)-Date.now())/36e5)):0}">
+<label class=mu>Flash Sale Hours Left (0 = off)</label><input id=pfh type=number min=0 value="${p.flash_ends?Math.max(1,Math.round((safeDate(p.flash_ends)-Date.now())/36e5)):0}">
 <label class=mu>Photo</label><input type=file accept="image/*" onchange="shrink(this.files[0],b=>pblob=b,700)">
 <button class=btn onclick="prodSave()">Save</button><button class="btn g" onclick="mod()">Cancel</button>`);
 }
