@@ -19,7 +19,20 @@
 </head>
 <body>
 <div id="phone">
-  <div id="app"><div class="lg"><h1>XDRG Shop</h1><p class="tag">Loading...</p></div></div>
+  <div id="app">
+    <div class="lg">
+      <h1>XDRG Shop</h1>
+      <p class="tag">Shop, pay, and track your parcel.</p>
+      <div class="box">
+        <h3 style="margin-bottom:8px">Log In</h3>
+        <input id="em" type="email" placeholder="Email" autocomplete="email">
+        <input id="pw" type="password" placeholder="Password (min. 6 characters)" autocomplete="current-password">
+        <button class="btn" type="button" onclick="window.auth && window.auth()">LOG IN</button>
+        <button class="btn o" type="button" onclick="window.amode='forgot';window.render && window.render()">Forgot password?</button>
+        <button class="btn o" type="button" onclick="window.amode='reg';window.render && window.render()">Create new account</button>
+      </div>
+    </div>
+  </div>
   <div id="modal"></div>
   <div id="toast"></div>
 </div>
