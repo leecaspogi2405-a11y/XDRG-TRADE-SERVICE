@@ -28,7 +28,6 @@ header button{background:none;border:0;color:#fff;font-size:21px;position:relati
 .bd{position:absolute;top:-6px;right:-8px;background:#fff;color:var(--ac);font:700 10px system-ui;border-radius:9px;padding:1px 5px;font-style:normal;box-shadow:0 1px 3px #0003}
 #main{flex:1;overflow:auto;padding-bottom:14px;overscroll-behavior-y:contain}
 .ptr{text-align:center;font-size:12px;color:var(--mu);padding:0 10px;height:0;overflow:hidden;transition:height .15s ease;display:flex;align-items:center;justify-content:center}
-.ptr.show{height:38px}
 nav{display:flex;background:#fff;border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0);box-shadow:0 -2px 10px #0000000d;flex:none}
 nav button{flex:1;padding:8px 1px;border:0;background:none;color:var(--mu);font-size:10px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;position:relative}
 nav button span{font-size:21px}
@@ -1448,27 +1447,39 @@ async function placeOrder() {
 
   await once(async () => {
     const items = c.rows.map(r => ({ id: r.p.id, n: r.p.name, v: r.v, p: r.u, q: r.q, img: r.p.image_url || '', flash: !!fl(r.p) }));
-    const baseRow = {
-      customer_id: me.id, customer_email: me.email, customer_name: ck.name.trim(), phone: (ck.phone || '').trim(),
-      address: ck.full.trim(), courier_name: ck.courier, items, subtotal: c.sub,
-      coupon_amount: disc, card_discount: cardDisc, shipping_fee: ship, total,
-      pay_method: ck.pay, pay_months: ck.pay == 'XdrgPayLater' ? ck.months : null, paid_bank: bankEligible ? total : 0,
-      status: 'Preparing', kind: 'order'
+    const minimalRow = {
+      customer_id: me.id,
+      customer_name: ck.name.trim(),
+      phone: (ck.phone || '').trim(),
+      address: ck.full.trim(),
+      courier_name: ck.courier,
+      items,
+      subtotal: c.sub,
+      coupon_amount: disc,
+      shipping_fee: ship,
+      total,
+      pay_method: ck.pay,
+      pay_months: ck.pay == 'XdrgPayLater' ? ck.months : null,
+      status: 'Preparing'
     };
-    const withCoupon = cp ? { ...baseRow, coupon_id: cp.id } : { ...baseRow };
     const fullRow = {
-      ...withCoupon,
+      ...minimalRow,
+      customer_email: me.email || null,
+      card_discount: cardDisc,
+      paid_bank: bankEligible ? total : 0,
+      kind: 'order',
       province: (ck.province || '').trim() || null,
       municipality: muni,
       barangay: brgy,
       postal_code: (ck.postal || '').trim() || null,
       purok: ck.purok ? String(ck.purok).trim() : null,
-      landmark: (ck.landmark || '').trim() || null
+      landmark: (ck.landmark || '').trim() || null,
+      ...(cp ? { coupon_id: cp.id } : {})
     };
 
     let { data, error } = await sb.from('orders').insert(fullRow).select().single();
-    if (error && /coupon_id|column|schema cache|42703|PGRST204/i.test(error.message || '')) {
-      const r2 = await sb.from('orders').insert(baseRow).select().single();
+    if (error && /column|schema cache|42703|PGRST204/i.test(error.message || '')) {
+      const r2 = await sb.from('orders').insert(minimalRow).select().single();
       data = r2.data;
       error = r2.error;
     }
