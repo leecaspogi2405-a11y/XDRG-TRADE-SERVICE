@@ -19,15 +19,17 @@
 html,body{height:100%;background:#0b0f19;font:14px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--tx)}
 #phone{position:fixed;inset:0;margin:auto;width:min(100vw,calc(100vh*9/16));height:min(100vh,calc(100vw*16/9));width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));background:var(--bg);overflow:hidden;box-shadow:0 0 40px #0008}
 #app{display:flex;flex-direction:column;height:100%;width:100%;overflow:auto}
-header{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;padding:calc(10px + env(safe-area-inset-top,0)) 12px 10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 8px #0002;z-index:2}
+header{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;padding:calc(10px + env(safe-area-inset-top,0)) 12px 10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 8px #0002;z-index:2;flex:none}
 .hr{display:flex;gap:14px;align-items:center}
 header b{flex:1;font-size:18px;letter-spacing:.3px}
 header button{background:none;border:0;color:#fff;font-size:21px;position:relative;cursor:pointer;padding:2px}
 .sr{background:#fff;border-radius:10px;display:flex;align-items:center;padding:0 10px;color:var(--ac)}
 .sr input{border:0;margin:0;background:none;padding:10px 6px;color:#222;outline:0;flex:1}
 .bd{position:absolute;top:-6px;right:-8px;background:#fff;color:var(--ac);font:700 10px system-ui;border-radius:9px;padding:1px 5px;font-style:normal;box-shadow:0 1px 3px #0003}
-#main{flex:1;overflow:auto;padding-bottom:14px}
-nav{display:flex;background:#fff;border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0);box-shadow:0 -2px 10px #0000000d}
+#main{flex:1;overflow:auto;padding-bottom:14px;overscroll-behavior-y:contain}
+.ptr{text-align:center;font-size:12px;color:var(--mu);padding:0 10px;height:0;overflow:hidden;transition:height .15s ease;display:flex;align-items:center;justify-content:center}
+.ptr.show{height:38px}
+nav{display:flex;background:#fff;border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0);box-shadow:0 -2px 10px #0000000d;flex:none}
 nav button{flex:1;padding:8px 1px;border:0;background:none;color:var(--mu);font-size:10px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;position:relative}
 nav button span{font-size:21px}
 nav button.on{color:var(--ac);font-weight:700}
@@ -232,12 +234,21 @@ let me = null, prof = {}, role = 'customer', tab = '', q = '', pur = 'all', amod
 let cart = lsGet('shop_cart', []);
 if (!Array.isArray(cart)) cart = [];
 let recov = /type=recovery/.test(location.hash || '');
-let ck = {}, kc = {}, AE = {}, rt = 5, rtO = null, rtP = null, rtMode = 'product', lo = { amt: null, net: null, phone: '' };
-let vc = { order: '', pin: '', secret: '' }, tp = { method: 'GCash', amount: '', blob: null, prev: '', phone: null }, showPin = false, scanMode = 'waybill';
-let selV = null, tid = null, map = null, mk = null, scanner = null, rtc = null, busyLock = false, booted = false;
+let ck = lsGet('xdrg_draft_ck', { courier: 'XD Courier', pay: 'COD', months: 1, couponId: '' });
+let kc = lsGet('xdrg_draft_kc', {});
+let AE = lsGet('xdrg_draft_ae', {});
+let rt = 5, rtO = null, rtP = null, rtMode = 'product', lo = { amt: null, net: null, phone: '' };
+let vc = { mode: 'pin', order: '', pin: '', secret: '' }, tp = { method: 'GCash', amount: '', blob: null, prev: '', phone: null }, showPin = false, scanMode = 'waybill';
+let selV = null, tid = null, map = null, mk = null, scanner = null, busyLock = false, booted = false;
 let shareId = null, shareOffFor = null, shareDenied = false, watchId = null, lastSend = 0, lastPos = null, wl = null;
 let stF = 'all', orF = 'all', retF = 'all', edProd = null, proofBlob = null;
 const S = { products: [], orders: [], couriers: [], admins: [], msgs: [], people: [], ratings: [], coupons: [], paylater: [], loads: [], notifs: [], addrs: [], returns: [], shop: {}, rr: [], ship: [], card: null, bank: null, btx: [], topups: [] };
+
+const persistDrafts = () => {
+  lsSet('xdrg_draft_ck', ck);
+  lsSet('xdrg_draft_kc', kc);
+  lsSet('xdrg_draft_ae', AE);
+};
 
 let toastTimer = null;
 const toast = t => {
@@ -262,7 +273,6 @@ async function once(fn) {
 const sv = () => lsSet('shop_cart', cart);
 const isStaff = () => role == 'owner' || role == 'admin';
 const modalOn = () => { const m = $('#modal'); return !!(m && m.classList.contains('on')); };
-const typing = () => !!(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
 function mod(html) {
   const m = $('#modal');
   if (!m) return;
@@ -322,6 +332,8 @@ const fl = p => { if (!p || !p.flash_percent || !p.flash_ends || new Date(p.flas
 const eff = (p, v) => { const f = fl(p), b = basePrice(p, v); return f ? Math.round(b * (100 - f.pct)) / 100 : b; };
 const maxQ = (p, v) => { const f = fl(p); return Math.min(stockOf(p, v), f ? f.left : Infinity); };
 const nrm = s => String(s || '').trim().toLowerCase();
+const hasBankCard = () => !!(prof && prof.card_active && S.card);
+const isBankPay = pm => pm == 'XDRG Bank';
 const shipBase = (muni, brgy) => {
   if (nrm(brgy)) {
     for (const f of S.ship) {
@@ -331,7 +343,7 @@ const shipBase = (muni, brgy) => {
   }
   return Number((S.shop && S.shop.default_shipping) ?? 179);
 };
-const shipFee = (muni, brgy) => prof.card_active ? 0 : shipBase(muni, brgy);
+const shipFee = (muni, brgy, payMethod) => (isBankPay(payMethod) && hasBankCard()) ? 0 : shipBase(muni, brgy);
 const unM = () => me ? S.msgs.filter(m => m.receiver_id == me.id && !m.read_at).length : 0;
 const unN = () => me ? S.notifs.filter(n => !n.read).length : 0;
 function paintBadges() {
@@ -376,7 +388,7 @@ async function enter(u) {
   role = e == OWNER ? 'owner' : S.admins.some(x => (x.email || '').toLowerCase() == e) ? 'admin' : S.couriers.some(x => (x.email || '').toLowerCase() == e) ? 'courier' : 'customer';
   tab = ''; view = null;
   render();
-  try { await load(); render(); subRT(); } catch (err) { console.error(err); }
+  try { await load(false); render(); } catch (err) { console.error(err); }
 }
 
 async function loadMsgs() {
@@ -389,7 +401,7 @@ async function loadNotifs() {
   const { data } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(60);
   if (data) S.notifs = data;
 }
-async function load(tick = true) {
+async function load(tick = false) {
   if (!sb || !me) return;
   if (tick) await Promise.all([sb.rpc('paylater_tick'), sb.rpc('auto_cancel_orders')]).catch(() => {});
   const results = await Promise.allSettled([
@@ -423,34 +435,70 @@ async function load(tick = true) {
   autoShare();
   await Promise.all([loadMsgs(), loadNotifs()]);
 }
-const reload = async () => { try { await load(); } catch (err) { console.error(err); toast('Could not refresh: ' + (err.message || err)); } render(); };
-
-const deb = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
-const onMsg = deb(async () => { if (!me) return; await loadMsgs(); if (view == 'chat') { markRead(chatWith); drawChat(); } else if (view == 'chats') render(); else paintBadges(); }, 250);
-const onNotif = deb(async () => { if (!me) return; await loadNotifs(); if (view == 'notifs') render(); else paintBadges(); }, 250);
-const onData = deb(async () => { if (!me) return; try { await load(false); } catch (e) { return; } if (!view && !typing() && !modalOn()) render(); else if (view == 'card' || view == 'notifs') render(); else if (view == 'chat') drawChat(); }, 700);
-const onLoc = p => { if (view == 'track' && p.new && p.new.order_id == tid) drawLoc(p.new); };
-function subRT() {
-  if (!sb || !me) return;
+const reload = async (manual = false) => {
+  saveCurrentDrafts();
   try {
-    if (rtc) { sb.removeChannel(rtc); rtc = null; }
-    const ch = sb.channel('xdrg-' + me.id);
-    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, onMsg);
-    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, onNotif);
-    ['orders', 'products', 'return_requests', 'paylater', 'rider_ratings', 'topups', 'bank_accounts', 'bank_tx'].forEach(t => ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, onData));
-    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'rider_locations' }, onLoc);
-    ch.subscribe();
-    rtc = ch;
-  } catch (e) { console.error(e); }
+    await load(manual);
+    if (manual) toast('Reloaded');
+  } catch (err) {
+    console.error(err);
+    toast('Could not reload: ' + (err.message || err));
+  }
+  render();
+};
+
+function saveCurrentDrafts() {
+  draft();
+  kcDraft();
+  syncGeoDraft('AE');
+  loDraft();
+  tpDraft();
+  if ($('#vc_oid')) vc.order = $('#vc_oid').value;
+  if ($('#vc_pin')) vc.pin = $('#vc_pin').value;
 }
-setInterval(() => { if (me && !view && !modalOn() && !typing()) reload(); }, 30000);
-setInterval(async () => { if (!me) return; if (view == 'chat') { await loadMsgs(); markRead(chatWith); drawChat(); } else if (view == 'track') fetchLoc(); }, 8000);
-let lastCd = 0;
+
+function bindPullToReload() {
+  const sc = $('#main');
+  if (!sc || sc.dataset.ptrBound) return;
+  sc.dataset.ptrBound = '1';
+  let startY = 0, pulling = false, dist = 0;
+  const ptr = () => sc.querySelector('.ptr');
+  sc.addEventListener('touchstart', e => {
+    if (sc.scrollTop <= 0 && e.touches && e.touches.length === 1) {
+      startY = e.touches[0].clientY;
+      pulling = true;
+      dist = 0;
+    } else {
+      pulling = false;
+    }
+  }, { passive: true });
+  sc.addEventListener('touchmove', e => {
+    if (!pulling || !e.touches || !e.touches.length) return;
+    const dy = e.touches[0].clientY - startY;
+    if (dy > 0 && sc.scrollTop <= 0) {
+      dist = Math.min(90, dy * 0.5);
+      const p = ptr();
+      if (p) {
+        p.style.height = dist + 'px';
+        p.textContent = dist >= 42 ? 'Release to reload' : 'Pull down to reload';
+      }
+    }
+  }, { passive: true });
+  sc.addEventListener('touchend', async () => {
+    if (!pulling) return;
+    pulling = false;
+    const p = ptr();
+    const shouldReload = dist >= 42;
+    dist = 0;
+    if (p) { p.style.height = '0px'; p.textContent = 'Pull down to reload'; }
+    if (shouldReload) await reload(true);
+  });
+}
+
 setInterval(() => {
   document.querySelectorAll('.cd').forEach(e => {
     const t = new Date(e.dataset.end) - Date.now();
     e.textContent = t > 0 ? fmtCd(t) : 'Ended';
-    if (t <= 0 && me && Date.now() - lastCd > 8000) { lastCd = Date.now(); load(false).then(() => { if (!view && !modalOn() && !typing()) render(); }).catch(() => {}); }
   });
 }, 1000);
 setInterval(() => { if (shareId && lastPos && Date.now() - lastSend > 10000) sendPos(lastPos); }, 5000);
@@ -494,7 +542,6 @@ async function auth() {
 }
 async function logout() {
   shareStop(true);
-  if (rtc && sb) { sb.removeChannel(rtc); rtc = null; }
   if (sb) await sb.auth.signOut().catch(() => {});
   me = null; prof = {}; view = null; chatWith = null; amode = 'login'; render();
 }
@@ -522,8 +569,9 @@ const phdr = (t, x) => H(`<button type="button" onclick="window.back && window.b
 const PG = { chats: chatsPage, chat: chatPage, people: peoplePage, checkout: checkoutPage, coupons: couponsPage, coins: coinsPage, load: loadPage, paylater: paylaterPage, notifs: notifsPage, checkin: checkinPage, addrs: addrsPage, track: trackPage, card: cardPage, cardbuy: cardBuyPage, topup: topupPage };
 
 function go(v, id) {
-  if (v == 'addrs') addrFrom = view;
+  saveCurrentDrafts();
   view = v;
+  if (v == 'addrs') addrFrom = null;
   if (v == 'chat') chatWith = id;
   if (v == 'people') pq = '';
   if (v == 'track') tid = id;
@@ -534,27 +582,39 @@ function go(v, id) {
   if (v == 'checkout') setTimeout(() => initGeo('ck'), 50);
 }
 function back() {
-  draft(); loDraft(); kcDraft(); tpDraft();
+  saveCurrentDrafts();
   if (view == 'track' && map) { map.remove(); map = null; mk = null; }
   const B = { chat: 'chats', people: 'chats', chats: null, checkout: null, coupons: 'checkout', coins: null, load: null, paylater: null, notifs: null, checkin: null, addrs: addrFrom, track: null, card: null, cardbuy: 'card', topup: 'card' };
   view = B[view] ?? null;
   if (view != 'chat') chatWith = null;
   render();
   if (view == 'checkout') setTimeout(() => initGeo('ck'), 50);
+  if (view == 'cardbuy') setTimeout(() => initGeo('kc'), 50);
+}
+function switchTab(nextTab) {
+  saveCurrentDrafts();
+  tab = nextTab;
+  render();
 }
 function render() {
   const app = $('#app');
   if (!app) return;
   try {
     if (!me) { app.innerHTML = loginUI(); return; }
-    if (view && PG[view]) { app.innerHTML = PG[view](); return; }
+    if (view && PG[view]) {
+      app.innerHTML = PG[view]();
+      bindPullToReload();
+      return;
+    }
     view = null;
     const T = TABS[role] || TABS.customer;
     if (!T.some(t => t[0] == tab)) tab = T[0][0];
     const cu = role == 'customer', n = cart.reduce((a, b) => a + Number(b.q || 0), 0), um = unM(), un = unN();
     const search = cu && tab == 'home' ? `<div class="sr">🔍<input id="sq" placeholder="Search products" value="${esc(q)}" oninput="window.q=this.value;$('#pl').innerHTML=window.plist('pview')"></div>` : '';
-    app.innerHTML = H(`<b>XDRG Shop</b>${cu ? `<button type="button" onclick="window.tab='cart';window.render()">🛒${n ? `<i class="bd">${n}</i>` : ''}</button>` : ''}<button type="button" onclick="window.go('notifs')">🔔<i class="bd" id="bdn" style="${un ? '' : 'display:none'}">${un}</i></button><button type="button" onclick="window.go('chats')">💬<i class="bd" id="bdm" style="${um ? '' : 'display:none'}">${um}</i></button>${cu ? '' : `<button type="button" style="font-size:13px" onclick="window.logout()">Logout</button>`}`, search) +
-      `<div id="main">${cu ? cust() : isStaff() ? staff() : cour()}</div><nav>${T.map(t => `<button type="button" class="${t[0] == tab ? 'on' : ''}" onclick="window.tab='${t[0]}';window.render()"><span>${t[1]}</span>${t[2]}</button>`).join('')}</nav>`;
+    const ptrBar = `<div class="ptr">Pull down to reload</div>`;
+    app.innerHTML = H(`<b>XDRG Shop</b>${cu ? `<button type="button" onclick="window.switchTab('cart')">🛒${n ? `<i class="bd">${n}</i>` : ''}</button>` : ''}<button type="button" onclick="window.go('notifs')">🔔<i class="bd" id="bdn" style="${un ? '' : 'display:none'}">${un}</i></button><button type="button" onclick="window.go('chats')">💬<i class="bd" id="bdm" style="${um ? '' : 'display:none'}">${um}</i></button>${cu ? '' : `<button type="button" style="font-size:13px" onclick="window.logout()">Logout</button>`}`, search) +
+      `<div id="main">${ptrBar}${cu ? cust() : isStaff() ? staff() : cour()}</div><nav>${T.map(t => `<button type="button" class="${t[0] == tab ? 'on' : ''}" onclick="window.switchTab('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('')}</nav>`;
+    bindPullToReload();
   } catch (err) {
     console.error(err);
     app.innerHTML = loginUI();
@@ -577,9 +637,9 @@ const its = (o, rate) => (o.items || []).map(i => {
 const det = o => {
   const rd = S.couriers.find(c => c.email == o.courier_email);
   const addrExtra = [o.landmark, o.purok ? 'Purok ' + o.purok : '', o.barangay ? 'Brgy. ' + o.barangay : '', o.municipality, [o.province, o.postal_code].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-  return `<div class="dt"><div><b>Name:</b> ${esc(o.customer_name)}</div><div><b>Address:</b> ${esc(o.address)}</div>${addrExtra ? `<div class="mu"><b>Breakdown:</b> ${esc(addrExtra)}</div>` : ''}<div><b>Phone:</b> ${esc(o.phone) || '—'}</div><div><b>Courier:</b> ${esc(o.courier_name) || '—'}${rd ? ` · Rider: ${esc(rd.name)} (${esc(rd.email)})` : ''}</div><div><b>Coupon:</b> ${Number(o.coupon_amount) > 0 ? php(o.coupon_amount) + ' off' : 'None'}</div><div><b>Payment:</b> ${esc(o.pay_method || 'COD')}${o.pay_months ? ` (${o.pay_months} month${o.pay_months > 1 ? 's' : ''})` : ''}</div></div>`;
+  return `<div class="dt"><div><b>Order ID:</b> ${esc(oid(o))}</div><div><b>Name:</b> ${esc(o.customer_name)}</div><div><b>Address:</b> ${esc(o.address)}</div>${addrExtra ? `<div class="mu"><b>Breakdown:</b> ${esc(addrExtra)}</div>` : ''}<div><b>Phone:</b> ${esc(o.phone) || '—'}</div><div><b>Courier:</b> ${esc(o.courier_name) || '—'}${rd ? ` · Rider: ${esc(rd.name)} (${esc(rd.email)})` : ''}</div><div><b>Coupon:</b> ${Number(o.coupon_amount) > 0 ? php(o.coupon_amount) + ' off' : 'None'}</div><div><b>Payment:</b> ${esc(o.pay_method || 'COD')}${o.pay_months ? ` (${o.pay_months} month${o.pay_months > 1 ? 's' : ''})` : ''}</div></div>`;
 };
-const tot = o => `<div class="tt">Subtotal ${php(o.subtotal || o.total)}${Number(o.coupon_amount) > 0 ? ` · Coupon −${php(o.coupon_amount)}` : ''}${Number(o.card_discount) > 0 ? ` · Card ${CARD_OFF}% −${php(o.card_discount)}` : ''}${o.kind == 'card' ? '' : ` · Shipping ${Number(o.shipping_fee) > 0 ? '+' + php(o.shipping_fee) : 'FREE'}`}<br><b class="pr">Total ${php(o.total)}</b>${Number(o.paid_bank) > 0 ? `<br>Paid with XDRG Bank (${peso(o.paid_bank)})` : ''}</div>`;
+const tot = o => `<div class="tt">Subtotal ${php(o.subtotal || o.total)}${Number(o.coupon_amount) > 0 ? ` · Coupon −${php(o.coupon_amount)}` : ''}${Number(o.card_discount) > 0 ? ` · XDRG Card ${CARD_OFF}% −${php(o.card_discount)}` : ''}${o.kind == 'card' ? '' : ` · Shipping ${Number(o.shipping_fee) > 0 ? '+' + php(o.shipping_fee) : 'FREE'}`}<br><b class="pr">Total ${php(o.total)}</b>${Number(o.paid_bank) > 0 ? `<br>Paid with XDRG Bank (${peso(o.paid_bank)})` : ''}</div>`;
 const msgBtn = o => {
   if (role == 'customer') { const ow = S.people.find(p => p.role == 'owner'); return ow ? `<button type="button" class="btn o" onclick="window.go('chat','${ow.id}')">Message shop</button>` : ''; }
   return `<button type="button" class="btn o" onclick="window.go('chat','${o.customer_id}')">Message customer</button>`;
@@ -638,14 +698,14 @@ async function assignRider(orderId) {
       }).catch(() => {});
     }
     toast(`Assigned to ${rd ? rd.name : email}`);
-    await reload();
+    await reload(false);
   });
 }
 
 const riderIcon = stale => window.L ? L.divIcon({ html: `<div style="font-size:30px;line-height:30px;${stale ? 'filter:grayscale(1);opacity:.6' : ''}">🛵</div>`, className: 'mk', iconSize: [30, 30], iconAnchor: [15, 15] }) : null;
 function trackPage() {
   const o = S.orders.find(x => x.id == tid) || {}, rd = S.couriers.find(c => c.email == o.courier_email);
-  return phdr('Track Rider') + `<div style="background:#fff;padding:8px 12px;border-bottom:1px solid var(--bd);font-size:12px;color:var(--mu)">Order ${o.id ? oid(o) : ''} · Rider: ${rd ? esc(rd.name) : '—'} · ${esc(o.status || '')}</div><div id="map" style="flex:1;min-height:240px"></div><div id="tinfo" style="background:#fff;padding:12px;border-top:1px solid var(--bd)">Loading...</div>`;
+  return phdr('Track Rider') + `<div id="main"><div class="ptr">Pull down to reload</div><div style="background:#fff;padding:8px 12px;border-bottom:1px solid var(--bd);font-size:12px;color:var(--mu)">Order ${o.id ? oid(o) : ''} · Rider: ${rd ? esc(rd.name) : '—'} · ${esc(o.status || '')}</div><div id="map" style="flex:1;min-height:240px"></div><div id="tinfo" style="background:#fff;padding:12px;border-top:1px solid var(--bd)">Loading...</div></div>`;
 }
 async function initMap() {
   const el = $('#map'); if (!el) return;
@@ -695,7 +755,7 @@ function shareStop(quiet) {
 
 function scanUI(mode) {
   scanMode = mode || 'waybill'; const card = scanMode == 'card';
-  mod(`<div class="row"><b>${card ? 'Scan Card QR' : 'Scan Waybill'}</b><button type="button" class="btn s g" onclick="window.scanClose()">Close</button></div><p class="mu" style="margin:6px 0">${card ? "Point camera at the QR code on the customer's XDRG Card." : 'Point camera at the QR code or barcode on the waybill.'}</p><div id="sc" style="width:100%;min-height:260px;background:#000;border-radius:10px;overflow:hidden"></div>`);
+  mod(`<div class="row"><b>${card ? 'Scan QR Card' : 'Scan Waybill'}</b><button type="button" class="btn s g" onclick="window.scanClose()">Close</button></div><p class="mu" style="margin:6px 0">${card ? "Point camera at the QR Card to capture the card secret." : 'Point camera at the QR code or barcode on the waybill.'}</p><div id="sc" style="width:100%;min-height:260px;background:#000;border-radius:10px;overflow:hidden"></div>`);
   if (!window.Html5Qrcode) return toast('Scanner library could not load.');
   scanner = new Html5Qrcode('sc');
   const fm = card ? [Html5QrcodeSupportedFormats.QR_CODE] : [Html5QrcodeSupportedFormats.QR_CODE, Html5QrcodeSupportedFormats.CODE_128];
@@ -705,7 +765,15 @@ async function scanStop() { const s = scanner; scanner = null; if (s) { try { aw
 async function scanClose() { await scanStop(); mod(); }
 async function onScan(txt) {
   if (!scanner) return; const t = String(txt).trim();
-  if (scanMode == 'card') { await scanStop(); mod(); if (!/^XDRGCARD:/i.test(t)) return toast('Not an XDRG Card QR'); vc.secret = t; toast('Card QR scanned'); render(); return; }
+  if (scanMode == 'card') {
+    await scanStop();
+    mod();
+    vc.secret = t;
+    vc.mode = 'qr';
+    toast('QR Card scanned');
+    render();
+    return;
+  }
   let o = null;
   if (/^XDRG:/i.test(t)) { const id = t.slice(5).toLowerCase(); o = S.orders.find(x => x.id == id); }
   else { const m = t.match(/^XDRG([0-9A-F]{6})$/i); if (m) o = S.orders.find(x => x.id.slice(0, 6).toUpperCase() == m[1].toUpperCase()); }
@@ -716,7 +784,7 @@ function scanResult(id) {
   const NX = { 'Waiting for Courier': ['Courier accepted', 'Accept Delivery'], 'Courier accepted': ['Shipping', 'Start Shipping'], Shipping: ['Ongoing', 'Out for Delivery (Ongoing)'], Ongoing: ['Delivered', 'Mark as Delivered'] };
   const hold = isBank(o) && o.status == 'Ongoing' && !isStaff();
   const n = hold ? null : (NX[o.status] || (isStaff() && o.status == 'Preparing' ? ['Waiting for Courier', 'Release to Couriers'] : null));
-  mod(`<h3>Order ${oid(o)}</h3><div class="mu">Status: ${esc(o.status)}</div>${its(o)}${det(o)}${tot(o)}${hold ? '<p class="mu">Paid with XDRG Bank. Use Profile -> Verification Card to deliver.</p>' : ''}${n ? `<button type="button" class="btn" onclick="window.scanApply('${o.id}','${n[0]}')">${n[1]}</button>` : (hold ? '' : '<p class="mu">No further step for this status.</p>')}<button type="button" class="btn o" onclick="window.scanUI()">Scan another</button><button type="button" class="btn g" onclick="window.mod()">Close</button>`);
+  mod(`<h3>Order ${oid(o)}</h3><div class="mu">Status: ${esc(o.status)}</div>${its(o)}${det(o)}${tot(o)}${hold ? '<p class="mu">Paid with XDRG Bank. Use Profile -> QR Card / PIN Processor to process.</p>' : ''}${n ? `<button type="button" class="btn" onclick="window.scanApply('${o.id}','${n[0]}')">${n[1]}</button>` : (hold ? '' : '<p class="mu">No further step for this status.</p>')}<button type="button" class="btn o" onclick="window.scanUI()">Scan another</button><button type="button" class="btn g" onclick="window.mod()">Close</button>`);
 }
 async function scanApply(id, st) { mod(); await upd(id, { status: st }); }
 
@@ -817,23 +885,95 @@ async function feeSave(id) { const row = { municipality: $('#fm').value.trim(), 
 async function feeDel(id) { if (!confirm('Delete this shipping fee?')) return; const { error } = await sb.from('shipping_fees').delete().eq('id', id); toast(error ? error.message : 'Deleted'); mod(); await load(false); render(); }
 
 const topupBtns = t => { if (!t) return ''; if (t.status != 'Pending') return `<div class="mu">${t.status == 'Confirmed' ? 'Confirmed' : 'Declined'}</div>`; return isStaff() ? `<div style="display:flex;gap:6px;margin:6px 0"><button type="button" class="btn s" onclick="event.stopPropagation();window.tpDecide('${t.id}',true)">Confirm</button><button type="button" class="btn s g" onclick="event.stopPropagation();window.tpDecide('${t.id}',false)">Decline</button></div>` : '<div class="mu">Waiting for shop confirmation</div>'; };
-function notifsPage() { return phdr('Notifications', `<button type="button" onclick="window.readAllNotifs()" style="font-size:13px">Read all</button>`) + `<div id="main">` + (S.notifs.length ? S.notifs.map(n => { const t = n.kind == 'topup' ? S.topups.find(x => x.id == n.ref) : null; return `<div class="ch" onclick="window.openNotif('${n.id}')"><div class="av" style="font-size:14px">${NI[n.kind] || 'Alert'}</div><div class="t"><b>${esc(n.title)}</b><div class="mu" style="white-space:normal">${esc(n.body)}</div>${t && isStaff() ? `<div style="white-space:normal">${t.proof_url ? `<img src="${esc(t.proof_url)}" style="width:90px;border-radius:8px;margin-top:6px" onclick="event.stopPropagation();window.viewImg(this.src)">` : ''}${topupBtns(t)}</div>` : ''}</div><span class="mu">${fday(n.created_at)}</span>${n.read ? '' : '<i class="dot"></i>'}</div>`; }).join('') : '<div class="empty">No notifications yet.</div>') + '</div>'; }
+function notifsPage() { return phdr('Notifications', `<button type="button" onclick="window.readAllNotifs()" style="font-size:13px">Read all</button>`) + `<div id="main"><div class="ptr">Pull down to reload</div>` + (S.notifs.length ? S.notifs.map(n => { const t = n.kind == 'topup' ? S.topups.find(x => x.id == n.ref) : null; return `<div class="ch" onclick="window.openNotif('${n.id}')"><div class="av" style="font-size:14px">${NI[n.kind] || 'Alert'}</div><div class="t"><b>${esc(n.title)}</b><div class="mu" style="white-space:normal">${esc(n.body)}</div>${t && isStaff() ? `<div style="white-space:normal">${t.proof_url ? `<img src="${esc(t.proof_url)}" style="width:90px;border-radius:8px;margin-top:6px" onclick="event.stopPropagation();window.viewImg(this.src)">` : ''}${topupBtns(t)}</div>` : ''}</div><span class="mu">${fday(n.created_at)}</span>${n.read ? '' : '<i class="dot"></i>'}</div>`; }).join('') : '<div class="empty">No notifications yet.</div>') + '</div>'; }
 async function openNotif(id) { const n = S.notifs.find(x => x.id == id); if (!n) return; if (!n.read) { n.read = true; sb.rpc('mark_notifs_read', { p_id: id }); } if (n.kind == 'topup' && role == 'customer') { view = 'card'; render(); return; } view = null; if (role == 'customer') { tab = 'me'; pur = 'all'; } else tab = n.kind == 'return' && isStaff() ? 'returns' : n.kind == 'topup' && isStaff() ? 'profile' : 'orders'; render(); }
 async function readAllNotifs() { S.notifs.forEach(n => n.read = true); render(); await sb.rpc('mark_notifs_read', { p_id: null }); }
 async function tpDecide(id, ok) { if (!confirm(ok ? 'Confirm this add money request?' : 'Decline this request?')) return; const { error } = await sb.rpc('decide_topup', { p_id: id, p_ok: ok }); if (error) return toast(error.message); toast(ok ? 'Confirmed — Money added' : 'Declined'); await load(false); if (view == 'chat') drawChat(); else render(); }
 
 function setAvatar(el) { const f = el.files[0]; el.value = ''; if (!f) return; toast('Uploading photo...'); shrink(f, async b => { const u = await up(b, 'avatars'); if (!u) return; const { error } = await sb.from('profiles').update({ avatar_url: u }).eq('id', me.id); if (error) return toast(error.message); prof.avatar_url = u; toast('Photo updated'); render(); }, 400); }
 const rAvg = e => { const l = S.rr.filter(r => (r.rider_email || '').toLowerCase() == (e || '').toLowerCase()); return l.length ? `<span class="star">★ ${(l.reduce((s, r) => s + r.stars, 0) / l.length).toFixed(1)}</span> <span class="mu">(${l.length})</span>` : '<span class="mu">No ratings yet</span>'; };
-function verifyBox() { const l = S.orders.filter(o => isBank(o) && MOVING.includes(o.status)), o = l.find(x => x.id == vc.order); return `<div class="box"><b>Verification Card</b><p class="mu" style="margin:4px 0 8px">For parcels paid with XDRG Bank. Enter the PIN or scan the card QR.</p>${l.length ? `<label class="mu">Order ID</label><select onchange="window.vc.order=this.value;window.render()"><option value="">Choose an order</option>${l.map(x => `<option value="${x.id}" ${x.id == vc.order ? 'selected' : ''}>${oid(x)} · ${esc(x.customer_name)}</option>`).join('')}</select><label class="mu">Card holder</label><input value="${o ? esc(o.customer_name) : ''}" disabled><label class="mu">PIN</label><input type="tel" inputmode="numeric" maxlength="8" placeholder="Card PIN" value="${esc(vc.pin)}" oninput="window.vc.pin=this.value"><button type="button" class="btn o" onclick="window.scanUI('card')">Scan card QR${vc.secret ? ' (Scanned)' : ''}</button><button type="button" class="btn" onclick="window.vcSubmit('delivered')">Delivered as Card</button><button type="button" class="btn g" onclick="window.vcSubmit('cancelled')">Cancelled as Card</button>` : '<p class="mu">No orders paid with XDRG Bank right now.</p>'}</div>`; }
-async function vcSubmit(outcome) { const o = S.orders.find(x => x.id == vc.order); if (!o) return toast('Choose an order first'); const sec = (vc.secret || vc.pin || '').trim(); if (outcome == 'delivered' && !sec) return toast('Enter PIN or scan card QR'); if (outcome == 'cancelled' && !confirm('Cancel this order?')) return; await once(async () => { const { data, error } = await sb.rpc('verify_card_order', { p_order: o.id, p_secret: sec, p_outcome: outcome }); if (error) return toast(error.message); if (data == 'WRONG') return toast('Wrong PIN or QR.'); if (data == 'LOCKED') return toast('Too many wrong attempts.'); toast(outcome == 'delivered' ? 'Delivered' : 'Order cancelled'); vc = { order: '', pin: '', secret: '' }; await reload(); }); }
+
+function findOrderByIdInput(rawId) {
+  const clean = String(rawId || '').trim().replace(/^#/, '').replace(/^XDRG:/i, '').replace(/^XDRG/i, '').toLowerCase();
+  if (!clean) return null;
+  return S.orders.find(o => String(o.id || '').toLowerCase() === clean || String(o.id || '').toLowerCase().startsWith(clean)) || null;
+}
+
+function vcSetMode(mode) {
+  if ($('#vc_oid')) vc.order = $('#vc_oid').value;
+  if ($('#vc_pin')) vc.pin = $('#vc_pin').value;
+  vc.mode = mode;
+  render();
+}
+
+function verifyBox() {
+  const mode = vc.mode || 'pin';
+  const matched = findOrderByIdInput(vc.order);
+  return `<div class="box">
+    <b>QR Card / PIN Order Processor</b>
+    <p class="mu" style="margin:4px 0 8px">Select QR Code or PIN, enter Order ID to deduct/process the order, then tap Process.</p>
+    <label class="mu">QR Code or PIN</label>
+    <div class="cc" style="margin:4px 0 10px">
+      <button type="button" class="${mode == 'qr' ? 'on' : ''}" onclick="window.vcSetMode('qr')">QR Code</button>
+      <button type="button" class="${mode == 'pin' ? 'on' : ''}" onclick="window.vcSetMode('pin')">PIN</button>
+    </div>
+    <label class="mu">Order ID</label>
+    <input id="vc_oid" placeholder="Insert Order Id Here (e.g. #A1B2C3 or full ID)" value="${esc(vc.order)}" oninput="window.vc.order=this.value">
+    ${matched ? `<div class="dt">Matched Order: <b>${oid(matched)}</b> · <b>${esc(matched.customer_name)}</b> · Total: <b class="pr">${peso(matched.total)}</b> · Status: <b>${esc(matched.status)}</b></div>` : ''}
+    ${mode == 'qr'
+      ? `<button type="button" class="btn o" onclick="window.scanUI('card')">Scan Qr Card to process the order${vc.secret ? ' (Scanned)' : ''}</button>
+         <input id="vc_pin" type="tel" inputmode="numeric" maxlength="8" placeholder="Insert Pin here to process the order (optional)" value="${esc(vc.pin)}" oninput="window.vc.pin=this.value">`
+      : `<input id="vc_pin" type="tel" inputmode="numeric" maxlength="8" placeholder="Insert Pin here to process the order" value="${esc(vc.pin)}" oninput="window.vc.pin=this.value">
+         <button type="button" class="btn o" onclick="window.scanUI('card')">Scan Qr Card to process the order${vc.secret ? ' (Scanned)' : ''}</button>`
+    }
+    <button type="button" class="btn" onclick="window.vcProcessOrder()">Process</button>
+  </div>`;
+}
+
+async function vcProcessOrder() {
+  if ($('#vc_oid')) vc.order = $('#vc_oid').value;
+  if ($('#vc_pin')) vc.pin = $('#vc_pin').value;
+  const o = findOrderByIdInput(vc.order);
+  if (!o) return toast('Please insert a valid Order ID first');
+  const mode = vc.mode || 'pin';
+  const sec = mode == 'qr'
+    ? String(vc.secret || vc.pin || '').trim()
+    : String(vc.pin || vc.secret || '').trim();
+  if (!sec) return toast(mode == 'qr' ? 'Please scan QR Card or enter PIN' : 'Please insert PIN to process the order');
+
+  await once(async () => {
+    const { data, error } = await sb.rpc('verify_card_order', { p_order: o.id, p_secret: sec, p_outcome: 'delivered' });
+    if (error) return toast(error.message);
+    if (data == 'WRONG') return toast('Wrong PIN or QR Card.');
+    if (data == 'LOCKED') return toast('Too many wrong attempts.');
+    const amt = Number(o.total || 0);
+    if (amt > 0 && o.customer_id) {
+      await sb.rpc('bank_debit_order', { p_order: o.id, p_amount: amt }).catch(() => {});
+    }
+    const res = await mutateOrder(o.id, { status: 'Delivered' });
+    if (!res.ok) return toast(res.error.message);
+    toast(`Order ${oid(o)} processed & deducted (${peso(amt)})`);
+    vc = { mode: vc.mode || 'pin', order: '', pin: '', secret: '' };
+    await reload(false);
+  });
+}
+
 function topupAdmin() { const l = [...S.topups].sort((a, b) => (a.status == 'Pending' ? 0 : 1) - (b.status == 'Pending' ? 0 : 1) || new Date(b.created_at) - new Date(a.created_at)).slice(0, 15); return `<div class="box"><b>Add Money Requests</b>${l.length ? l.map(t => `<div class="tr" style="align-items:flex-start"><div><b>${esc(t.name)}</b> · ${t.method}<div class="mu">${fdate(t.created_at)} ${ftime(t.created_at)} · ${esc(t.phone) || 'no number'}</div>${t.proof_url ? `<img src="${esc(t.proof_url)}" style="width:80px;border-radius:8px;margin-top:4px;cursor:pointer" onclick="window.viewImg(this.src)">` : ''}${topupBtns(t)}</div><b class="pr">${peso(t.amount)}</b></div>`).join('') : '<p class="mu" style="margin-top:6px">No requests yet.</p>'}</div>`; }
 function ownerBank() { return `<div class="box"><b>XDRG Bank · Shop Earnings</b><div class="pr" style="font-size:22px;margin:4px 0">${peso(bankBal())}</div>${S.btx.length ? S.btx.slice(0, 10).map(txRow).join('') : '<p class="mu">No transactions yet.</p>'}</div>`; }
-function profileTab() { return `<div class="mh">${avh(prof.avatar_url, prof.name || me.email)}<div><b>${esc(prof.name || me.email)}</b><div style="font-size:12px;opacity:.9">${esc(me.email)} · ${RL[RK[role]]}</div></div></div>${role == 'courier' ? `<div class="box"><b>My rider rating</b><div style="margin-top:4px">${rAvg(me.email)}</div></div>${verifyBox()}` : ''}<div class="box"><b>Profile photo</b><button type="button" class="btn o" onclick="$('#af').click()">Change photo</button><input id="af" type="file" accept="image/*" hidden onchange="window.setAvatar(this)"></div>${isStaff() ? topupAdmin() + (role == 'owner' ? ownerBank() : '') + wbSettings() : ''}<div class="box"><button type="button" class="btn o" style="margin:0" onclick="window.logout()">Logout</button></div>`; }
+function profileTab() {
+  const canProcess = isStaff() || role == 'courier';
+  return `<div class="mh">${avh(prof.avatar_url, prof.name || me.email)}<div><b>${esc(prof.name || me.email)}</b><div style="font-size:12px;opacity:.9">${esc(me.email)} · ${RL[RK[role]]}</div></div></div>
+  ${canProcess ? verifyBox() : ''}
+  ${role == 'courier' ? `<div class="box"><b>My rider rating</b><div style="margin-top:4px">${rAvg(me.email)}</div></div>` : ''}
+  <div class="box"><b>Profile photo</b><button type="button" class="btn o" onclick="$('#af').click()">Change photo</button><input id="af" type="file" accept="image/*" hidden onchange="window.setAvatar(this)"></div>
+  ${isStaff() ? topupAdmin() + (role == 'owner' ? ownerBank() : '') + wbSettings() : ''}
+  <div class="box"><button type="button" class="btn o" style="margin:0" onclick="window.logout()">Logout</button></div>`;
+}
 
 const person = id => S.people.find(p => p.id == id) || (() => { const m = S.msgs.find(x => x.sender_id == id); return { id, name: m ? m.sender_name : 'User', role: m ? m.sender_role : 'customer' }; })();
 async function markRead(from) { if (!sb || !from || !S.msgs.some(m => m.receiver_id == me.id && m.sender_id == from && !m.read_at)) return; const now = new Date().toISOString(); S.msgs.forEach(m => { if (m.receiver_id == me.id && m.sender_id == from && !m.read_at) m.read_at = now; }); paintBadges(); await sb.rpc('mark_chat_read', { p_from: from }); }
-function chatsPage() { const map2 = {}; S.msgs.forEach(m => { const o = m.sender_id == me.id ? m.receiver_id : m.sender_id; (map2[o] = map2[o] || []).push(m); }); let rows = Object.entries(map2).map(([id, l]) => ({ id, l: l[l.length - 1], t: new Date(l[l.length - 1].created_at), un: l.filter(m => m.receiver_id == me.id && !m.read_at).length })).sort((a, b) => b.t - a.t); if (chatF == 'act') rows = rows.filter(r => Date.now() - r.t < 864e5); return phdr('Chats', `<button type="button" onclick="window.go('people')" style="font-size:26px">+</button>`) + `<div id="main"><div class="chips"><button type="button" class="${chatF == 'all' ? 'on' : ''}" onclick="window.chatF='all';window.render()">All</button><button type="button" class="${chatF == 'act' ? 'on' : ''}" onclick="window.chatF='act';window.render()">Active</button></div>` + (rows.length ? rows.map(r => { const p = person(r.id), mine = r.l.sender_id == me.id; return `<div class="ch" onclick="window.go('chat','${r.id}')">${avh(p.avatar_url, p.name)}<div class="t"><b>${esc(p.name)} <em class="rl ${p.role}">${RL[p.role] || ''}</em></b><div class="mu" style="${r.un ? 'color:#222;font-weight:700' : ''}">${mine ? 'You: ' : ''}${r.l.image_url && !r.l.body ? 'Photo' : esc((r.l.body || '').replace(/\s+/g, ' '))}</div></div><span class="mu">${fday(r.t)}</span>${r.un ? `<i class="bd" style="position:static;background:var(--ac);color:#fff">${r.un}</i>` : ''}</div>`; }).join('') : '<div class="empty">No chats yet. Tap + to start a new chat.</div>') + '</div>'; }
-function peoplePage() { return phdr('New Chat') + `<div id="main"><div class="box" style="margin:0;border-radius:0"><input id="pqi" placeholder="Search name" value="${esc(pq)}" oninput="window.pq=this.value;$('#pplist').innerHTML=window.ppl()"></div><div id="pplist">${ppl()}</div></div>`; }
+function chatsPage() { const map2 = {}; S.msgs.forEach(m => { const o = m.sender_id == me.id ? m.receiver_id : m.sender_id; (map2[o] = map2[o] || []).push(m); }); let rows = Object.entries(map2).map(([id, l]) => ({ id, l: l[l.length - 1], t: new Date(l[l.length - 1].created_at), un: l.filter(m => m.receiver_id == me.id && !m.read_at).length })).sort((a, b) => b.t - a.t); if (chatF == 'act') rows = rows.filter(r => Date.now() - r.t < 864e5); return phdr('Chats', `<button type="button" onclick="window.go('people')" style="font-size:26px">+</button>`) + `<div id="main"><div class="ptr">Pull down to reload</div><div class="chips"><button type="button" class="${chatF == 'all' ? 'on' : ''}" onclick="window.chatF='all';window.render()">All</button><button type="button" class="${chatF == 'act' ? 'on' : ''}" onclick="window.chatF='act';window.render()">Active</button></div>` + (rows.length ? rows.map(r => { const p = person(r.id), mine = r.l.sender_id == me.id; return `<div class="ch" onclick="window.go('chat','${r.id}')">${avh(p.avatar_url, p.name)}<div class="t"><b>${esc(p.name)} <em class="rl ${p.role}">${RL[p.role] || ''}</em></b><div class="mu" style="${r.un ? 'color:#222;font-weight:700' : ''}">${mine ? 'You: ' : ''}${r.l.image_url && !r.l.body ? 'Photo' : esc((r.l.body || '').replace(/\s+/g, ' '))}</div></div><span class="mu">${fday(r.t)}</span>${r.un ? `<i class="bd" style="position:static;background:var(--ac);color:#fff">${r.un}</i>` : ''}</div>`; }).join('') : '<div class="empty">No chats yet. Tap + to start a new chat.</div>') + '</div>'; }
+function peoplePage() { return phdr('New Chat') + `<div id="main"><div class="ptr">Pull down to reload</div><div class="box" style="margin:0;border-radius:0"><input id="pqi" placeholder="Search name" value="${esc(pq)}" oninput="window.pq=this.value;$('#pplist').innerHTML=window.ppl()"></div><div id="pplist">${ppl()}</div></div>`; }
 function ppl() { const l = S.people.filter(p => (p.name || '').toLowerCase().includes(pq.toLowerCase())).sort((a, b) => RORD[a.role] - RORD[b.role] || (a.name || '').localeCompare(b.name || '')); return l.length ? l.map(p => `<div class="ch" onclick="window.go('chat','${p.id}')">${avh(p.avatar_url, p.name)}<div class="t"><b>${esc(p.name)} <em class="rl ${p.role}">${RL[p.role]}</em></b></div></div>`).join('') : '<div class="empty">No users found.</div>'; }
 function chatPage() { const p = person(chatWith); return phdr(`${esc(p.name)} <em class="rl ${p.role}">${RL[p.role] || ''}</em>`) + `<div id="pn" class="pn" onclick="window.jumpPin()"></div><div id="cl" class="cl2"></div><div class="cb"><button type="button" class="ib" onclick="$('#cf').click()">Img</button>${role == 'owner' && p.role != 'owner' ? `<button type="button" class="ib" onclick="window.couponUI()">+</button>` : ''}<input id="cf" type="file" accept="image/*" style="display:none" onchange="window.sendImg(this)"><textarea id="cm" rows="1" placeholder="Type a message here" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,130)+'px'"></textarea><button type="button" class="btn s" style="height:40px" onclick="window.sendMsg()">Send</button></div>`; }
 function drawChat() {
@@ -897,7 +1037,7 @@ function cust() {
   const unrated = mine.filter(o => o.status == 'Delivered').reduce((a, o) => a + (o.items || []).filter(i => i.id && !myRate(o.id, i.id)).length, 0);
   const sel = pur == 'all' ? mine : mine.filter(o => G[pur].includes(o.status));
   const ic = [['prep', 'Prep', 'Preparing'], ['ship', 'Ship', 'To Ship'], ['recv', 'Recv', 'To Receive'], ['done', 'Rate', 'Delivered / Rate'], ['canc', 'Canc', 'Cancelled']];
-  const act = S.paylater.filter(p => p.customer_id == me.id && p.status == 'active').length, ci = ciState(), acm = Number((S.shop && S.shop.auto_cancel_minutes) || 0), bk = !!(prof.card_active && S.card);
+  const act = S.paylater.filter(p => p.customer_id == me.id && p.status == 'active').length, ci = ciState(), acm = Number((S.shop && S.shop.auto_cancel_minutes) || 0), bk = hasBankCard();
   return `<div class="mh" onclick="$('#af').click()">${avh(prof.avatar_url, prof.name || me.email)}<div><b>${esc(prof.name || me.email)}</b><div style="font-size:12px;opacity:.9">${esc(me.email)}</div><div style="font-size:11px;opacity:.85">${prof.card_no ? esc(prof.card_no) + ' · ' : ''}Tap photo to change</div></div></div><input id="af" type="file" accept="image/*" hidden onchange="window.setAvatar(this)">
 <div class="box"><div class="row"><b>My Purchases</b><span class="mu" style="cursor:pointer" onclick="window.pur='all';window.render()">View Purchase History ></span></div>
 <div class="pu">${ic.map(i => { const n = i[0] == 'done' ? unrated : cnt(i[0]); return `<div class="${pur == i[0] ? 'on' : ''}" onclick="window.pur='${i[0]}';window.render()"><span>${i[1]}</span>${n ? `<i class="bd" style="background:var(--ac);color:#fff;right:6px">${n}</i>` : ''}${i[2]}</div>`; }).join('')}</div></div>
@@ -909,19 +1049,19 @@ function cust() {
 <div onclick="window.startLoad()"><span>Load</span>Buy Load<br><b class="pr">&nbsp;</b></div>
 <div onclick="window.go('paylater')"><span>Credit</span>PayLater<br><b class="pr">${act} active</b></div>
 <div onclick="window.go('card')"><span>${bk ? 'Bank' : 'Card'}</span>${bk ? 'XDRG Bank' : 'XDRG Card'}<br><b class="pr">${bk ? peso(bankBal()) : 'Get'}</b></div></div></div>` +
-    (sel.length ? sel.map(o => `<div class="box"><div class="row"><b>${oid(o)}${o.kind == 'card' ? ' · XDRG Card' : ''}</b><span class="mu">${fdate(o.created_at)}</span></div>${its(o, true)}${det(o)}${tot(o)}${trk(o)}${isBank(o) && !FINAL.includes(o.status) ? '<p class="mu" style="margin-top:6px">Paid with XDRG Bank. Show your card (PIN or QR) to the rider.</p>' : ''}${o.status == 'Waiting for Courier' && acm > 0 ? `<p class="mu" style="margin-top:6px">Auto-cancels if no rider accepts within ${acm} min.</p>` : ''}${trackBtn(o)}${retBtn(o)}${rrBtn(o)}${msgBtn(o)}${CANCELABLE.includes(o.status) ? `<button type="button" class="btn o" onclick="window.cancelOrder('${o.id}')">Cancel Order</button>` : ''}</div>`).join('') : '<div class="empty">No orders here yet.</div>') +
+    (sel.length ? sel.map(o => `<div class="box"><div class="row"><b>${oid(o)}${o.kind == 'card' ? ' · XDRG Card' : ''}</b><span class="mu">${fdate(o.created_at)}</span></div>${its(o, true)}${det(o)}${tot(o)}${trk(o)}${isBank(o) && !FINAL.includes(o.status) ? '<p class="mu" style="margin-top:6px">Paid with XDRG Bank. Show your QR Card or PIN to process delivery.</p>' : ''}${o.status == 'Waiting for Courier' && acm > 0 ? `<p class="mu" style="margin-top:6px">Auto-cancels if no rider accepts within ${acm} min.</p>` : ''}${trackBtn(o)}${retBtn(o)}${rrBtn(o)}${msgBtn(o)}${CANCELABLE.includes(o.status) ? `<button type="button" class="btn o" onclick="window.cancelOrder('${o.id}')">Cancel Order</button>` : ''}</div>`).join('') : '<div class="empty">No orders here yet.</div>') +
     `<div class="box"><b>My Account</b><p class="mu" style="margin:6px 0">${esc(prof.address)}<br>${esc(prof.phone)}</p><button type="button" class="btn o" onclick="window.go('addrs')">My Addresses</button><button type="button" class="btn o" onclick="window.logout()">Logout</button></div>`;
 }
-async function cancelOrder(id) { if (!confirm('Cancel this order?')) return; const res = await mutateOrder(id, { status: 'Cancelled' }); toast(res.ok ? 'Order cancelled' : res.error.message); reload(); }
+async function cancelOrder(id) { if (!confirm('Cancel this order?')) return; const res = await mutateOrder(id, { status: 'Cancelled' }); toast(res.ok ? 'Order cancelled' : res.error.message); reload(false); }
 
 const cardFree = () => Math.floor((Date.now() - new Date(me.created_at)) / 864e5) <= CARD_FREE_DAYS;
 const cardPrice = () => cardFree() ? 0 : PRICE_CARD;
 function cardVisual() { const s = S.shop || {}; const face = (u, t) => u ? `<img src="${esc(u)}" alt="XDRG Card ${t}">` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#cfe0ff;font:700 18px 'Chakra Petch',sans-serif;background:linear-gradient(135deg,#061a4a,#1f6bff)">XDRG CARD · ${t}</div>`; return `<div class="fc" onclick="this.classList.toggle('f')"><div class="fi"><div class="ff">${face(s.card_front, 'FRONT')}</div><div class="fbk">${face(s.card_back, 'BACK')}</div></div></div><p class="mu" style="text-align:center;margin-top:6px">Tap the card to flip</p>`; }
-const PERKS = ['Instantly pay your order with your XDRG Bank balance.', 'Automatic due deduction for XdrgPayLater.', 'Pay in advance, so you only receive your parcel.', 'Add your ID to your wallet.', 'Use across Xdrg Shop, Xdrg Event, Xdrg Stuff and NebulaForge Studio.', `${CARD_OFF}% off on every purchase.`, `Every successful order adds +${CARD_BONUS} XDRG Coins.`, 'Free shipping on all purchases.', `₱0 – ₱${TOPUP_MAX.toLocaleString()} balance limit in XDRG Bank.`];
+const PERKS = ['Instantly pay your order with your XDRG Bank balance.', 'Automatic due deduction for XdrgPayLater.', 'Pay in advance, so you only receive your parcel.', 'Add your ID to your wallet.', 'Use across Xdrg Shop, Xdrg Event, Xdrg Stuff and NebulaForge Studio.', `${CARD_OFF}% off when paying with XDRG Bank.`, `Every successful order adds +${CARD_BONUS} XDRG Coins.`, 'Free shipping when paying with XDRG Bank.', `₱0 – ₱${TOPUP_MAX.toLocaleString()} balance limit in XDRG Bank.`];
 const perksBox = () => `<div class="box"><b>XDRG Card / Bank Perks</b>${PERKS.map((t, i) => `<div class="perk"><b>${i + 1}.</b><span>${esc(t)}</span></div>`).join('')}</div>`;
 const txRow = t => `<div class="tr"><div><b>${esc(t.note || t.kind)}</b><div class="mu">${fdate(t.created_at)} ${ftime(t.created_at)} · Balance ${peso(t.balance_after)}</div></div><b style="color:${Number(t.amount) >= 0 ? '#26aa99' : '#d0011b'};white-space:nowrap">${Number(t.amount) >= 0 ? '+' : '−'}${peso(Math.abs(t.amount))}</b></div>`;
-function cardPage() { if (prof.card_active && S.card) return bankPage(); const pend = S.orders.find(o => o.kind == 'card' && o.customer_id == me.id && !FINAL.includes(o.status)), price = cardPrice(); return phdr('XDRG Card') + `<div id="main"><div class="box">${cardVisual()}${pend ? `<div class="dt" style="margin-top:10px"><b>Your XDRG Card order ${oid(pend)}</b><br>Status: ${esc(pend.status)}<br>Address: ${esc(pend.address)}</div>` : `<div style="text-align:center;margin-top:10px"><div class="pr" style="font-size:26px">${price ? php(price) : 'FREE'}</div><div class="mu">Paid on delivery · no shipping fee</div></div><button type="button" class="btn" onclick="window.startCardBuy()">Buy Now</button>`}</div>${perksBox()}</div>`; }
-function bankPage() { const c = S.card, mine = S.topups.filter(t => t.user_id == me.id).slice(0, 8); return phdr('XDRG Bank') + `<div id="main"><div class="box">${cardVisual()}</div><div class="bank"><div>Balance</div><b>${peso(bankBal())}</b><button type="button" class="btn" style="background:#fff;color:#1f6bff;margin-top:10px" onclick="window.startTopup()">Request Add Money</button></div><div class="box"><b>ID Holder</b><div class="dt">Name: <b>${esc(c.holder || prof.name)}</b><br>Card ID: <b>${esc(c.card_no)}</b><br>PIN: <b>${showPin ? esc(c.pin) : '••••••'}</b> <button type="button" class="btn s o" onclick="window.showPin=!window.showPin;window.render()">${showPin ? 'Hide' : 'Show'}</button></div><div style="text-align:center;margin-top:8px">${qrSvg('XDRGCARD:' + c.qr_token, 170)}</div></div><div class="box"><b>Transactions</b>${S.btx.length ? S.btx.map(txRow).join('') : '<p class="mu" style="margin-top:6px">No transactions yet.</p>'}</div>${mine.length ? `<div class="box"><b>My add money requests</b>${mine.map(t => `<div class="tr"><div><b>${t.method}</b><div class="mu">${fdate(t.created_at)} ${ftime(t.created_at)}</div></div><div style="text-align:right"><b>${peso(t.amount)}</b><div class="mu">${t.status}</div></div></div>`).join('')}</div>` : ''}${perksBox()}</div>`; }
+function cardPage() { if (hasBankCard()) return bankPage(); const pend = S.orders.find(o => o.kind == 'card' && o.customer_id == me.id && !FINAL.includes(o.status)), price = cardPrice(); return phdr('XDRG Card') + `<div id="main"><div class="ptr">Pull down to reload</div><div class="box">${cardVisual()}${pend ? `<div class="dt" style="margin-top:10px"><b>Your XDRG Card order ${oid(pend)}</b><br>Status: ${esc(pend.status)}<br>Address: ${esc(pend.address)}</div>` : `<div style="text-align:center;margin-top:10px"><div class="pr" style="font-size:26px">${price ? php(price) : 'FREE'}</div><div class="mu">Paid on delivery · no shipping fee</div></div><button type="button" class="btn" onclick="window.startCardBuy()">Buy Now</button>`}</div>${perksBox()}</div>`; }
+function bankPage() { const c = S.card, mine = S.topups.filter(t => t.user_id == me.id).slice(0, 8); return phdr('XDRG Bank') + `<div id="main"><div class="ptr">Pull down to reload</div><div class="box">${cardVisual()}</div><div class="bank"><div>Balance</div><b>${peso(bankBal())}</b><button type="button" class="btn" style="background:#fff;color:#1f6bff;margin-top:10px" onclick="window.startTopup()">Request Add Money</button></div><div class="box"><b>ID Holder</b><div class="dt">Name: <b>${esc(c.holder || prof.name)}</b><br>Card ID: <b>${esc(c.card_no)}</b><br>PIN: <b>${showPin ? esc(c.pin) : '••••••'}</b> <button type="button" class="btn s o" onclick="window.showPin=!window.showPin;window.render()">${showPin ? 'Hide' : 'Show'}</button></div><div style="text-align:center;margin-top:8px">${qrSvg('XDRGCARD:' + c.qr_token, 170)}</div></div><div class="box"><b>Transactions</b>${S.btx.length ? S.btx.map(txRow).join('') : '<p class="mu" style="margin-top:6px">No transactions yet.</p>'}</div>${mine.length ? `<div class="box"><b>My add money requests</b>${mine.map(t => `<div class="tr"><div><b>${t.method}</b><div class="mu">${fdate(t.created_at)} ${ftime(t.created_at)}</div></div><div style="text-align:right"><b>${peso(t.amount)}</b><div class="mu">${t.status}</div></div></div>`).join('')}</div>` : ''}${perksBox()}</div>`; }
 
 function fullAddrComposerHTML(st, pfx) {
   const off = !!st.offline;
@@ -956,6 +1096,7 @@ function syncGeoDraft(pfx) {
   if (g('k')) st.purok = g('k').value;
   if (g('l')) st.landmark = g('l').value;
   if (g('f')) st.full = g('f').value;
+  persistDrafts();
 }
 function geoCompose(pfx) {
   const st = getGeoState(pfx);
@@ -971,6 +1112,7 @@ function geoCompose(pfx) {
   st.full = parts.join(', ');
   const f = document.getElementById(pfx + '_f');
   if (f) f.value = st.full;
+  persistDrafts();
 }
 function geoApplyZip(pfx) {
   const st = getGeoState(pfx);
@@ -986,6 +1128,7 @@ function geoField(pfx, prop, val, compose) {
   if (!st) return;
   st[prop] = val;
   if (compose) geoCompose(pfx);
+  persistDrafts();
 }
 function geoManualInput(pfx) {
   const st = getGeoState(pfx);
@@ -995,12 +1138,14 @@ function geoManualInput(pfx) {
   st.barangay = (document.getElementById(pfx + '_brgy') || {}).value || '';
   geoApplyZip(pfx);
   geoCompose(pfx);
+  persistDrafts();
 }
 function geoFullEdit(pfx, val) {
   const st = getGeoState(pfx);
   if (!st) return;
   st.full = val;
   st.manual = true;
+  persistDrafts();
 }
 function geoRebuild(pfx) {
   const st = getGeoState(pfx);
@@ -1076,21 +1221,24 @@ function geoBrgy(pfx, el) {
 }
 
 function startCardBuy() {
-  const d = S.addrs.find(a => a.is_default) || S.addrs[0] || null;
-  kc = {
-    name: d ? d.name : prof.name || '',
-    phone: d ? (d.phone || '') : prof.phone || '',
-    province: d ? (d.province || '') : '',
-    municipality: d ? (d.municipality || '') : '',
-    barangay: d ? (d.barangay || '') : '',
-    postal: d ? (d.postal_code || '') : '',
-    purok: d ? (d.purok || '') : '',
-    landmark: d ? (d.landmark || '') : '',
-    full: d ? d.address : prof.address || '',
-    manual: !!(d && d.address),
-    offline: false,
-    addrId: d ? d.id : null
-  };
+  if (!kc || !kc.full) {
+    const d = S.addrs.find(a => a.is_default) || S.addrs[0] || null;
+    kc = {
+      name: d ? d.name : prof.name || '',
+      phone: d ? (d.phone || '') : prof.phone || '',
+      province: d ? (d.province || '') : '',
+      municipality: d ? (d.municipality || '') : '',
+      barangay: d ? (d.barangay || '') : '',
+      postal: d ? (d.postal_code || '') : '',
+      purok: d ? (d.purok || '') : '',
+      landmark: d ? (d.landmark || '') : '',
+      full: d ? d.address : prof.address || '',
+      manual: !!(d && d.address),
+      offline: false,
+      addrId: d ? d.id : null
+    };
+    persistDrafts();
+  }
   go('cardbuy');
 }
 function kcDraft() {
@@ -1115,16 +1263,17 @@ function kcPick(id) {
     offline: false,
     addrId: id
   };
+  persistDrafts();
   render();
   setTimeout(() => initGeo('kc'), 50);
 }
 function cardBuyPage() {
   const price = cardPrice();
-  return phdr('XDRG Card') + `<div id="main"><div class="box"><b>Full Delivery Address</b>${S.addrs.length ? `<div class="cc" style="margin:8px 0">${S.addrs.map(a => `<button type="button" class="${kc.addrId == a.id ? 'on' : ''}" onclick="window.kcPick('${a.id}')">${esc(a.label)}</button>`).join('')}</div>` : ''}<label class="mu">Recipient Name *</label><input id="kcn" value="${esc(kc.name)}"><label class="mu">Phone Number</label><input id="kcp" type="tel" value="${esc(kc.phone)}">${fullAddrComposerHTML(kc, 'kc')}<div class="tt">XDRG Card: <b class="pr">${price ? php(price) : 'FREE'}</b></div><button type="button" class="btn" onclick="window.cardOrder()">Place order</button><button type="button" class="btn g" onclick="window.back()">Back</button></div></div>`;
+  return phdr('XDRG Card') + `<div id="main"><div class="ptr">Pull down to reload</div><div class="box"><b>Full Delivery Address</b>${S.addrs.length ? `<div class="cc" style="margin:8px 0">${S.addrs.map(a => `<button type="button" class="${kc.addrId == a.id ? 'on' : ''}" onclick="window.kcPick('${a.id}')">${esc(a.label)}</button>`).join('')}</div>` : ''}<label class="mu">Recipient Name *</label><input id="kcn" value="${esc(kc.name || '')}" oninput="window.kc.name=this.value;window.persistDrafts()"><label class="mu">Phone Number</label><input id="kcp" type="tel" value="${esc(kc.phone || '')}" oninput="window.kc.phone=this.value;window.persistDrafts()">${fullAddrComposerHTML(kc, 'kc')}<div class="tt">XDRG Card: <b class="pr">${price ? php(price) : 'FREE'}</b></div><button type="button" class="btn" onclick="window.cardOrder()">Place order</button><button type="button" class="btn g" onclick="window.back()">Back</button></div></div>`;
 }
 async function cardOrder() {
   kcDraft();
-  if (!kc.name.trim() || !kc.full.trim()) return toast('Recipient Name and Full Delivery Address are required');
+  if (!String(kc.name || '').trim() || !String(kc.full || '').trim()) return toast('Recipient Name and Full Delivery Address are required');
   await once(async () => {
     const payloadWithGeo = {
       p_name: kc.name.trim(),
@@ -1149,33 +1298,34 @@ async function cardOrder() {
       error = r2.error;
     }
     if (error) return toast(error.message);
-    view = null; tab = 'me'; pur = 'all'; toast('XDRG Card ordered'); await reload();
+    view = null; tab = 'me'; pur = 'all'; toast('XDRG Card ordered'); await reload(false);
   });
 }
 function startTopup() { tp = { method: 'GCash', amount: '', blob: null, prev: '', phone: null }; go('topup'); }
 function tpDraft() { if ($('#tpa')) { tp.amount = $('#tpa').value; const n = $('#tpn'); if (n && !n.disabled) tp.phone = n.value; } }
-function topupPage() { const s = S.shop || {}, g = tp.method == 'GCash', num = g ? s.gcash_number : s.maya_number, nm = g ? s.gcash_name : s.maya_name, ph = prof.phone || tp.phone || ''; return phdr('Request Add Money') + `<div id="main"><div class="box"><b>1. Payment Channel</b><div class="cc" style="margin:8px 0"><button type="button" class="${g ? 'on' : ''}" onclick="window.tpDraft();window.tp.method='GCash';window.render()">GCash</button><button type="button" class="${!g ? 'on' : ''}" onclick="window.tpDraft();window.tp.method='Maya';window.render()">Maya</button></div><div class="dt">Send money to <b>${tp.method}</b>:<br>${num ? `<b>${esc(num)}</b> · ${esc(nm || '')}` : '<span class="cx">No number set yet.</span>'}</div></div><div class="box"><b>2. Receipt Details</b><label class="mu">Receipt Screenshot</label>${tp.prev ? `<img class="big" src="${tp.prev}" style="max-height:220px;margin-bottom:6px">` : ''}<input type="file" accept="image/*" onchange="window.shrink(this.files[0],b=>{window.tp.blob=b;window.tp.prev=URL.createObjectURL(b);window.tpDraft();window.render()},1000)"><label class="mu">Name</label><input value="${esc(prof.name)}" disabled><label class="mu">Number</label><input id="tpn" type="tel" value="${esc(ph)}" ${prof.phone ? 'disabled' : ''} placeholder="09XXXXXXXXX"><label class="mu">Amount (₱0 – ₱${TOPUP_MAX.toLocaleString()})</label><input id="tpa" type="number" min="1" max="${TOPUP_MAX}" step="0.01" value="${esc(tp.amount)}" placeholder="500"><button type="button" class="btn" onclick="window.tpSubmit()">Submit Request</button><button type="button" class="btn g" onclick="window.back()">Back</button></div></div>`; }
+function topupPage() { const s = S.shop || {}, g = tp.method == 'GCash', num = g ? s.gcash_number : s.maya_number, nm = g ? s.gcash_name : s.maya_name, ph = prof.phone || tp.phone || ''; return phdr('Request Add Money') + `<div id="main"><div class="ptr">Pull down to reload</div><div class="box"><b>1. Payment Channel</b><div class="cc" style="margin:8px 0"><button type="button" class="${g ? 'on' : ''}" onclick="window.tpDraft();window.tp.method='GCash';window.render()">GCash</button><button type="button" class="${!g ? 'on' : ''}" onclick="window.tpDraft();window.tp.method='Maya';window.render()">Maya</button></div><div class="dt">Send money to <b>${tp.method}</b>:<br>${num ? `<b>${esc(num)}</b> · ${esc(nm || '')}` : '<span class="cx">No number set yet.</span>'}</div></div><div class="box"><b>2. Receipt Details</b><label class="mu">Receipt Screenshot</label>${tp.prev ? `<img class="big" src="${tp.prev}" style="max-height:220px;margin-bottom:6px">` : ''}<input type="file" accept="image/*" onchange="window.shrink(this.files[0],b=>{window.tp.blob=b;window.tp.prev=URL.createObjectURL(b);window.tpDraft();window.render()},1000)"><label class="mu">Name</label><input value="${esc(prof.name)}" disabled><label class="mu">Number</label><input id="tpn" type="tel" value="${esc(ph)}" ${prof.phone ? 'disabled' : ''} placeholder="09XXXXXXXXX"><label class="mu">Amount (₱0 – ₱${TOPUP_MAX.toLocaleString()})</label><input id="tpa" type="number" min="1" max="${TOPUP_MAX}" step="0.01" value="${esc(tp.amount)}" placeholder="500"><button type="button" class="btn" onclick="window.tpSubmit()">Submit Request</button><button type="button" class="btn g" onclick="window.back()">Back</button></div></div>`; }
 async function tpSubmit() { tpDraft(); const amt = parseFloat(tp.amount); if (!tp.blob) return toast('Please attach your receipt screenshot'); if (!(amt > 0 && amt <= TOPUP_MAX)) return toast('Enter a valid amount'); await once(async () => { toast('Sending request...'); const u = await up(tp.blob, 'proof'); if (!u) return; const { error } = await sb.rpc('request_topup', { p_method: tp.method, p_amount: amt, p_proof: u, p_name: prof.name, p_phone: prof.phone || tp.phone || '' }); if (error) return toast(error.message); toast('Request sent'); tp = { method: 'GCash', amount: '', blob: null, prev: '', phone: null }; await load(false); view = 'card'; render(); }); }
 
 function ciState() { const t = mnl(new Date()), y = mnl(new Date(Date.now() - 864e5)), l = prof.last_checkin, s = Number(prof.streak || 0), done = l == t, cur = done || l == y ? s : 0; let pos = cur == 0 ? 0 : ((cur - 1) % 7) + 1; if (!done && pos == 7) pos = 0; return { done, cur, pos, next: CHECKIN[done ? (pos % 7) : pos] }; }
-function checkinPage() { const c = ciState(); return phdr('Daily Check-in') + `<div id="main"><div class="coin"><b>Check in every day</b><div style="margin-top:6px">Streak: ${c.cur} day${c.cur == 1 ? '' : 's'}</div></div><div class="box"><div style="display:flex;gap:4px">${CHECKIN.map((v, i) => `<div class="day ${i < c.pos ? 'on' : ''}">Day ${i + 1}<br><b class="pr">+${v}</b><br>${i < c.pos ? 'Done' : 'Coin'}</div>`).join('')}</div><button type="button" class="btn" style="margin-top:12px" ${c.done ? 'disabled' : ''} onclick="window.doCheckin()">${c.done ? 'Checked in today' : 'CHECK IN (+' + c.next + ' coins)'}</button></div></div>`; }
+function checkinPage() { const c = ciState(); return phdr('Daily Check-in') + `<div id="main"><div class="ptr">Pull down to reload</div><div class="coin"><b>Check in every day</b><div style="margin-top:6px">Streak: ${c.cur} day${c.cur == 1 ? '' : 's'}</div></div><div class="box"><div style="display:flex;gap:4px">${CHECKIN.map((v, i) => `<div class="day ${i < c.pos ? 'on' : ''}">Day ${i + 1}<br><b class="pr">+${v}</b><br>${i < c.pos ? 'Done' : 'Coin'}</div>`).join('')}</div><button type="button" class="btn" style="margin-top:12px" ${c.done ? 'disabled' : ''} onclick="window.doCheckin()">${c.done ? 'Checked in today' : 'CHECK IN (+' + c.next + ' coins)'}</button></div></div>`; }
 async function doCheckin() { const { data, error } = await sb.rpc('daily_checkin'); if (error) return toast(error.message); toast('Checked in! +' + data + ' XDRG Coins'); await load(false); render(); }
 
-function addrsPage() { return phdr('My Addresses') + `<div id="main"><div class="box"><button type="button" class="btn" style="margin:0" onclick="window.addrUI()">+ Add New Address</button></div>` + (S.addrs.length ? S.addrs.map(a => `<div class="box"><div class="row"><b>${esc(a.label)}${a.is_default ? ' <em class="rl owner">Default</em>' : ''}</b><span><button type="button" class="btn s o" onclick="window.addrUI('${a.id}')">Edit</button> <button type="button" class="btn s g" onclick="window.addrDel('${a.id}')">Delete</button></span></div><div class="mu" style="margin-top:6px;line-height:1.6">${esc(a.name)} · ${esc(a.phone) || 'no number'}<br>${esc(a.address)}${a.barangay ? `<br>Shipping: ${prof.card_active ? '<b class="pr">FREE</b>' : php(shipBase(a.municipality, a.barangay))}` : ''}</div>${a.is_default ? '' : `<button type="button" class="btn s o" style="margin-top:6px" onclick="window.addrDefault('${a.id}')">Set as default</button>`}</div>`).join('') : '<div class="empty">No saved addresses yet.</div>') + '</div>'; }
+function addrsPage() { return phdr('My Addresses') + `<div id="main"><div class="ptr">Pull down to reload</div><div class="box"><button type="button" class="btn" style="margin:0" onclick="window.addrUI()">+ Add New Address</button></div>` + (S.addrs.length ? S.addrs.map(a => `<div class="box"><div class="row"><b>${esc(a.label)}${a.is_default ? ' <em class="rl owner">Default</em>' : ''}</b><span><button type="button" class="btn s o" onclick="window.addrUI('${a.id}')">Edit</button> <button type="button" class="btn s g" onclick="window.addrDel('${a.id}')">Delete</button></span></div><div class="mu" style="margin-top:6px;line-height:1.6">${esc(a.name)} · ${esc(a.phone) || 'no number'}<br>${esc(a.address)}${a.barangay ? `<br>Shipping: ${hasBankCard() ? '<b class="pr">FREE (XDRG Bank)</b>' : php(shipBase(a.municipality, a.barangay))}` : ''}</div>${a.is_default ? '' : `<button type="button" class="btn s o" style="margin-top:6px" onclick="window.addrDefault('${a.id}')">Set as default</button>`}</div>`).join('') : '<div class="empty">No saved addresses yet.</div>') + '</div>'; }
 const zipKey = s => String(s || '').toLowerCase().replace(/^(city of|municipality of)\s+/, '').replace(/\s+city$/, '').trim();
 async function pj(path) { const k = 'psgc' + path; const cached = lsGet(k, null); if (cached) return cached; const r = await fetch(PSGC + path); if (!r.ok) throw new Error('PSGC ' + r.status); const j = (await r.json()).map(x => ({ code: x.code, name: x.name })).sort((a, b) => a.name.localeCompare(b.name)); lsSet(k, j); return j; }
 const optsAZ = (list, sel, ph) => { const g = {}; list.forEach(x => { const l = (x.name[0] || '#').toUpperCase(); (g[l] = g[l] || []).push(x); }); return `<option value="">${ph}</option>` + Object.entries(g).sort((a, b) => a[0].localeCompare(b[0])).map(([l, a]) => `<optgroup label="${l}">${a.map(x => `<option value="${esc(x.code)}" data-n="${esc(x.name)}" ${x.name == sel ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join(''); };
 function addrUI(id) {
   const a = id ? S.addrs.find(x => x.id == id) : {};
   AE = { id: id || '', label: a.label || 'Home', name: a.name || prof.name || '', phone: a.phone || prof.phone || '', province: a.province || '', municipality: a.municipality || '', barangay: a.barangay || '', postal: a.postal_code || '', purok: a.purok || '', landmark: a.landmark || '', full: a.address || '', manual: !!(id && a.address), isdef: id ? !!a.is_default : !S.addrs.length, offline: false };
-  mod(`<h3>${AE.id ? 'Edit' : 'New'} Address</h3><label class="mu">Label</label><select onchange="window.AE.label=this.value">${['Home', 'Work', 'Other'].map(l => `<option ${l == AE.label ? 'selected' : ''}>${l}</option>`).join('')}</select><label class="mu">Name</label><input value="${esc(AE.name)}" oninput="window.AE.name=this.value"><label class="mu">Phone (optional)</label><input type="tel" value="${esc(AE.phone)}" oninput="window.AE.phone=this.value">${fullAddrComposerHTML(AE, 'AE')}<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" style="width:auto;margin:0" ${AE.isdef ? 'checked' : ''} onchange="window.AE.isdef=this.checked"> Set as default address</label><button type="button" class="btn" onclick="window.aeSave()">Save</button><button type="button" class="btn g" onclick="window.mod()">Cancel</button>`);
+  persistDrafts();
+  mod(`<h3>${AE.id ? 'Edit' : 'New'} Address</h3><label class="mu">Label</label><select onchange="window.AE.label=this.value;window.persistDrafts()">${['Home', 'Work', 'Other'].map(l => `<option ${l == AE.label ? 'selected' : ''}>${l}</option>`).join('')}</select><label class="mu">Name</label><input value="${esc(AE.name)}" oninput="window.AE.name=this.value;window.persistDrafts()"><label class="mu">Phone (optional)</label><input type="tel" value="${esc(AE.phone)}" oninput="window.AE.phone=this.value;window.persistDrafts()">${fullAddrComposerHTML(AE, 'AE')}<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" style="width:auto;margin:0" ${AE.isdef ? 'checked' : ''} onchange="window.AE.isdef=this.checked;window.persistDrafts()"> Set as default address</label><button type="button" class="btn" onclick="window.aeSave()">Save</button><button type="button" class="btn g" onclick="window.mod()">Cancel</button>`);
   initGeo('AE');
 }
 async function aeSave() {
   syncGeoDraft('AE');
   const a = AE;
-  if (!a.name.trim()) return toast('Enter the name');
-  if (!a.full.trim()) return toast('Enter your full address');
+  if (!String(a.name || '').trim()) return toast('Enter the name');
+  if (!String(a.full || '').trim()) return toast('Enter your full address');
   const row = { user_id: me.id, label: a.label || 'Home', name: a.name.trim(), phone: (a.phone || '').trim(), province: (a.province || '').trim() || null, municipality: (a.municipality || '').trim() || null, barangay: (a.barangay || '').trim() || null, postal_code: (a.postal || '').trim() || null, purok: a.purok ? String(a.purok).trim() : null, landmark: (a.landmark || '').trim() || null, address: a.full.trim(), is_default: !!a.isdef };
   await once(async () => {
     if (a.isdef) await sb.from('addresses').update({ is_default: false }).eq('user_id', me.id);
@@ -1188,25 +1338,28 @@ async function addrDefault(id) { await sb.from('addresses').update({ is_default:
 async function addrDel(id) { if (!confirm('Delete this address?')) return; const { error } = await sb.from('addresses').delete().eq('id', id); if (error) return toast(error.message); toast('Address deleted'); await load(false); render(); }
 
 function startCheckout() {
-  const d = S.addrs.find(a => a.is_default) || S.addrs[0] || null;
-  ck = {
-    name: d ? d.name : prof.name || '',
-    phone: d ? (d.phone || '') : prof.phone || '',
-    province: d ? (d.province || '') : '',
-    municipality: d ? (d.municipality || '') : '',
-    barangay: d ? (d.barangay || '') : '',
-    postal: d ? (d.postal_code || '') : '',
-    purok: d ? (d.purok || '') : '',
-    landmark: d ? (d.landmark || '') : '',
-    full: d ? d.address : prof.address || '',
-    manual: !!(d && d.address),
-    offline: false,
-    addrId: d ? d.id : null,
-    courier: COURIERS[0],
-    pay: 'COD',
-    months: 1,
-    couponId: ''
-  };
+  if (!ck || !ck.full) {
+    const d = S.addrs.find(a => a.is_default) || S.addrs[0] || null;
+    ck = {
+      name: d ? d.name : prof.name || '',
+      phone: d ? (d.phone || '') : prof.phone || '',
+      province: d ? (d.province || '') : '',
+      municipality: d ? (d.municipality || '') : '',
+      barangay: d ? (d.barangay || '') : '',
+      postal: d ? (d.postal_code || '') : '',
+      purok: d ? (d.purok || '') : '',
+      landmark: d ? (d.landmark || '') : '',
+      full: d ? d.address : prof.address || '',
+      manual: !!(d && d.address),
+      offline: false,
+      addrId: d ? d.id : null,
+      courier: COURIERS[0],
+      pay: 'COD',
+      months: 1,
+      couponId: ''
+    };
+    persistDrafts();
+  }
   go('checkout');
 }
 function draft() {
@@ -1231,12 +1384,13 @@ function ckPick(id) {
     manual: !!a.address,
     addrId: id
   };
+  persistDrafts();
   render();
   setTimeout(() => initGeo('ck'), 50);
 }
 async function ckSaveAddr() {
   draft();
-  if (!ck.name.trim() || !ck.full.trim()) return toast('Enter recipient name and full address');
+  if (!String(ck.name || '').trim() || !String(ck.full || '').trim()) return toast('Enter recipient name and full address');
   const row = {
     user_id: me.id,
     label: 'Checkout',
@@ -1254,6 +1408,7 @@ async function ckSaveAddr() {
   const { data, error } = await sb.from('addresses').insert(row).select().single();
   if (error) return toast(error.message);
   if (data) ck.addrId = data.id;
+  persistDrafts();
   toast('Saved to My Addresses');
   await load(false);
   render();
@@ -1264,36 +1419,45 @@ function checkoutPage() {
   const muni = ck.municipality || ((S.addrs.find(x => x.id == ck.addrId) || S.addrs.find(x => x.is_default) || {}).municipality) || null;
   const brgy = ck.barangay || ((S.addrs.find(x => x.id == ck.addrId) || S.addrs.find(x => x.is_default) || {}).barangay) || null;
   const cp = activeCp().find(x => x.id == ck.couponId) || null, disc = cp ? cpDisc(cp, c.sub) : 0;
-  const afterCp = Math.max(0, c.sub - disc), cardDisc = prof.card_active ? Math.round(afterCp * CARD_OFF) / 100 : 0, afterCard = Math.max(0, afterCp - cardDisc);
-  const ship = shipFee(muni, brgy), total = afterCard + ship;
-  const useBank = ck.pay == 'XDRG Bank' && prof.card_active && S.card, bankOk = !useBank || bankBal() >= total;
-  return phdr('Checkout') + `<div id="main">
-<div class="box"><b>Full Delivery Address</b>${S.addrs.length ? `<div class="cc" style="margin:8px 0">${S.addrs.map(a => `<button type="button" class="${ck.addrId == a.id ? 'on' : ''}" onclick="window.ckPick('${a.id}')">${esc(a.label)}</button>`).join('')}</div>` : ''}<label class="mu">Recipient Name *</label><input id="ckn" value="${esc(ck.name)}"><label class="mu">Phone Number</label><input id="ckp" type="tel" value="${esc(ck.phone)}">${fullAddrComposerHTML(ck, 'ck')}<button type="button" class="btn s o" onclick="window.ckSaveAddr()">Save address to My Addresses</button></div>
-<div class="box"><b>Courier</b><div class="cc" style="margin-top:8px">${COURIERS.map(x => `<button type="button" class="${ck.courier == x ? 'on' : ''}" onclick="window.draft();window.ck.courier='${x}';window.render()">${x}</button>`).join('')}</div></div>
-<div class="box"><b>Coupon</b><div style="margin-top:6px"><button type="button" class="btn o" onclick="window.draft();window.go('coupons')">${cp ? `Coupon ${cpLabel(cp)} selected (−${php(disc)}) · Change` : `Choose coupon (${activeCp().length} available)`}</button>${cp ? `<button type="button" class="btn g" onclick="window.ck.couponId='';window.render()">Remove coupon</button>` : ''}</div></div>
-<div class="box"><b>Payment Method</b><div class="cc" style="margin-top:8px">${['COD', 'XdrgPayLater', ...(prof.card_active && S.card ? ['XDRG Bank'] : [])].map(m => `<button type="button" class="${ck.pay == m ? 'on' : ''}" onclick="window.draft();window.ck.pay='${m}';window.render()">${m}</button>`).join('')}</div>${ck.pay == 'XdrgPayLater' ? `<div class="mu" style="margin-top:8px">Installment months:</div><div class="cc" style="margin-top:4px">${PLANS.map(m => `<button type="button" class="${ck.months == m ? 'on' : ''}" onclick="window.draft();window.ck.months=${m};window.render()">${m} mo</button>`).join('')}</div>` : ''}${useBank ? `<div class="dt" style="margin-top:8px">XDRG Bank Balance: <b>${peso(bankBal())}</b> ${bankOk ? 'OK' : '<span class="cx">Insufficient balance</span>'}</div>` : ''}</div>
-<div class="box">${c.rows.map(r => `<div class="it">${r.p.image_url ? `<img src="${esc(r.p.image_url)}">` : ''}<div style="flex:1">${esc(r.p.name)}${r.v ? ` · ${esc(r.v)}` : ''}<div class="mu">${php(r.u)} × ${r.q}</div></div><b>${php(r.u * r.q)}</b></div>`).join('')}<div class="tt" style="margin-top:8px">Subtotal: ${php(c.sub)}${disc ? `<br>Coupon: −${php(disc)}` : ''}${cardDisc ? `<br>XDRG Card (${CARD_OFF}%): −${php(cardDisc)}` : ''}<br>Shipping: ${ship ? php(ship) : '<b>FREE</b>'}<br><b class="pr" style="font-size:16px">Total: ${php(total)}</b></div><button type="button" class="btn" ${!bankOk ? 'disabled' : ''} onclick="window.placeOrder()">Place Order</button></div></div>`;
+  const afterCp = Math.max(0, c.sub - disc);
+  const bankEligible = isBankPay(ck.pay) && hasBankCard();
+  const cardDisc = bankEligible ? Math.round(afterCp * CARD_OFF) / 100 : 0;
+  const afterCard = Math.max(0, afterCp - cardDisc);
+  const ship = shipFee(muni, brgy, ck.pay), total = afterCard + ship;
+  const bankOk = !bankEligible || bankBal() >= total;
+  return phdr('Checkout') + `<div id="main"><div class="ptr">Pull down to reload</div>
+<div class="box"><b>Full Delivery Address</b>${S.addrs.length ? `<div class="cc" style="margin:8px 0">${S.addrs.map(a => `<button type="button" class="${ck.addrId == a.id ? 'on' : ''}" onclick="window.ckPick('${a.id}')">${esc(a.label)}</button>`).join('')}</div>` : ''}<label class="mu">Recipient Name *</label><input id="ckn" value="${esc(ck.name || '')}" oninput="window.ck.name=this.value;window.persistDrafts()"><label class="mu">Phone Number</label><input id="ckp" type="tel" value="${esc(ck.phone || '')}" oninput="window.ck.phone=this.value;window.persistDrafts()">${fullAddrComposerHTML(ck, 'ck')}<button type="button" class="btn s o" onclick="window.ckSaveAddr()">Save address to My Addresses</button></div>
+<div class="box"><b>Courier</b><div class="cc" style="margin-top:8px">${COURIERS.map(x => `<button type="button" class="${ck.courier == x ? 'on' : ''}" onclick="window.draft();window.ck.courier='${x}';window.persistDrafts();window.render()">${x}</button>`).join('')}</div></div>
+<div class="box"><b>Coupon</b><div style="margin-top:6px"><button type="button" class="btn o" onclick="window.draft();window.go('coupons')">${cp ? `Coupon ${cpLabel(cp)} selected (−${php(disc)}) · Change` : `Choose coupon (${activeCp().length} available)`}</button>${cp ? `<button type="button" class="btn g" onclick="window.ck.couponId='';window.persistDrafts();window.render()">Remove coupon</button>` : ''}</div></div>
+<div class="box"><b>Payment Method</b><div class="cc" style="margin-top:8px">${['COD', 'XdrgPayLater', ...(hasBankCard() ? ['XDRG Bank'] : [])].map(m => `<button type="button" class="${ck.pay == m ? 'on' : ''}" onclick="window.draft();window.ck.pay='${m}';window.persistDrafts();window.render()">${m}</button>`).join('')}</div>${!isBankPay(ck.pay) ? `<div class="mu" style="margin-top:6px">${esc(ck.pay)} uses standard shipping fee and has no XDRG Card % discount.</div>` : ''}${ck.pay == 'XdrgPayLater' ? `<div class="mu" style="margin-top:8px">Installment months:</div><div class="cc" style="margin-top:4px">${PLANS.map(m => `<button type="button" class="${ck.months == m ? 'on' : ''}" onclick="window.draft();window.ck.months=${m};window.persistDrafts();window.render()">${m} mo</button>`).join('')}</div>` : ''}${bankEligible ? `<div class="dt" style="margin-top:8px">XDRG Bank Balance: <b>${peso(bankBal())}</b> ${bankOk ? 'OK' : '<span class="cx">Insufficient balance</span>'}</div>` : ''}</div>
+<div class="box">${c.rows.map(r => `<div class="it">${r.p.image_url ? `<img src="${esc(r.p.image_url)}">` : ''}<div style="flex:1">${esc(r.p.name)}${r.v ? ` · ${esc(r.v)}` : ''}<div class="mu">${php(r.u)} × ${r.q}</div></div><b>${php(r.u * r.q)}</b></div>`).join('')}<div class="tt" style="margin-top:8px">Subtotal: ${php(c.sub)}${disc ? `<br>Coupon: −${php(disc)}` : ''}${cardDisc ? `<br>XDRG Bank (${CARD_OFF}%): −${php(cardDisc)}` : ''}<br>Shipping: ${ship ? php(ship) : '<b>FREE (XDRG Bank)</b>'}<br><b class="pr" style="font-size:16px">Total: ${php(total)}</b></div><button type="button" class="btn" ${!bankOk ? 'disabled' : ''} onclick="window.placeOrder()">Place Order</button></div></div>`;
 }
 async function placeOrder() {
   draft();
-  if (!ck.name.trim() || !ck.full.trim()) return toast('Enter recipient name and full address');
+  if (!String(ck.name || '').trim() || !String(ck.full || '').trim()) return toast('Enter recipient name and full address');
   if (!cart.length) return toast('Your cart is empty');
   const muni = ck.municipality || null, brgy = ck.barangay || null;
   const c = cartCalc(), cp = activeCp().find(x => x.id == ck.couponId) || null;
-  const disc = cp ? cpDisc(cp, c.sub) : 0, afterCp = Math.max(0, c.sub - disc), cardDisc = prof.card_active ? Math.round(afterCp * CARD_OFF) / 100 : 0, afterCard = Math.max(0, afterCp - cardDisc);
-  const ship = shipFee(muni, brgy), total = afterCard + ship;
-  if (ck.pay == 'XDRG Bank' && bankBal() < total) return toast('Insufficient XDRG Bank balance');
+  const disc = cp ? cpDisc(cp, c.sub) : 0;
+  const afterCp = Math.max(0, c.sub - disc);
+  const bankEligible = isBankPay(ck.pay) && hasBankCard();
+  const cardDisc = bankEligible ? Math.round(afterCp * CARD_OFF) / 100 : 0;
+  const afterCard = Math.max(0, afterCp - cardDisc);
+  const ship = shipFee(muni, brgy, ck.pay), total = afterCard + ship;
+  if (bankEligible && bankBal() < total) return toast('Insufficient XDRG Bank balance');
+
   await once(async () => {
     const items = c.rows.map(r => ({ id: r.p.id, n: r.p.name, v: r.v, p: r.u, q: r.q, img: r.p.image_url || '', flash: !!fl(r.p) }));
     const baseRow = {
       customer_id: me.id, customer_email: me.email, customer_name: ck.name.trim(), phone: (ck.phone || '').trim(),
       address: ck.full.trim(), courier_name: ck.courier, items, subtotal: c.sub,
-      coupon_id: cp ? cp.id : null, coupon_amount: disc, card_discount: cardDisc, shipping_fee: ship, total,
-      pay_method: ck.pay, pay_months: ck.pay == 'XdrgPayLater' ? ck.months : null, paid_bank: ck.pay == 'XDRG Bank' ? total : 0,
+      coupon_amount: disc, card_discount: cardDisc, shipping_fee: ship, total,
+      pay_method: ck.pay, pay_months: ck.pay == 'XdrgPayLater' ? ck.months : null, paid_bank: bankEligible ? total : 0,
       status: 'Preparing', kind: 'order'
     };
+    const withCoupon = cp ? { ...baseRow, coupon_id: cp.id } : { ...baseRow };
     const fullRow = {
-      ...baseRow,
+      ...withCoupon,
       province: (ck.province || '').trim() || null,
       municipality: muni,
       barangay: brgy,
@@ -1301,37 +1465,39 @@ async function placeOrder() {
       purok: ck.purok ? String(ck.purok).trim() : null,
       landmark: (ck.landmark || '').trim() || null
     };
+
     let { data, error } = await sb.from('orders').insert(fullRow).select().single();
-    if (error && /column|schema cache|42703|PGRST204/i.test(error.message || '')) {
+    if (error && /coupon_id|column|schema cache|42703|PGRST204/i.test(error.message || '')) {
       const r2 = await sb.from('orders').insert(baseRow).select().single();
       data = r2.data;
       error = r2.error;
     }
     if (error) return toast(error.message);
-    if (cp) await sb.from('coupons').update({ used: true, used_at: new Date().toISOString() }).eq('id', cp.id);
-    if (ck.pay == 'XDRG Bank' && data) await sb.rpc('bank_debit_order', { p_order: data.id, p_amount: total }).catch(() => {});
-    cart = []; sv(); view = null; tab = 'me'; pur = 'all'; toast('Order placed'); await reload();
+    if (cp) await sb.from('coupons').update({ used: true, used_at: new Date().toISOString() }).eq('id', cp.id).catch(() => {});
+    if (bankEligible && data) await sb.rpc('bank_debit_order', { p_order: data.id, p_amount: total }).catch(() => {});
+    cart = []; sv(); ck.couponId = ''; persistDrafts();
+    view = null; tab = 'me'; pur = 'all'; toast('Order placed'); await reload(false);
   });
 }
-function couponsPage() { const list = activeCp(); return phdr('My Coupons') + `<div id="main">` + (list.length ? list.map(c => { const sub = cartCalc().sub, ok = sub >= Number(c.min_spend || 0); return `<div class="tx ${ok ? '' : 'dis'}" onclick="${ok ? `window.ck.couponId='${c.id}';window.back()` : ''}""><div class="ta">${cpLabel(c)}</div><div style="flex:1"><b>Min. spend ${php(c.min_spend || 0)}</b><div class="mu">Expires ${fdate(c.expires_at)}${ok ? '' : ' · Not eligible'}</div></div></div>`; }).join('') : '<div class="empty">No active coupons yet.</div>') + '</div>'; }
-function coinsPage() { const coins = Number(prof.coins || 0); return phdr('XDRG Coins') + `<div id="main"><div class="coin"><div>Available Coins</div><b>${coins.toLocaleString()}</b><div style="margin-top:6px;font-size:12px">Rate: ${PER_PESO} coins per ₱1 coupon</div></div><div class="box"><b>Redeem for Coupon</b><div class="cc" style="margin-top:8px">${COUPONS.map(a => { const need = a * PER_PESO; return `<button type="button" ${coins < need ? 'disabled' : ''} onclick="window.redeemCp(${a},${need})">₱${a}<div class="mu">${need} coins</div></button>`; }).join('')}</div></div></div>`; }
+function couponsPage() { const list = activeCp(); return phdr('My Coupons') + `<div id="main"><div class="ptr">Pull down to reload</div>` + (list.length ? list.map(c => { const sub = cartCalc().sub, ok = sub >= Number(c.min_spend || 0); return `<div class="tx ${ok ? '' : 'dis'}" onclick="${ok ? `window.ck.couponId='${c.id}';window.persistDrafts();window.back()` : ''}""><div class="ta">${cpLabel(c)}</div><div style="flex:1"><b>Min. spend ${php(c.min_spend || 0)}</b><div class="mu">Expires ${fdate(c.expires_at)}${ok ? '' : ' · Not eligible'}</div></div></div>`; }).join('') : '<div class="empty">No active coupons yet.</div>') + '</div>'; }
+function coinsPage() { const coins = Number(prof.coins || 0); return phdr('XDRG Coins') + `<div id="main"><div class="ptr">Pull down to reload</div><div class="coin"><div>Available Coins</div><b>${coins.toLocaleString()}</b><div style="margin-top:6px;font-size:12px">Rate: ${PER_PESO} coins per ₱1 coupon</div></div><div class="box"><b>Redeem for Coupon</b><div class="cc" style="margin-top:8px">${COUPONS.map(a => { const need = a * PER_PESO; return `<button type="button" ${coins < need ? 'disabled' : ''} onclick="window.redeemCp(${a},${need})">₱${a}<div class="mu">${need} coins</div></button>`; }).join('')}</div></div></div>`; }
 async function redeemCp(amt, need) { if (!confirm(`Redeem ${need} coins for a ₱${amt} coupon?`)) return; const { error } = await sb.rpc('redeem_coupon', { p_amount: amt, p_coins: need }); if (error) return toast(error.message); toast(`Claimed ₱${amt} coupon`); await load(false); render(); }
 function startLoad() { lo = { amt: LOADS[0], net: NETS[0], phone: prof.phone || '' }; go('load'); }
 function loDraft() { if ($('#lop')) lo.phone = $('#lop').value; }
-function loadPage() { return phdr('Buy Load') + `<div id="main"><div class="box"><b>Mobile Number</b><input id="lop" type="tel" value="${esc(lo.phone)}" placeholder="09XXXXXXXXX"><b>Network</b><div class="cc" style="margin:6px 0 10px">${NETS.map(n => `<button type="button" class="${lo.net == n ? 'on' : ''}" onclick="window.loDraft();window.lo.net='${n}';window.render()">${n}</button>`).join('')}</div><b>Load Amount</b><div class="cc" style="margin:6px 0 10px">${LOADS.map(a => `<button type="button" class="${lo.amt == a ? 'on' : ''}" onclick="window.loDraft();window.lo.amt=${a};window.render()">₱${a}</button>`).join('')}</div><button type="button" class="btn" onclick="window.buyLoad()">Buy Load (${lo.amt ? php(lo.amt) : '—'})</button></div><div class="box"><b>Recent Load History</b>${S.loads.length ? S.loads.map(x => `<div class="tr"><div><b>${esc(x.network)} · ${esc(x.phone)}</b><div class="mu">${fdate(x.created_at)}</div></div><b class="pr">${php(x.amount)}</b></div>`).join('') : '<p class="mu" style="margin-top:6px">No load purchases yet.</p>'}</div></div>`; }
-async function buyLoad() { loDraft(); if (!lo.phone.trim() || !lo.net || !lo.amt) return toast('Enter phone number, network, and amount'); await once(async () => { const { error } = await sb.rpc('buy_load', { p_phone: lo.phone.trim(), p_network: lo.net, p_amount: lo.amt }); if (error) return toast(error.message); toast('Load sent'); await reload(); }); }
-function paylaterPage() { const list = role == 'customer' ? S.paylater.filter(p => p.customer_id == me.id) : S.paylater; return phdr('XdrgPayLater') + `<div id="main">` + (list.length ? list.map(p => { const paid = Number(p.paid_amount || 0), totAmt = Number(p.total_amount || 0), pct = totAmt ? Math.min(100, Math.round(paid / totAmt * 100)) : 0; return `<div class="box"><div class="row"><b>Plan #${String(p.id).slice(0, 6).toUpperCase()}</b><span class="mu">${esc(p.status)}</span></div><div class="mu" style="margin-top:4px">Paid ${php(paid)} of ${php(totAmt)} · ${p.months || 1} mo</div><div class="bar"><i style="width:${pct}%"></i></div>${role == 'customer' && p.status == 'active' ? `<button type="button" class="btn s" onclick="window.payInstallment('${p.id}')">Pay Due</button>` : ''}</div>`; }).join('') : '<div class="empty">No PayLater plans yet.</div>') + '</div>'; }
-async function payInstallment(id) { const { error } = await sb.rpc('pay_paylater_due', { p_id: id }); if (error) return toast(error.message); toast('Payment recorded'); await reload(); }
+function loadPage() { return phdr('Buy Load') + `<div id="main"><div class="ptr">Pull down to reload</div><div class="box"><b>Mobile Number</b><input id="lop" type="tel" value="${esc(lo.phone)}" placeholder="09XXXXXXXXX"><b>Network</b><div class="cc" style="margin:6px 0 10px">${NETS.map(n => `<button type="button" class="${lo.net == n ? 'on' : ''}" onclick="window.loDraft();window.lo.net='${n}';window.render()">${n}</button>`).join('')}</div><b>Load Amount</b><div class="cc" style="margin:6px 0 10px">${LOADS.map(a => `<button type="button" class="${lo.amt == a ? 'on' : ''}" onclick="window.loDraft();window.lo.amt=${a};window.render()">₱${a}</button>`).join('')}</div><button type="button" class="btn" onclick="window.buyLoad()">Buy Load (${lo.amt ? php(lo.amt) : '—'})</button></div><div class="box"><b>Recent Load History</b>${S.loads.length ? S.loads.map(x => `<div class="tr"><div><b>${esc(x.network)} · ${esc(x.phone)}</b><div class="mu">${fdate(x.created_at)}</div></div><b class="pr">${php(x.amount)}</b></div>`).join('') : '<p class="mu" style="margin-top:6px">No load purchases yet.</p>'}</div></div>`; }
+async function buyLoad() { loDraft(); if (!lo.phone.trim() || !lo.net || !lo.amt) return toast('Enter phone number, network, and amount'); await once(async () => { const { error } = await sb.rpc('buy_load', { p_phone: lo.phone.trim(), p_network: lo.net, p_amount: lo.amt }); if (error) return toast(error.message); toast('Load sent'); await reload(false); }); }
+function paylaterPage() { const list = role == 'customer' ? S.paylater.filter(p => p.customer_id == me.id) : S.paylater; return phdr('XdrgPayLater') + `<div id="main"><div class="ptr">Pull down to reload</div>` + (list.length ? list.map(p => { const paid = Number(p.paid_amount || 0), totAmt = Number(p.total_amount || 0), pct = totAmt ? Math.min(100, Math.round(paid / totAmt * 100)) : 0; return `<div class="box"><div class="row"><b>Plan #${String(p.id).slice(0, 6).toUpperCase()}</b><span class="mu">${esc(p.status)}</span></div><div class="mu" style="margin-top:4px">Paid ${php(paid)} of ${php(totAmt)} · ${p.months || 1} mo</div><div class="bar"><i style="width:${pct}%"></i></div>${role == 'customer' && p.status == 'active' ? `<button type="button" class="btn s" onclick="window.payInstallment('${p.id}')">Pay Due</button>` : ''}</div>`; }).join('') : '<div class="empty">No PayLater plans yet.</div>') + '</div>'; }
+async function payInstallment(id) { const { error } = await sb.rpc('pay_paylater_due', { p_id: id }); if (error) return toast(error.message); toast('Payment recorded'); await reload(false); }
 
 const retBtn = o => { if (o.status != 'Delivered') return ''; const ex = S.returns.find(r => r.order_id == o.id); if (ex) return `<div class="dt">Return: <b>${RS[ex.status] || esc(ex.status)}</b> · ${esc(ex.reason)}</div>`; return `<button type="button" class="btn o" onclick="window.retUI('${o.id}')">Request Return / Refund</button>`; };
 function retUI(orderId) { const o = S.orders.find(x => x.id == orderId); if (!o) return; proofBlob = null; mod(`<h3>Return Request ${oid(o)}</h3><label class="mu">Reason</label><select id="rrs">${RRS.map(r => `<option>${esc(r)}</option>`).join('')}</select><label class="mu">Details</label><textarea id="rrd" rows="3" placeholder="Describe the issue..."></textarea><label class="mu">Photo proof (optional)</label><input type="file" accept="image/*" onchange="window.shrink(this.files[0],b=>window.proofBlob=b,800)"><button type="button" class="btn" onclick="window.retSubmit('${orderId}')">Submit Request</button><button type="button" class="btn g" onclick="window.mod()">Cancel</button>`); }
-async function retSubmit(orderId) { const reason = $('#rrs').value, details = $('#rrd').value.trim(); await once(async () => { let proof_url = null; if (proofBlob) proof_url = await up(proofBlob, 'returns'); const { error } = await sb.from('return_requests').insert({ order_id: orderId, customer_id: me.id, reason, details, proof_url, status: 'Pending' }); if (error) return toast(error.message); mod(); toast('Return request submitted'); await reload(); }); }
+async function retSubmit(orderId) { const reason = $('#rrs').value, details = $('#rrd').value.trim(); await once(async () => { let proof_url = null; if (proofBlob) proof_url = await up(proofBlob, 'returns'); const { error } = await sb.from('return_requests').insert({ order_id: orderId, customer_id: me.id, reason, details, proof_url, status: 'Pending' }); if (error) return toast(error.message); mod(); toast('Return request submitted'); await reload(false); }); }
 function rateUI(orderId, prodId) { rt = 5; rtO = orderId; rtP = prodId; rtMode = 'product'; const p = S.products.find(x => x.id == prodId); mod(`<h3>Rate ${p ? esc(p.name) : 'Product'}</h3><div class="sg" id="stars">${[1, 2, 3, 4, 5].map(n => `<span class="${n <= rt ? 'on' : ''}" onclick="window.setRt(${n})">★</span>`).join('')}</div><textarea id="rtb" rows="2" placeholder="Write a review (optional)"></textarea><button type="button" class="btn" onclick="window.sendRate()">Submit Rating</button><button type="button" class="btn g" onclick="window.mod()">Cancel</button>`); }
 function rateRiderUI(orderId) { const o = S.orders.find(x => x.id == orderId); if (!o) return; rt = 5; rtO = orderId; rtP = o.courier_email; rtMode = 'rider'; mod(`<h3>Rate Rider</h3><div class="sg" id="stars">${[1, 2, 3, 4, 5].map(n => `<span class="${n <= rt ? 'on' : ''}" onclick="window.setRt(${n})">★</span>`).join('')}</div><textarea id="rtb" rows="2" placeholder="Feedback for rider (optional)"></textarea><button type="button" class="btn" onclick="window.sendRate()">Submit Rating</button><button type="button" class="btn g" onclick="window.mod()">Cancel</button>`); }
 function setRt(n) { rt = n; document.querySelectorAll('#stars span').forEach((s, i) => s.classList.toggle('on', i < n)); }
-async function sendRate() { const comment = ($('#rtb') && $('#rtb').value.trim()) || ''; if (rtMode == 'rider') { const { error } = await sb.from('rider_ratings').insert({ order_id: rtO, rider_email: rtP, customer_id: me.id, stars: rt, comment }); if (error) return toast(error.message); mod(); toast('Rider rated'); await reload(); return; } const { error } = await sb.from('ratings').insert({ order_id: rtO, product_id: rtP, customer_id: me.id, stars: rt, comment }); if (error) return toast(error.message); mod(); toast('Thank you for your rating'); await reload(); }
+async function sendRate() { const comment = ($('#rtb') && $('#rtb').value.trim()) || ''; if (rtMode == 'rider') { const { error } = await sb.from('rider_ratings').insert({ order_id: rtO, rider_email: rtP, customer_id: me.id, stars: rt, comment }); if (error) return toast(error.message); mod(); toast('Rider rated'); await reload(false); return; } const { error } = await sb.from('ratings').insert({ order_id: rtO, product_id: rtP, customer_id: me.id, stars: rt, comment }); if (error) return toast(error.message); mod(); toast('Thank you for your rating'); await reload(false); }
 
-async function upd(id, patch) { const res = await mutateOrder(id, patch); if (!res.ok) return toast(res.error.message); toast('Updated'); await reload(); }
+async function upd(id, patch) { const res = await mutateOrder(id, patch); if (!res.ok) return toast(res.error.message); toast('Updated'); await reload(false); }
 function staff() {
   if (tab == 'products') { const list = S.products.filter(p => stF == 'all' || (stF == 'flash' && fl(p)) || (stF == 'low' && p.stock <= 5)); return `<div class="box"><div class="row"><b>Products (${S.products.length})</b><button type="button" class="btn s" onclick="window.prodUI()">+ Add Product</button></div><div class="chips" style="padding:8px 0 0">${[['all', 'All'], ['flash', 'Flash Sale'], ['low', 'Low Stock']].map(([k, l]) => `<button type="button" class="${stF == k ? 'on' : ''}" onclick="window.stF='${k}';window.render()">${l}</button>`).join('')}</div></div>` + list.map(p => `<div class="box"><div class="it">${p.image_url ? `<img src="${esc(p.image_url)}">` : ''}<div style="flex:1"><b>${esc(p.name)}</b><div class="mu">${php(eff(p))} · Stock: ${p.stock}${fl(p) ? ` · Flash -${fl(p).pct}%` : ''}</div></div><button type="button" class="btn s o" onclick="window.prodUI('${p.id}')">Edit</button> <button type="button" class="btn s g" onclick="window.prodDel('${p.id}')">Delete</button></div></div>`).join(''); }
   if (tab == 'orders') { const list = S.orders.filter(o => orF == 'all' || o.status == orF); return scanBtn() + `<div class="box"><div class="chips" style="padding:0;flex-wrap:wrap">${[['all', 'All'], ...ST.map(s => [s, s]), ['Cancelled', 'Cancelled']].map(([k, l]) => `<button type="button" class="${orF == k ? 'on' : ''}" onclick="window.orF='${k}';window.render()">${l}</button>`).join('')}</div></div>` + (list.length ? list.map(o => `<div class="box"><div class="row"><b>${oid(o)} · ${esc(o.status)}</b><span class="mu">${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${assignRiderUI(o)}${wbBtn(o)}${trackBtn(o)}${msgBtn(o)}${o.status == 'Preparing' ? `<button type="button" class="btn" onclick="window.upd('${o.id}',{status:'Waiting for Courier'})">Release to Couriers</button>` : ''}${!FINAL.includes(o.status) ? `<button type="button" class="btn g" onclick="window.cancelOrder('${o.id}')">Cancel Order</button>` : ''}</div>`).join('') : '<div class="empty">No orders here.</div>'); }
@@ -1341,29 +1507,29 @@ function staff() {
   return profileTab();
 }
 function prodUI(id) { const p = id ? S.products.find(x => x.id == id) : {}; edProd = id || null; pblob = null; mod(`<h3>${id ? 'Edit' : 'New'} Product</h3><label class="mu">Name</label><input id="pn" value="${esc(p.name || '')}"><label class="mu">Price (₱)</label><input id="pp" type="number" min="0" step="0.01" value="${esc(p.price ?? '')}"><label class="mu">Stock</label><input id="ps" type="number" min="0" value="${esc(p.stock ?? 10)}"><label class="mu">Description</label><textarea id="pd" rows="3">${esc(p.description || '')}</textarea><label class="mu">Flash Sale % (0 = off)</label><input id="pfp" type="number" min="0" max="99" value="${esc(p.flash_percent || 0)}"><label class="mu">Flash Sale Stock</label><input id="pfs" type="number" min="0" value="${esc(p.flash_stock || 0)}"><label class="mu">Flash Sale Hours Left (0 = off)</label><input id="pfh" type="number" min="0" value="${p.flash_ends ? Math.max(1, Math.round((new Date(p.flash_ends) - Date.now()) / 36e5)) : 0}"><label class="mu">Photo</label><input type="file" accept="image/*" onchange="window.shrink(this.files[0],b=>window.pblob=b,700)"><button type="button" class="btn" onclick="window.prodSave()">Save</button><button type="button" class="btn g" onclick="window.mod()">Cancel</button>`); }
-async function prodSave() { const name = $('#pn').value.trim(), price = parseFloat($('#pp').value), stock = parseInt($('#ps').value || '0'), description = $('#pd').value.trim(); const fp = parseInt($('#pfp').value || '0'), fs = parseInt($('#pfs').value || '0'), fh = parseInt($('#pfh').value || '0'); if (!name || !(price >= 0)) return toast('Enter product name and price'); await once(async () => { let image_url = edProd ? (S.products.find(x => x.id == edProd) || {}).image_url || null : null; if (pblob) { const u = await up(pblob, 'products'); if (!u) return; image_url = u; } const row = { name, price, stock, description, image_url, flash_percent: fp > 0 ? fp : null, flash_stock: fs > 0 ? fs : null, flash_ends: (fp > 0 && fh > 0) ? new Date(Date.now() + fh * 36e5).toISOString() : null }; const { error } = edProd ? await sb.from('products').update(row).eq('id', edProd) : await sb.from('products').insert(row); if (error) return toast(error.message); mod(); toast('Product saved'); await reload(); }); }
-async function prodDel(id) { if (!confirm('Delete this product?')) return; const { error } = await sb.from('products').delete().eq('id', id); if (error) return toast(error.message); toast('Deleted'); await reload(); }
-async function retDecide(id, status) { const { error } = await sb.from('return_requests').update({ status }).eq('id', id); if (error) return toast(error.message); toast('Return ' + status.toLowerCase()); await reload(); }
-async function addCourier() { const name = $('#cn').value.trim(), email = $('#ce').value.trim().toLowerCase(); if (!name || !/^\S+@\S+\.\S+$/.test(email)) return toast('Enter courier name and email'); const { error } = await sb.from('couriers').insert({ name, email }); if (error) return toast(error.message); toast('Courier added'); await reload(); }
-async function delCourier(id) { if (!confirm('Remove courier?')) return; const { error } = await sb.from('couriers').delete().eq('id', id); if (error) return toast(error.message); toast('Removed'); await reload(); }
-async function addAdmin() { const email = $('#ae').value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(email)) return toast('Enter valid email'); const { error } = await sb.from('admins').insert({ email }); if (error) return toast(error.message); toast('Admin added'); await reload(); }
-async function delAdmin(id) { if (!confirm('Remove admin?')) return; const { error } = await sb.from('admins').delete().eq('id', id); if (error) return toast(error.message); toast('Removed'); await reload(); }
+async function prodSave() { const name = $('#pn').value.trim(), price = parseFloat($('#pp').value), stock = parseInt($('#ps').value || '0'), description = $('#pd').value.trim(); const fp = parseInt($('#pfp').value || '0'), fs = parseInt($('#pfs').value || '0'), fh = parseInt($('#pfh').value || '0'); if (!name || !(price >= 0)) return toast('Enter product name and price'); await once(async () => { let image_url = edProd ? (S.products.find(x => x.id == edProd) || {}).image_url || null : null; if (pblob) { const u = await up(pblob, 'products'); if (!u) return; image_url = u; } const row = { name, price, stock, description, image_url, flash_percent: fp > 0 ? fp : null, flash_stock: fs > 0 ? fs : null, flash_ends: (fp > 0 && fh > 0) ? new Date(Date.now() + fh * 36e5).toISOString() : null }; const { error } = edProd ? await sb.from('products').update(row).eq('id', edProd) : await sb.from('products').insert(row); if (error) return toast(error.message); mod(); toast('Product saved'); await reload(false); }); }
+async function prodDel(id) { if (!confirm('Delete this product?')) return; const { error } = await sb.from('products').delete().eq('id', id); if (error) return toast(error.message); toast('Deleted'); await reload(false); }
+async function retDecide(id, status) { const { error } = await sb.from('return_requests').update({ status }).eq('id', id); if (error) return toast(error.message); toast('Return ' + status.toLowerCase()); await reload(false); }
+async function addCourier() { const name = $('#cn').value.trim(), email = $('#ce').value.trim().toLowerCase(); if (!name || !/^\S+@\S+\.\S+$/.test(email)) return toast('Enter courier name and email'); const { error } = await sb.from('couriers').insert({ name, email }); if (error) return toast(error.message); toast('Courier added'); await reload(false); }
+async function delCourier(id) { if (!confirm('Remove courier?')) return; const { error } = await sb.from('couriers').delete().eq('id', id); if (error) return toast(error.message); toast('Removed'); await reload(false); }
+async function addAdmin() { const email = $('#ae').value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(email)) return toast('Enter valid email'); const { error } = await sb.from('admins').insert({ email }); if (error) return toast(error.message); toast('Admin added'); await reload(false); }
+async function delAdmin(id) { if (!confirm('Remove admin?')) return; const { error } = await sb.from('admins').delete().eq('id', id); if (error) return toast(error.message); toast('Removed'); await reload(false); }
 
 function cour() {
   const em = (me.email || '').toLowerCase(), mine = S.orders.filter(o => (o.courier_email || '').toLowerCase() == em);
   if (tab == 'collect') { const cod = mine.filter(o => o.status == 'Delivered' && (o.pay_method || 'COD') == 'COD'); const sum = cod.reduce((a, o) => a + Number(o.total || 0), 0); return `<div class="box"><b>COD Collected</b><div class="pr" style="font-size:24px;margin:6px 0">${php(sum)}</div><div class="mu">${cod.length} delivered COD order(s)</div></div>` + cod.map(o => `<div class="box"><div class="row"><b>${oid(o)}</b><b class="pr">${php(o.total)}</b></div><div class="mu">${esc(o.customer_name)} · ${fdate(o.created_at)}</div></div>`).join(''); }
   const avail = S.orders.filter(o => o.status == 'Waiting for Courier');
-  return scanBtn() + (shareDenied ? `<div class="box"><div class="cx">Location permission is blocked</div><button type="button" class="btn o" style="margin-top:6px" onclick="window.shareDenied=false;window.autoShare()">Retry Location</button></div>` : '') + (avail.length ? `<div class="box"><b>Available Pickups (${avail.length})</b>${avail.map(o => `<div class="dt"><div class="row"><b>${oid(o)}</b><span class="pr">${php(o.total)}</span></div><div>${esc(o.customer_name)} · ${esc(o.address)}</div><button type="button" class="btn s" style="margin-top:6px" onclick="window.acceptOrder('${o.id}')">Accept Delivery</button></div>`).join('')}</div>` : '') + (mine.length ? mine.map(o => { const hold = isBank(o) && o.status == 'Ongoing'; return `<div class="box"><div class="row"><b>${oid(o)} · ${esc(o.status)}</b><span class="mu">${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${shareBtn(o)}${wbBtn(o)}${msgBtn(o)}${o.status == 'Courier accepted' ? `<button type="button" class="btn" onclick="window.upd('${o.id}',{status:'Shipping'})">Start Shipping</button>` : ''}${o.status == 'Shipping' ? `<button type="button" class="btn" onclick="window.upd('${o.id}',{status:'Ongoing'})">Out for Delivery (Ongoing)</button>` : ''}${o.status == 'Ongoing' && !hold ? `<button type="button" class="btn" onclick="window.deliverUI('${o.id}')">Mark as Delivered</button>` : ''}${hold ? '<p class="mu" style="margin-top:6px">Paid with XDRG Bank. Go to Profile -> Verification Card to complete delivery.</p>' : ''}</div>`; }).join('') : '<div class="empty">No assigned deliveries yet.</div>');
+  return scanBtn() + (shareDenied ? `<div class="box"><div class="cx">Location permission is blocked</div><button type="button" class="btn o" style="margin-top:6px" onclick="window.shareDenied=false;window.autoShare()">Retry Location</button></div>` : '') + (avail.length ? `<div class="box"><b>Available Pickups (${avail.length})</b>${avail.map(o => `<div class="dt"><div class="row"><b>${oid(o)}</b><span class="pr">${php(o.total)}</span></div><div>${esc(o.customer_name)} · ${esc(o.address)}</div><button type="button" class="btn s" style="margin-top:6px" onclick="window.acceptOrder('${o.id}')">Accept Delivery</button></div>`).join('')}</div>` : '') + (mine.length ? mine.map(o => { const hold = isBank(o) && o.status == 'Ongoing'; return `<div class="box"><div class="row"><b>${oid(o)} · ${esc(o.status)}</b><span class="mu">${fdate(o.created_at)}</span></div>${its(o)}${det(o)}${tot(o)}${shareBtn(o)}${wbBtn(o)}${msgBtn(o)}${o.status == 'Courier accepted' ? `<button type="button" class="btn" onclick="window.upd('${o.id}',{status:'Shipping'})">Start Shipping</button>` : ''}${o.status == 'Shipping' ? `<button type="button" class="btn" onclick="window.upd('${o.id}',{status:'Ongoing'})">Out for Delivery (Ongoing)</button>` : ''}${o.status == 'Ongoing' && !hold ? `<button type="button" class="btn" onclick="window.deliverUI('${o.id}')">Mark as Delivered</button>` : ''}${hold ? '<p class="mu" style="margin-top:6px">Paid with XDRG Bank. Go to Profile -> QR Card / PIN Order Processor to process.</p>' : ''}</div>`; }).join('') : '<div class="empty">No assigned deliveries yet.</div>');
 }
-async function acceptOrder(id) { const res = await mutateOrder(id, { status: 'Courier accepted', courier_email: me.email, courier_name: prof.name || me.email }); if (!res.ok) return toast(res.error.message); toast('Delivery accepted'); await reload(); }
+async function acceptOrder(id) { const res = await mutateOrder(id, { status: 'Courier accepted', courier_email: me.email, courier_name: prof.name || me.email }); if (!res.ok) return toast(res.error.message); toast('Delivery accepted'); await reload(false); }
 function deliverUI(id) { rblob = null; mod(`<h3>Proof of Delivery</h3><p class="mu" style="margin:6px 0">Attach a photo of the delivered parcel.</p><input type="file" accept="image/*" capture="environment" onchange="window.shrink(this.files[0],b=>window.rblob=b,800)"><button type="button" class="btn" onclick="window.deliverSave('${id}')">Confirm Delivered</button><button type="button" class="btn g" onclick="window.mod()">Cancel</button>`); }
-async function deliverSave(id) { await once(async () => { let proof_url = null; if (rblob) { const u = await up(rblob, 'proofs'); if (!u) return; proof_url = u; } const res = await mutateOrder(id, { status: 'Delivered', proof_url }); if (!res.ok) return toast(res.error.message); mod(); toast('Order delivered'); await reload(); }); }
+async function deliverSave(id) { await once(async () => { let proof_url = null; if (rblob) { const u = await up(rblob, 'proofs'); if (!u) return; proof_url = u; } const res = await mutateOrder(id, { status: 'Delivered', proof_url }); if (!res.ok) return toast(res.error.message); mod(); toast('Order delivered'); await reload(false); }); }
 
 Object.assign(window, {
-  auth, logout, render, go, back, mod, toast, shrink, viewImg,
+  auth, logout, render, go, back, switchTab, reload, persistDrafts, mod, toast, shrink, viewImg,
   scanUI, scanClose, scanApply, wbOpen, wbPrint, wbLogo, wbSave,
   feeUI, feeSave, feeDel, openNotif, readAllNotifs, tpDecide, setAvatar,
-  vcSubmit, ppl, jumpPin, sendMsg, sendImg, copyMsg, pinMsg, editUI, saveEdit, delMsg,
+  vcSetMode, vcProcessOrder, ppl, jumpPin, sendMsg, sendImg, copyMsg, pinMsg, editUI, saveEdit, delMsg,
   couponUI, giveCoupon, pview, plist, pickV, add, qty, startCheckout, draft, ckPick, ckSaveAddr,
   placeOrder, redeemCp, startLoad, loDraft, buyLoad, payInstallment, retUI, retSubmit,
   rateUI, rateRiderUI, setRt, sendRate, upd, prodUI, prodSave, prodDel, retDecide,
@@ -1382,10 +1548,10 @@ Object.defineProperties(window, {
   chatF: { get: () => chatF, set: v => { chatF = v; } },
   pq: { get: () => pq, set: v => { pq = v; } },
   vc: { get: () => vc, set: v => { vc = v; } },
-  ck: { get: () => ck, set: v => { ck = v; } },
+  ck: { get: () => ck, set: v => { ck = v; persistDrafts(); } },
   lo: { get: () => lo, set: v => { lo = v; } },
   tp: { get: () => tp, set: v => { tp = v; } },
-  AE: { get: () => AE, set: v => { AE = v; } },
+  AE: { get: () => AE, set: v => { AE = v; persistDrafts(); } },
   stF: { get: () => stF, set: v => { stF = v; } },
   orF: { get: () => orF, set: v => { orF = v; } },
   retF: { get: () => retF, set: v => { retF = v; } },
