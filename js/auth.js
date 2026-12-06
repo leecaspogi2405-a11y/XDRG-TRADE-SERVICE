@@ -126,7 +126,7 @@ function saveCurrentDrafts() {
 }
 async function reload(manual = false) {
   saveCurrentDrafts();
-  try { await load(manual); if (manual) toast('Reloaded'); }
+  try { await (manual ? load(true) : quickLoad()); if (manual) toast('Reloaded'); }
   catch (err) { console.error(err); toast('Could not reload: ' + (err.message || err)); }
   render();
 }
