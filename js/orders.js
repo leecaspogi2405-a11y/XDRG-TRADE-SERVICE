@@ -42,9 +42,11 @@ async function mutateOrder(orderId, patch) {
   return { ok: false, error };
 }
 async function upd(id, patch) {
+  const o = S.orders.find(x => x.id == id), old = o ? { ...o } : null;
+  if (o) { Object.assign(o, patch); render(); }
   const res = await mutateOrder(id, patch);
-  if (!res.ok) return toast(res.error.message);
-  toast('Updated'); await reload(false);
+  if (!res.ok) { if (o && old) Object.assign(o, old); render(); return toast(res.error.message); }
+  toast('Updated'); quickLoad().then(render);
 }
 function assignRiderUI(o) {
   if (!isStaff() || FINAL.includes(o.status)) return '';
@@ -64,21 +66,36 @@ async function assignRider(orderId) {
     toast(`Assigned to ${rd ? rd.name : email}`); await reload(false);
   });
 }
-async function cancelOrder(id) {
-  const o = S.orders.find(x => x.id == id);
-  if (!o) return toast('Order not found');
+const CANCEL_HOURS = 12;
+function cancelOrder(id) {
+  const o = S.orders.find(x => x.id == id); if (!o) return toast('Order not found');
   if (FINAL.includes(o.status)) return toast('This order is already ' + o.status.toLowerCase());
-  if (!isStaff() && !CANCELABLE.includes(o.status)) return toast('Order can no longer be cancelled at ' + o.status + ' stage.');
-  if (!confirm(`Cancel order ${oid(o)}?`)) return;
+  if (!isStaff()) {
+    if (!CANCELABLE.includes(o.status)) return toast('Order can no longer be cancelled at ' + o.status + ' stage.');
+    if (Date.now() - new Date(o.created_at) > CANCEL_HOURS * 36e5) return toast('Cancel is only allowed within ' + CANCEL_HOURS + ' hours after ordering.');
+  }
+  const bank = isBank(o) || Number(o.paid_bank) > 0;
+  mod(`<h3>Cancel order ${oid(o)}?</h3><p class="mu" style="margin:8px 0">${bank ? `${peso(o.total)} will be refunded to the customer's XDRG Bank / Card and deducted from the shop owner.` : 'This cannot be undone.'}</p><button type="button" class="btn" style="background:var(--bad)" onclick="window.cancelConfirm('${id}')">Yes, cancel order</button><button type="button" class="btn g" onclick="window.mod()">No, keep order</button>`);
+}
+async function cancelConfirm(id) {
+  mod(); const o = S.orders.find(x => x.id == id); if (!o) return;
+  const old = o.status; o.status = 'Cancelled'; render();
   await once(async () => {
-    const res = await mutateOrder(id, { status: 'Cancelled' });
-    if (!res.ok) return toast('Cannot cancel order: ' + (res.error && res.error.message ? res.error.message : 'Permission denied'));
-    if (Number(o.paid_bank) > 0 || isBank(o)) {
-      const amt = Number(o.paid_bank || o.total || 0);
-      if (amt > 0) await sb.rpc('bank_refund_order', { p_order: o.id, p_amount: amt }).catch(async () => { await sb.rpc('bank_credit', { p_user: o.customer_id, p_amount: amt, p_note: `Refund cancelled order ${oid(o)}` }).catch(() => {}); });
-    }
-    if (o.coupon_id) await sb.from('coupons').update({ used: false, used_at: null }).eq('id', o.coupon_id).catch(() => {});
-    if (o.customer_id && o.customer_id != me.id) await sb.from('notifications').insert({ user_id: o.customer_id, kind: 'order', ref: o.id, title: `Order Cancelled (${oid(o)})`, body: `Order ${oid(o)} has been cancelled.` }).catch(() => {});
-    toast(`Order ${oid(o)} cancelled`); await reload(false);
+    const { error } = await sb.rpc('cancel_order_refund', { p_order: id });
+    if (error) { o.status = old; render(); return toast(/function .*cancel_order_refund|schema cache/i.test(error.message) ? 'Run supabase/bank_orders.sql in Supabase first.' : error.message); }
+    toast(`Order ${oid(o)} cancelled` + (isBank(o) ? ' · refunded' : '')); quickLoad().then(render);
   });
+}
+async function quickLoad() {
+  if (!sb || !me) return;
+  const R = await Promise.allSettled([
+    sb.from('orders').select('*').order('created_at', { ascending: false }),
+    sb.from('profiles').select('*').eq('id', me.id).maybeSingle(),
+    sb.from('bank_accounts').select('*').eq('user_id', me.id).maybeSingle(),
+    sb.from('bank_tx').select('*').eq('user_id', me.id).order('created_at', { ascending: false }).limit(50),
+    sb.from('coupons').select('*').eq('customer_id', me.id).order('created_at', { ascending: false }),
+    sb.from('products').select('*').order('created_at', { ascending: false })
+  ]);
+  const v = i => (R[i].status === 'fulfilled' && R[i].value) ? R[i].value.data : null;
+  if (v(0)) S.orders = v(0); if (v(1)) prof = v(1); S.bank = v(2) || S.bank; if (v(3)) S.btx = v(3); if (v(4)) S.coupons = v(4); if (v(5)) S.products = v(5);
 }
