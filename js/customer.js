@@ -110,8 +110,8 @@ function cust() {
   const mainAddr = S.addrs.find(a => a.is_default) || S.addrs[0] || null;
   const dispAddr = (mainAddr && mainAddr.address) || prof.address || 'No main address set yet';
   return `<div class="mh" onclick="$('#af').click()">${avh(prof.avatar_url, prof.name || me.email)}<div><b>${esc(prof.name || me.email)}</b><div style="font-size:12px;opacity:.92">${esc(me.email)}</div><div style="font-size:11px;opacity:.85">${prof.card_no ? esc(prof.card_no) + ' · ' : ''}Tap photo to change</div></div></div><input id="af" type="file" accept="image/*" hidden onchange="window.setAvatar(this)">
-<div class="box"><div class="row"><b>My Purchases</b><span class="mu" style="cursor:pointer" onclick="window.pur='all';window.render()">All (${mine.length}) ></span></div>
-<div class="pu">${ic.map(i => { const n = i[0] == 'done' ? unrated : cnt(i[0]); return `<div class="${pur == i[0] ? 'on' : ''}" onclick="window.pur='${i[0]}';window.render()"><span>${i[1]}</span>${n ? `<i class="bd" style="background:var(--ac);color:#fff;right:4px">${n}</i>` : ''}${i[2]}</div>`; }).join('')}</div></div>
+<div class="box"><div class="row"><b>My Purchases</b><span class="mu" style="cursor:pointer" onclick="window.go('ord_all')">All (${mine.length}) ></span></div>
+<div class="pu">${ic.map(i => { const n = i[0] == 'done' ? unrated : cnt(i[0]); return `<div class="${pur == i[0] ? 'on' : ''}" onclick="window.go('ord_${i[0]}')"><span>${i[1]}</span>${n ? `<i class="bd" style="background:var(--ac);color:#fff;right:4px">${n}</i>` : ''}${i[2]}</div>`; }).join('')}</div></div>
 <div class="box"><b>My Wallet</b><div class="pu">
 <div onclick="window.go('coins')"><span>Coins</span>XDRG Coin<br><b class="pr">${Number(prof.coins || 0).toLocaleString()}</b></div>
 <div onclick="window.go('coins')"><span>Coupon</span>Coupons<br><b class="pr">${activeCp().length}</b></div>
@@ -181,7 +181,11 @@ async function placeOrder() {
     if (error && /column|schema cache|42703|PGRST204/i.test(error.message || '')) { const r2 = await sb.from('orders').insert(minimal).select().single(); data = r2.data; error = r2.error; }
     if (error) return toast(error.message);
     if (cp) await sb.from('coupons').update({ used: true, used_at: new Date().toISOString() }).eq('id', cp.id).catch(() => {});
-    if (be && data) await sb.rpc('bank_debit_order', { p_order: data.id, p_amount: total }).catch(() => {});
+    if (be && data) {
+      const pay = await sb.rpc('pay_order_with_bank', { p_order: data.id });
+      if (pay.error) { await mutateOrder(data.id, { status: 'Cancelled' }); await quickLoad(); render(); return toast(/function .*pay_order_with_bank|schema cache/i.test(pay.error.message) ? 'Run supabase/bank_orders.sql in Supabase first.' : pay.error.message); }
+      if (S.bank) S.bank.balance = bankBal() - total;
+    }
     cart = []; sv(); ck.couponId = ''; persistDrafts();
     view = null; tab = 'me'; pur = 'all'; toast('Order placed'); await reload(false);
   });
