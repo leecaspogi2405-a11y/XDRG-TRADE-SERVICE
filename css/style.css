@@ -135,3 +135,6 @@ label.mu{display:block;font-size:12px;font-weight:600;color:var(--mu);margin-top
   #phone{display:none!important}
   #wbp{display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* instant taps: no 300ms delay, no text selection flicker */
+button,.pc,.ch,.tx,.pu>div,nav button,.cc button,.chips button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.btn:active,nav button:active,.pu>div:active{opacity:.85}
