@@ -1,6 +1,7 @@
 'use strict';
 /* Navigation + render(). Page modules register themselves: Object.assign(PG, {chats: chatsPage, ...}). */
 const PG = {};
+PG.perms = () => permsPage();
 const STAFF_TABS = [['products', '🏷️', 'Products'], ['orders', '📋', 'Orders'], ['returns', '↩️', 'Returns'], ['team', '👥', 'Team'], ['paylater', '💳', 'PayLater'], ['profile', '👤', 'Profile']];
 const TABS = { customer: [['home', '🏠', 'Home'], ['cart', '🛒', 'Cart'], ['me', '👤', 'Me']], owner: STAFF_TABS, admin: STAFF_TABS, courier: [['orders', '📦', 'Deliveries'], ['collect', '💰', 'Collect'], ['profile', '👤', 'Profile']] };
 const H = (inner, extra) => `<header><div class="hr">${inner}</div>${extra || ''}</header>`;
