@@ -21,14 +21,14 @@ async function permState(k) {
     return (await navigator.permissions.query({ name: k })).state;
   } catch (e) { return 'unknown'; }
 }
-async function permUI() {
+async function permModal() {
   const st = await Promise.all(PERMS.map(p => permState(p.k)));
   const pill = s => s === 'granted' ? '<span class="pill ok">Allowed</span>' : s === 'denied' ? '<span class="pill bad">Blocked</span>' : s === 'unsupported' ? '<span class="pill">Not supported</span>' : '<span class="pill warn">Not asked</span>';
   mod(`<div class="row"><b style="font-size:16px">⚙️ App Permissions</b><button type="button" class="btn s g" onclick="window.mod()">Close</button></div>
   ${window.isSecureContext ? '' : '<div class="dt cx">This page is not HTTPS. Browsers block Location, Camera and Microphone on insecure pages.</div>'}
   ${PERMS.map((p, i) => `<div class="dt"><div class="row"><b>${p.ic} ${p.n}</b>${pill(st[i])}</div><div class="mu" style="margin:4px 0 6px">${p.d}</div>
   ${st[i] === 'granted' ? '<div class="oktx">Permission is on.</div>' : st[i] === 'unsupported' ? '' : st[i] === 'denied' ? '<div class="mu">Blocked. Tap the lock icon in the address bar (or phone Settings → Browser → Permissions), allow it, then reload.</div>' : `<button type="button" class="btn s" onclick="window.permAsk('${p.k}')">Allow ${p.n.split(' ')[0]}</button>`}</div>`).join('')}
-  <button type="button" class="btn o" onclick="window.permUI()">Refresh status</button>`);
+  <button type="button" class="btn o" onclick="window.permModal()">Refresh status</button>`);
 }
 async function permAsk(k) {
   const p = PERMS.find(x => x.k === k);
@@ -39,5 +39,17 @@ async function permAsk(k) {
   } catch (e) {
     toast(e && (e.code === 1 || e.name === 'NotAllowedError') ? p.n + ' was blocked. Allow it in browser site settings.' : p.n + ': ' + (e && e.message ? e.message : 'failed'));
   }
-  permUI();
+  permRefresh();
 }
+
+/* Full-page version (logged in). Logged out falls back to the sheet. */
+let permSt = {};
+const PROWS = [['geolocation', '📍', 'Location', 'Live rider tracking & share location'], ['camera', '📷', 'Camera', 'Photos & proof of delivery'], ['camera', '🔍', 'Scan', 'Scan waybill, barcode & QR Card (uses Camera)'], ['microphone', '🎙️', 'Voice', 'Voice features (uses Microphone)'], ['microphone', '⏺️', 'Record', 'Audio / video recording (uses Microphone)'], ['notifications', '🔔', 'Notifications', 'Order, chat & top-up alerts']];
+async function permRefresh() { for (const p of PERMS) permSt[p.k] = await permState(p.k); if (view == 'perms') render(); }
+function permsPage() {
+  const pill = s => s === 'granted' ? '<span class="pill ok">Allowed</span>' : s === 'denied' ? '<span class="pill bad">Blocked</span>' : s === 'unsupported' ? '<span class="pill">Not supported</span>' : '<span class="pill warn">Not asked</span>';
+  return phdr('Permission') + `<div id="main"><div class="ptr">Pull down to reload</div>${window.isSecureContext ? '' : '<div class="box cx">Not HTTPS: Location, Camera and Microphone are blocked by the browser.</div>'}
+${PROWS.map(r => { const s = permSt[r[0]] || 'unknown'; return `<div class="box"><div class="row"><b>${r[1]} ${r[2]}</b>${pill(s)}</div><div class="mu" style="margin:4px 0 6px">${r[3]}</div>${s === 'granted' ? '<div class="oktx">Permission is on.</div>' : s === 'denied' ? '<div class="mu">Blocked. Open browser Site settings (lock icon) → allow it → reload.</div>' : s === 'unsupported' ? '' : `<button type="button" class="btn s" onclick="window.permAsk('${r[0]}')">Allow</button>`}</div>`; }).join('')}
+<div class="box"><button type="button" class="btn o" style="margin:0" onclick="window.permRefresh()">Refresh status</button></div></div>`;
+}
+function permUI() { if (!me) return permModal(); go('perms'); permRefresh(); }
