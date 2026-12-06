@@ -63,7 +63,10 @@ async function cardOrder() {
     if (o) {
       const amt = Number(o.total || price || 0);
       await sb.from('orders').update({ pay_method: pm, paid_bank: pm == 'XDRG Bank' ? amt : 0, province: (kc.province || '').trim() || null, municipality: kc.municipality || null, barangay: kc.barangay || null, postal_code: (kc.postal || '').trim() || null, purok: kc.purok ? String(kc.purok).trim() : null, landmark: (kc.landmark || '').trim() || null }).eq('id', o.id).catch(() => {});
-      if (pm == 'XDRG Bank' && amt > 0) await sb.rpc('bank_debit_order', { p_order: o.id, p_amount: amt }).catch(() => {});
+      if (pm == 'XDRG Bank' && amt > 0) {
+        const pay = await sb.rpc('pay_order_with_bank', { p_order: o.id });
+        if (pay.error) { await mutateOrder(o.id, { status: 'Cancelled' }); return toast(pay.error.message); }
+      }
     }
     if (pin) await sb.from('xdrg_cards').update({ pin }).eq('user_id', me.id).catch(() => {});
     view = null; tab = 'me'; pur = 'all'; toast('XDRG Card ordered'); await reload(false);
