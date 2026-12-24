@@ -39,7 +39,7 @@ async function refreshPermissions(){
 async function addAdmin(){
   if(!isOwner)return toast('Only the owner can manage admins.');
   const input=$('#newAdminEmail');const email=(input?.value||'').trim().toLowerCase();
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return toast('Enter a valid email address.');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Enter a valid email address.');
   if(email===OWNER_EMAIL)return toast('The owner already has publishing access.');
   const {error}=await sb.rpc('xdrg_add_admin',{admin_email:email});
   if(error)return toast('Could not add admin: '+error.message);
@@ -81,11 +81,11 @@ function openDetail(id){selected=apps.find(a=>a.id===id)||null;if(selected){scre
 function detail(){const a=selected;if(!a)return home();const shots=Array.isArray(a.screenshots)?a.screenshots:[];return `<button class="btn ghost small detailback" onclick="goHome()">← Back to apps</button><div class="panel"><div class="detailhero"><img src="${esc(a.main_image||'')}" alt="${esc(a.name)} main app image"><div style="min-width:0"><h1>${esc(a.name)}</h1><div class="meta">${esc(a.provider_email||'XDRG publisher')}</div><div class="meta" style="margin-top:6px">${esc(a.genre||'App')} · ${esc(a.age_rating||'12+')}</div><div style="margin-top:10px"><button class="btn small" onclick="downloadAction('${a.id}')">${a.download_url?'Open / Download':'Get app'}</button>${session?.user?.id===a.provider_id?` <button class="btn ghost small" onclick="deleteApp('${a.id}')">Delete listing</button>`:''}</div></div></div><div class="stats"><div><b>${money(a.price)}</b><span>Price</span></div><div><b>${esc(a.age_rating||'12+')}</b><span>Age rating</span></div><div><b>${esc(a.app_number||'—')}</b><span>App number</span></div><div><b>${esc(a.genre||'App')}</b><span>Category</span></div></div><h3 style="margin-bottom:8px">About this app</h3><p style="white-space:pre-wrap;line-height:1.7">${esc(a.description||'No description provided.')}</p><div class="meta" style="margin-top:14px">Published by ${esc(a.provider_email||'XDRG publisher')}</div><div class="meta" style="margin-top:6px;overflow-wrap:anywhere">${a.download_url?`Link: ${esc(a.download_url)}`:'No download link provided.'}</div></div>${shots.length?`<div class="panel"><div class="sectionhead" style="margin-top:0"><h2>Screenshots</h2><span class="meta">${shots.length} images</span></div><div class="shots">${shots.map((u,i)=>`<img loading="lazy" src="${esc(u)}" alt="${esc(a.name)} screenshot ${i+1}" onclick="window.open('${esc(u)}','_blank','noopener')">`).join('')}</div></div>`:''}<div class="panel"><h3>App information</h3><p class="meta" style="margin-top:8px;line-height:1.8">App number: ${esc(a.app_number||'—')}<br>Genre: ${esc(a.genre||'App')}<br>Age allowed: ${esc(a.age_rating||'12+')}<br>Publisher: ${esc(a.provider_email||'—')}<br>Added: ${a.created_at?new Date(a.created_at).toLocaleDateString(): '—'}</p></div>`}
 function downloadAction(id){const a=apps.find(x=>x.id===id);if(a?.download_url){window.open(a.download_url,'_blank','noopener');return}toast('This listing has no download link yet. Publisher upload/link support can be added when you choose how APKs or web apps will be hosted.')}
 async function deleteApp(id){if(!confirm('Delete this app listing?'))return;const {error}=await sb.from('published_apps').delete().eq('id',id);if(error)return toast(error.message);apps=apps.filter(a=>a.id!==id);screen='home';render();toast('Listing deleted.')}
-function authPage(){return `<div class="auth"><div class="logo" style="margin-bottom:18px">X</div><h1>${authMode==='login'?'Sign in':'Create account'}</h1><p>Sign in with your own email, or create your own account. Only the owner and approved admins can publish apps.</p><div class="field"><label>Email / Gmail</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@gmail.com"></div><div class="field"><label>Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters"></div><button class="btn" style="width:100%" onclick="submitAuth()">${authMode==='login'?'Log in':'Create account'}</button><button class="btn ghost" style="width:100%;margin-top:8px" onclick="authMode=authMode==='login'?'signup':'login';render()">${authMode==='login'?'Create new account':'Already have an account? Log in'}</button><button class="btn ghost" style="width:100%;margin-top:8px" onclick="goHome()">Continue browsing</button><p class="hint" style="margin-top:12px">If email confirmation is enabled in Supabase, confirm your email before signing in.</p></div>`}
+function authPage(){return `<div class="auth"><div class="logo" style="margin-bottom:18px">X</div><h1>${authMode==='login'?'Sign in':'Create account'}</h1><p>Sign in with your own email, or create your own account. Only the owner and approved admins can publish apps.</p><div class="field"><label>Email / Gmail</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@gmail.com"></div><div class="field"><label>Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters"></div><button class="btn" style="width:100%" onclick="submitAuth()">${authMode==='login'?'Log in':'Create account'}</button><button class="btn ghost" style="width:100%;margin-top:8px" onclick="authMode=authMode==='login'?'signup':'login';render()">${authMode==='login'?'Create new account':'Already have an account? Log in'}</button><button class="btn ghost" style="width:100%;margin-top:8px" onclick="goHome()">Continue browsing</button><p class="hint" style="margin-top:12px">Accounts are securely created in Supabase Auth. If email confirmation is enabled, confirm your email before signing in. Do not use someone else's email.</p></div>`}
 async function submitAuth(){
   const email=$('#authEmail')?.value.trim()||'';
   const password=$('#authPassword')?.value||'';
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return toast('Enter a valid email address.');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Enter a valid email address.');
   if(password.length<6)return toast('Password must be at least 6 characters.');
   const button=document.querySelector('#content .auth .btn');
   if(button){button.disabled=true;button.textContent=authMode==='login'?'Signing in…':'Creating account…';}
@@ -93,7 +93,13 @@ async function submitAuth(){
     const res=authMode==='login'
       ? await sb.auth.signInWithPassword({email,password})
       : await sb.auth.signUp({email,password});
-    if(res.error)throw res.error;
+    if(res.error){
+      const authMessage=String(res.error.message||'');
+      if(/invalid email/i.test(authMessage))throw new Error('Supabase rejected this email address. Enter an email in a valid format, such as name@example.com.');
+      if(/already registered|user already registered/i.test(authMessage))throw new Error('This email already has an account. Switch to Log in instead.');
+      if(/email not confirmed/i.test(authMessage))throw new Error('Confirm this email using the message from Supabase, then log in.');
+      throw res.error;
+    }
     if(authMode==='signup'&&!res.data.session){
       toast('Account created. Check your email for confirmation, then sign in.');
       return;
